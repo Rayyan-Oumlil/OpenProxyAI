@@ -1,0 +1,38 @@
+/* The home page request sample under the flow diagram. */
+.checkpoint { position: relative; margin-bottom: clamp(18px, 3vw, 36px); }
+
+.checkpoint .console { display: flex; flex-direction: column; gap: 10px; max-width: 720px; margin: 0 auto; padding: 10px; background: rgba(255,255,255,.62); border: 1px solid #fff; border-radius: 24px; -webkit-backdrop-filter: blur(22px) saturate(1.7); backdrop-filter: blur(22px) saturate(1.7); box-shadow: 0 0 0 1px rgba(28,27,24,.05), inset 0 1px 0 #fff, 0 30px 60px -32px rgba(40,70,90,.45); }
+.checkpoint .console svg { width: 15px; height: 15px; flex: none; }
+.checkpoint .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; background: rgba(28,27,24,.055); }
+.checkpoint .tabs button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; padding: 0 8px; border: 0; border-radius: 11px; background: transparent; color: var(--ink-3); font: 500 13px var(--sans); cursor: pointer; transition: background .25s, color .25s, box-shadow .25s; }
+.checkpoint .tabs button:hover { color: var(--ink); }
+.checkpoint .tabs button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 6px 14px -8px rgba(28,27,24,.35), 0 0 0 1px rgba(28,27,24,.05); }
+.checkpoint form { position: relative; overflow: hidden; display: flex; align-items: center; gap: 10px; padding: 7px 7px 7px 18px; background: #fff; border: 1px solid var(--line-2); border-radius: 16px; transition: border-color .25s, box-shadow .25s; }
+.checkpoint form:focus-within { border-color: var(--soft); box-shadow: 0 0 0 4px rgba(86,112,124,.16); }
+.checkpoint input { flex: 1; min-width: 0; height: 42px; padding: 0; border: 0; outline: 0; background: transparent; font: 16px var(--sans); color: var(--ink); }
+.checkpoint .go { display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; flex: none; border: 0; border-radius: 12px; background: var(--ink); color: #fff; cursor: pointer; transition: transform .2s; }
+.checkpoint .go:hover { transform: translateY(-1px); }
+.checkpoint .go:focus-visible, .checkpoint .tabs button:focus-visible { outline: 2px solid var(--soft); outline-offset: 2px; }
+.checkpoint .beam { position: absolute; top: 0; bottom: 0; left: 0; width: 40%; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(86,112,124,.22), transparent); animation: beam .9s ease-in-out both; }
+
+.checkpoint .receipt { display: flex; flex-direction: column; justify-content: center; gap: 10px; min-height: 118px; padding: 14px 16px; border-radius: 16px; background: var(--ink); color: #f4f3ee; font: 12px var(--mono); }
+.checkpoint .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.checkpoint .badge { padding: 4px 10px; border-radius: 7px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; animation: stamp .45s cubic-bezier(.2,1.6,.4,1) both; }
+.checkpoint .badge.stop { background: var(--stop); color: #fff; }
+.checkpoint .badge.ok { background: var(--ok); color: #fff; }
+.checkpoint .badge.wait { background: rgba(255,255,255,.1); animation: none; }
+.checkpoint .muted { color: #a5a29a; }
+.checkpoint .body { font-size: 13px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.checkpoint .redact { display: inline-block; padding: 0 6px; margin: 0 1px; border-radius: 4px; background: #5a231a; color: #ffb4a5; box-shadow: inset 0 -2px 0 var(--stop); animation: wipe .5s .2s ease-in-out both; }
+.checkpoint .meta { display: flex; flex-wrap: wrap; gap: 4px 18px; padding-top: 9px; border-top: 1px dashed rgba(255,255,255,.16); }
+.checkpoint .meta b { font-weight: 500; color: #fff; }
+.checkpoint .note { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; padding-bottom: 2px; font-size: 12px; color: var(--ink-3); }
+
+@keyframes beam { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+@keyframes stamp { from { opacity: 0; transform: scale(1.9) rotate(-8deg); } to { opacity: 1; transform: none; } }
+@keyframes wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+@media (max-width: 520px) {
+  .checkpoint .tabs button { padding: 0 2px; font-size: 12px; white-space: nowrap; }
+  .checkpoint .tabs button svg { display: none; }
+}

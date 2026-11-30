@@ -75,3 +75,39 @@ for (const width of [901, 980, 1040, 1280]) {
     expect(overlap).toBe(false);
   });
 }
+
+test.describe("the home page request sample, without motion", () => {
+  test.use({ contextOptions: { reducedMotion: "reduce" }, viewport: { width: 1280, height: 800 } });
+
+  test("records a verdict as text, sends nothing and never echoes the match", async ({ page }) => {
+    await page.goto(SITE + "/");
+    const record = page.getByTestId("audit-record");
+    const input = page.getByRole("textbox", { name: "Type a request" });
+    // Nothing is sent on its own when the visitor asked for less motion.
+    await page.waitForTimeout(2500);
+    await expect(record).toContainText("send a request to write the first line");
+    // Without a name, a submit before the page is interactive cannot put the text in the URL.
+    await expect(input).not.toHaveAttribute("name", /.*/);
+
+    await input.fill("   ");
+    await input.press("Enter");
+    await expect(record).toContainText("send a request to write the first line");
+
+    const requests: string[] = [];
+    page.on("request", (r) => requests.push(`${r.method()} ${r.url()}`));
+    await input.fill("mail jane@example.com now");
+    await input.press("Enter");
+    await expect(record).toContainText("Stopped");
+    await expect(record).toContainText("Sample 0001");
+    await expect(record).toContainText("Email address");
+    await expect(record).not.toContainText("jane@example.com");
+    expect(requests.filter((r) => r.startsWith("POST") || r.includes("jane"))).toEqual([]);
+
+    await input.fill("<img src=x onerror=alert(1)>");
+    await input.press("Enter");
+    await expect(record).toContainText("<img src=x onerror=alert(1)>");
+    await expect(record.locator("img")).toHaveCount(0);
+    await expect(record).toContainText("Allowed");
+    await expect(record).toContainText("Sample 0002");
+  });
+});

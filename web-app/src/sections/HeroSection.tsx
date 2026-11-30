@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react';
-import FlowDiagram from '../components/FlowDiagram';
+import CheckpointDemo from '../components/CheckpointDemo';
 import PolicySimulator from '../components/PolicySimulator';
 import { CALENDLY_URL, GITHUB_URL } from '../lib/links';
 
@@ -48,7 +48,7 @@ export default function HeroSection() {
           <div className="blob b2" aria-hidden="true" style={{ position: 'absolute', bottom: -220, right: -60, width: 560, height: 560, borderRadius: 999, background: '#ece8de', filter: 'blur(90px)', opacity: 0.9 }} />
           <div className="dots" aria-hidden="true" style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(#a9bcc7 1px, transparent 1.4px)', backgroundSize: '22px 22px', opacity: 0.55, WebkitMaskImage: 'linear-gradient(180deg, #000, transparent 55%)', maskImage: 'linear-gradient(180deg, #000, transparent 55%)' }} />
 
-          <FlowDiagram />
+          <CheckpointDemo />
 
           <PolicySimulator />
         </div>
