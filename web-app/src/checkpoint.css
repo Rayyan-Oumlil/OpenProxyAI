@@ -1,5 +1,6 @@
 /* The home page request sample under the flow diagram. */
-.checkpoint { position: relative; margin-bottom: clamp(18px, 3vw, 36px); }
+.checkpoint { position: relative; }
+.checkpoint [data-flow] { margin-top: 18px !important; }
 
 .checkpoint .console { display: flex; flex-direction: column; gap: 10px; max-width: 720px; margin: 0 auto; padding: 10px; background: rgba(255,255,255,.62); border: 1px solid #fff; border-radius: 24px; -webkit-backdrop-filter: blur(22px) saturate(1.7); backdrop-filter: blur(22px) saturate(1.7); box-shadow: 0 0 0 1px rgba(28,27,24,.05), inset 0 1px 0 #fff, 0 30px 60px -32px rgba(40,70,90,.45); }
 .checkpoint .console svg { width: 15px; height: 15px; flex: none; }

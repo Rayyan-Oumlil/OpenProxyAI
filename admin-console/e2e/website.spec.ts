@@ -162,3 +162,14 @@ for (const width of [320, 375]) {
     expect(problems).toEqual([]);
   });
 }
+
+for (const [width, height] of [[1280, 800], [1366, 768], [1920, 1080]]) {
+  test(`the request box and its record are on the first screen at ${width}x${height}`, async ({ browser }) => {
+    const page = await (await browser.newContext({ viewport: { width, height }, reducedMotion: "reduce" })).newPage();
+    await page.goto(SITE + "/");
+    await page.waitForTimeout(2000); // the hero rises into place
+    await page.getByRole("button", { name: "Customer SSN", exact: true }).evaluate((el: HTMLElement) => el.click());
+    const bottom = await page.getByTestId("audit-record").evaluate((el) => el.getBoundingClientRect().bottom + window.scrollY);
+    expect(bottom).toBeLessThanOrEqual(height);
+  });
+}

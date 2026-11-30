@@ -8,8 +8,9 @@ export default function CheckpointDemo() {
   const play = useFlowMotion(root);
   return (
     <div className="checkpoint" ref={root}>
-      <FlowDiagram live />
+      {/* The box comes first so it is on the first screen; the diagram below shows where the request goes. */}
       <RequestConsole play={play} />
+      <FlowDiagram live />
     </div>
   );
 }

@@ -19,7 +19,7 @@ export default function HeroSection() {
     <section onMouseMove={setSpot} style={{ position: 'relative', padding: '0 24px' }} aria-label="OpenProxyAI">
       <div className="dots" aria-hidden="true" style={{ position: 'absolute', top: 0, right: 0, width: '66%', height: 560, backgroundImage: 'radial-gradient(#c9d2d8 1px, transparent 1.4px)', backgroundSize: '22px 22px', WebkitMaskImage: 'radial-gradient(ellipse at 70% 30%, #000 0%, transparent 68%)', maskImage: 'radial-gradient(ellipse at 70% 30%, #000 0%, transparent 68%)', pointerEvents: 'none' }} />
       <div className="glowdots" aria-hidden="true" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 620, backgroundImage: 'radial-gradient(#1c1b18 1.3px, transparent 1.7px)', backgroundSize: '22px 22px', pointerEvents: 'none', opacity: 0.55 }} />
-      <div className="rail" style={{ maxWidth: 1240, margin: '0 auto', padding: '84px clamp(20px, 4vw, 56px) 96px', display: 'flex', flexDirection: 'column', gap: 72 }}>
+      <div className="rail" style={{ maxWidth: 1240, margin: '0 auto', padding: '32px clamp(20px, 4vw, 56px) 96px', display: 'flex', flexDirection: 'column', gap: 32 }}>
         <div style={{ position: 'relative', display: 'flex', flexWrap: 'wrap', gap: '40px 72px', alignItems: 'flex-end' }}>
           <div style={{ flex: '1.5 1 520px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 28 }}>
             <p className="eyebrow rise" style={{ animationDelay: '.05s' }}>Runs in your own environment</p>
