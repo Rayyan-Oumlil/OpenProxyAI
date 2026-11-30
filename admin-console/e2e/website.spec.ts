@@ -59,3 +59,19 @@ test("on a desktop the full navigation shows and the menu button does not", asyn
   await expect(page.locator("header").getByRole("link", { name: "Integrations" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Open menu" })).toBeHidden();
 });
+
+// The sticky heading column used to wrap above the articles (below ~1040px) while staying sticky (down to 900px),
+// so the articles scrolled underneath it and the two texts printed over each other.
+for (const width of [901, 980, 1040, 1280]) {
+  test(`the sticky column on the home page never covers the articles at ${width}px`, async ({ browser }) => {
+    const page = await (await browser.newContext({ viewport: { width, height: 800 } })).newPage();
+    await page.goto(SITE + "/");
+    await page.locator("#controls article").last().scrollIntoViewIfNeeded();
+    const overlap = await page.locator("#controls .story-left").evaluate((left) => {
+      const a = left.getBoundingClientRect();
+      const b = (left.nextElementSibling as HTMLElement).getBoundingClientRect();
+      return Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+    });
+    expect(overlap).toBe(false);
+  });
+}

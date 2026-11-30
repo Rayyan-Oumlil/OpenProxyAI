@@ -107,7 +107,9 @@
 
 .navtoggle { display: none; }
 @media (max-width: 1120px) { .navlinks { display: none !important; } .navtoggle { display: inline-flex; align-items: center; } }
-@media (max-width: 900px) { .story-left { position: static !important; } .story-idx { display: none !important; } }
+/* The columns stack and the heading stops sticking at the same width: a wrapped sticky column covers what scrolls under it. */
+.story { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); gap: 56px clamp(40px, 6vw, 88px); align-items: start; }
+@media (max-width: 900px) { .story { grid-template-columns: minmax(0, 1fr); } .story-left { position: static !important; } .story-idx { display: none !important; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .shot-tab.on .fill { transform: scaleX(1); }
