@@ -144,7 +144,8 @@ export function useFlowMotion(root: RefObject<HTMLDivElement | null>): PlayFlow 
     if (!element || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let disposed = false;
     createEngine(element, () => disposed)
-      .then(created => { engine.current = created; })
+      // A superseded attempt resolves to null; it must not overwrite the engine of the live one.
+      .then(created => { if (disposed) created?.destroy(); else engine.current = created; })
       .catch((error: unknown) => console.error('Flow diagram animation is unavailable', error));
     return () => {
       disposed = true;

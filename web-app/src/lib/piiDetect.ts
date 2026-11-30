@@ -14,7 +14,7 @@ const ENTITY_ORDER: readonly PiiKind[] = ['email', 'ssn', 'payment_card'];
 const WORD = '[\\p{L}\\p{N}_]';
 const BOUNDARY = `(?:(?<=${WORD})(?!${WORD})|(?<!${WORD})(?=${WORD}))`;
 const EMAIL = new RegExp(`${BOUNDARY}[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}${BOUNDARY}`, 'gu');
-const SSN = /(?<!\p{Nd})([0-9]{3})([-. ])([0-9]{2})\2([0-9]{4})(?!\p{Nd})/gu;
+const SSN = /(?<!\p{Nd})(\p{Nd}{3})([-. ])(\p{Nd}{2})\2(\p{Nd}{4})(?!\p{Nd})/gu;
 const DIGIT_RUN = /(?<!\p{Nd})\p{Nd}(?:[ -]?\p{Nd})*(?!\p{Nd})/gu;
 const CARD_MIN = 13;
 const CARD_MAX = 19;

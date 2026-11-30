@@ -53,6 +53,8 @@ describe('entities', () => {
     ['jane@example.comé', []],
     ['ssn ١٢٣-٤٥-٦٧٨٩', []],
     ['123-45-6789x', ['ssn']],
+    ['ssn 123-٤٥-٦٧٨٩', ['ssn']],
+    ['ssn 123-45-٦٧٨٩', ['ssn']],
   ])('matches Python on non-ASCII and boundary input %j', (text, expected) => {
     expect(entities(text)).toEqual(expected);
   });
