@@ -5,9 +5,10 @@ const chip = { display: 'flex', alignItems: 'center', gap: 8, padding: '9px 14px
 const icon = { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', stroke: 'var(--ink)', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round', style: { flex: 'none' } } as const;
 
 
-export default function FlowDiagram() {
+/** `live` adds the hidden pieces that useFlowMotion animates. */
+export default function FlowDiagram({ live = false }: { live?: boolean }) {
   return (
-    <div role="img" aria-label="People, apps and AI agents pass through OpenProxyAI to reach approved models and approved tools. Everything else is stopped." style={{ position: 'relative', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)', alignItems: 'center', gap: 12, height: 230, margin: '4px clamp(0px, 3vw, 48px) clamp(18px, 3vw, 36px)' }}>
+    <div data-flow role="img" aria-label="People, apps and AI agents pass through OpenProxyAI to reach approved models and approved tools. Everything else is stopped." style={{ position: 'relative', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)', alignItems: 'center', gap: 12, height: 230, margin: '4px clamp(0px, 3vw, 48px) clamp(18px, 3vw, 36px)' }}>
       <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
         {(['people', 'agents', 'apps', 'models', 'tools'] as const).map(id => (
           <path key={id} className="flow" d={wirePath(id)} fill="none" stroke="#1c1b18" strokeWidth="1.3" vectorEffect="non-scaling-stroke" />
@@ -22,6 +23,7 @@ export default function FlowDiagram() {
       <div data-flow-gate style={{ position: 'relative', width: 76, height: 76, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <span className="ring" style={{ position: 'absolute', inset: 6, borderRadius: 22, border: '1px solid var(--ink)' }} />
         <span className="ring r2" style={{ position: 'absolute', inset: 6, borderRadius: 22, border: '1px solid var(--ink)' }} />
+        {live && <span data-flow-shock className="flow-shock" aria-hidden="true" />}
         <svg width="64" height="64" viewBox="0 0 26 26" aria-hidden="true" style={{ position: 'relative', filter: 'drop-shadow(0 12px 18px rgba(28,27,24,0.3))' }}>
           <rect data-flow-tile width="26" height="26" rx="7" fill="#1c1b18" /><path d="M5 13h5.5M13 6v14" stroke="#fff" strokeWidth="2" strokeLinecap="round" fill="none" /><circle cx="18.5" cy="13" r="2.5" fill="#fff" />
         </svg>
@@ -31,6 +33,7 @@ export default function FlowDiagram() {
         <span data-node="tools" className="chipf c3" style={{ ...chip, borderColor: 'var(--ok-line)' }}><svg {...icon}><path d="M3 5h10M3 11h10" /><circle cx="6" cy="5" r="1.6" fill="#fff" /><circle cx="10" cy="11" r="1.6" fill="#fff" /></svg>Approved tools</span>
         <span data-node="else" className="chipf" style={{ ...chip, background: 'var(--stop-bg)', borderColor: 'var(--stop-line)', color: 'var(--stop)', boxShadow: 'none' }}><svg {...icon} stroke="var(--stop)" strokeWidth={1.6}><circle cx="8" cy="8" r="6" /><path d="M4 12L12 4" /></svg>Everything else</span>
       </div>
+      {live && <span data-flow-packet className="flow-packet" aria-hidden="true" />}
     </div>
   );
 }

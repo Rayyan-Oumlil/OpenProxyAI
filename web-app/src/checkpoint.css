@@ -28,6 +28,14 @@
 .checkpoint .meta b { font-weight: 500; color: #fff; }
 .checkpoint .note { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; padding-bottom: 2px; font-size: 12px; color: var(--ink-3); }
 
+/* Moving pieces of the diagram (useFlowMotion). Chips and gate sit above the travelling dots. */
+.checkpoint [data-node] { position: relative; z-index: 2; transition: scale .2s; }
+.checkpoint [data-node].flow-hit { scale: 1.14; }
+.checkpoint [data-flow-gate] { z-index: 2; }
+.checkpoint .flow-dot { position: absolute; left: 0; top: 0; z-index: 1; width: 8px; height: 8px; border-radius: 99px; opacity: 0; box-shadow: 0 0 0 4px rgba(28,27,24,.08); pointer-events: none; }
+.checkpoint .flow-packet { position: absolute; left: 0; top: 0; z-index: 3; opacity: 0; padding: 6px 12px; border-radius: 999px; background: var(--ink); color: #fff; font: 12px var(--mono); white-space: nowrap; box-shadow: 0 12px 22px -10px rgba(28,27,24,.5); pointer-events: none; }
+.checkpoint .flow-shock { position: absolute; inset: 6px; border-radius: 22px; border: 2px solid var(--stop); opacity: 0; pointer-events: none; }
+
 @keyframes beam { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
 @keyframes stamp { from { opacity: 0; transform: scale(1.9) rotate(-8deg); } to { opacity: 1; transform: none; } }
 @keyframes wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
@@ -35,4 +43,5 @@
 @media (max-width: 520px) {
   .checkpoint .tabs button { padding: 0 2px; font-size: 12px; white-space: nowrap; }
   .checkpoint .tabs button svg { display: none; }
+  .checkpoint .flow-packet { margin-top: -28px; font-size: 10px; }
 }

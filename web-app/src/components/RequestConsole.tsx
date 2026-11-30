@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { entities, redactSegments } from '../lib/piiDetect';
 import type { PiiKind, Segment } from '../lib/piiDetect';
@@ -46,6 +46,7 @@ export default function RequestConsole({ play }: { play: PlayFlow }) {
   const [state, setState] = useState<AuditState>({ phase: 'idle' });
   const latest = useRef(0);
   const written = useRef(0);
+  const touched = useRef(false);
 
   const send = useCallback((value: string) => {
     if (!value.trim()) return;
@@ -62,8 +63,16 @@ export default function RequestConsole({ play }: { play: PlayFlow }) {
     });
   }, [play]);
 
+  // One sample runs by itself so the diagram shows what it does, unless the visitor got there first.
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setTimeout(() => { if (!touched.current) send(SAMPLES[0].text); }, 1800);
+    return () => window.clearTimeout(timer);
+  }, [send]);
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    touched.current = true;
     send(text);
   };
 
@@ -71,7 +80,7 @@ export default function RequestConsole({ play }: { play: PlayFlow }) {
     <div className="console">
       <div className="tabs" role="group" aria-label="Sample requests">
         {SAMPLES.map(s => (
-          <button key={s.tab} type="button" aria-pressed={sent === s.text} onClick={() => { setText(s.text); send(s.text); }}>
+          <button key={s.tab} type="button" aria-pressed={sent === s.text} onClick={() => { touched.current = true; setText(s.text); send(s.text); }}>
             {s.icon}{s.tab}
           </button>
         ))}
@@ -79,7 +88,7 @@ export default function RequestConsole({ play }: { play: PlayFlow }) {
       <form onSubmit={submit}>
         {state.phase === 'checking' && <span className="beam" aria-hidden="true" />}
         {/* No name attribute: a submit before the page is interactive must not put the text in the URL. */}
-        <input aria-label="Type a request" placeholder="Type a request…" autoComplete="off" maxLength={200} value={text} onChange={e => setText(e.target.value)} />
+        <input aria-label="Type a request" placeholder="Type a request…" autoComplete="off" maxLength={200} value={text} onFocus={() => { touched.current = true; }} onChange={e => setText(e.target.value)} />
         <button className="go" aria-label="Send request" data-track="demo_send">{icon(<path d="M8 13V3.5M4 7l4-4 4 4" />)}</button>
       </form>
       <div className="receipt" data-testid="audit-record" aria-live="polite"><RecordBody state={state} /></div>

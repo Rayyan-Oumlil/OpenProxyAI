@@ -111,3 +111,36 @@ test.describe("the home page request sample, without motion", () => {
     await expect(record).toContainText("Sample 0002");
   });
 });
+
+test.describe("the home page request sample, in motion", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test("only the last request wins, and a resize mid-flight leaves nothing stuck", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(SITE + "/");
+    const record = page.getByTestId("audit-record");
+    const tab = (name: string) => page.getByRole("button", { name, exact: true });
+    await expect(page.locator("[data-flow-dot]").first()).toBeAttached();
+
+    await tab("Customer SSN").click();
+    await page.waitForTimeout(300);
+    await tab("Rewrite").click(); // mid-animation
+    await expect(record).toContainText("Allowed");
+    await page.waitForTimeout(3000);
+    await expect(record).not.toContainText("Stopped");
+    await expect(page.locator("[data-flow-packet]")).toHaveCSS("opacity", "0");
+    await expect(page.locator("[data-flow-tile]").first()).toHaveCSS("fill", "rgb(28, 27, 24)");
+
+    await tab("Card number").click();
+    await page.setViewportSize({ width: 375, height: 812 });
+    await expect(record).toContainText("Stopped");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+    expect(errors).toEqual([]);
+  });
+
+  test("runs one sample by itself when the visitor does nothing", async ({ page }) => {
+    await page.goto(SITE + "/");
+    await expect(page.getByTestId("audit-record")).toContainText("Sample 0001", { timeout: 10_000 });
+  });
+});

@@ -1,14 +1,15 @@
+import { useRef } from 'react';
+import { useFlowMotion } from '../lib/useFlowMotion';
 import FlowDiagram from './FlowDiagram';
 import RequestConsole from './RequestConsole';
-import type { PlayFlow } from './RequestConsole';
-
-const playStill: PlayFlow = (_request, onVerdict) => onVerdict();
 
 export default function CheckpointDemo() {
+  const root = useRef<HTMLDivElement>(null);
+  const play = useFlowMotion(root);
   return (
-    <div className="checkpoint">
-      <FlowDiagram />
-      <RequestConsole play={playStill} />
+    <div className="checkpoint" ref={root}>
+      <FlowDiagram live />
+      <RequestConsole play={play} />
     </div>
   );
 }
