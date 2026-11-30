@@ -144,3 +144,21 @@ test.describe("the home page request sample, in motion", () => {
     await expect(page.getByTestId("audit-record")).toContainText("Sample 0001", { timeout: 10_000 });
   });
 });
+
+for (const width of [320, 375]) {
+  test(`at ${width}px the diagram chips stay on one line and clear of the gate`, async ({ browser }) => {
+    const page = await (await browser.newContext({ viewport: { width, height: 800 }, reducedMotion: "reduce" })).newPage();
+    await page.goto(SITE + "/");
+    const problems = await page.locator("[data-flow]").evaluate((diagram) => {
+      const gate = diagram.querySelector("[data-flow-gate] svg")!.getBoundingClientRect();
+      return [...diagram.querySelectorAll<HTMLElement>("[data-node]")].flatMap((chip) => {
+        const r = chip.getBoundingClientRect();
+        const found: string[] = [];
+        if (r.height > 36) found.push(`${chip.dataset.node} wraps`);
+        if (Math.min(r.right, gate.right) > Math.max(r.left, gate.left) && Math.min(r.bottom, gate.bottom) > Math.max(r.top, gate.top)) found.push(`${chip.dataset.node} covers the gate`);
+        return found;
+      });
+    });
+    expect(problems).toEqual([]);
+  });
+}

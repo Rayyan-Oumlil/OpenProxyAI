@@ -41,7 +41,21 @@
 @keyframes wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 
 @media (max-width: 520px) {
-  .checkpoint .tabs button { padding: 0 2px; font-size: 12px; white-space: nowrap; }
+  .checkpoint .tabs { grid-template-columns: repeat(3, auto); }
+  .checkpoint .tabs button { padding: 0 2px; font-size: 11px; white-space: nowrap; }
+  /* The diagram's own styles are inline, hence !important. */
+  .checkpoint [data-flow] { margin-left: 0 !important; margin-right: 0 !important; gap: 6px !important; }
+  .checkpoint [data-node] { gap: 4px !important; padding: 7px 8px !important; font-size: 10.5px !important; white-space: nowrap; }
+  .checkpoint [data-node] svg { display: none; }
+  .checkpoint [data-flow-gate] { width: 48px !important; height: 48px !important; }
+  .checkpoint [data-flow-gate] > svg { width: 40px; height: 40px; }
   .checkpoint .tabs button svg { display: none; }
   .checkpoint .flow-packet { margin-top: -28px; font-size: 10px; }
+}
+
+@media (max-width: 359px) {
+  .checkpoint [data-flow] { margin-left: -6px !important; margin-right: -6px !important; gap: 3px !important; }
+  .checkpoint [data-node] { padding: 6px !important; font-size: 10px !important; }
+  .checkpoint [data-flow-gate] { width: 38px !important; height: 38px !important; }
+  .checkpoint [data-flow-gate] > svg { width: 32px; height: 32px; }
 }
