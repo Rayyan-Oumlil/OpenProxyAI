@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkpoint hero (throwaway mockup)</title>
+<style>
+:root{--ink:#1c1b18;--ink2:#4a4844;--ink3:#63605a;--line:#e6e6e3;--line2:#d4d4d0;--soft:#56707c;--ok:#1f7a54;--okbg:#e9f4ee;--stop:#b3361f;--stopbg:#fbeeea;--mono:'Geist Mono',ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 Geist,'Segoe UI',Arial,sans-serif}
+main{max-width:1040px;margin:0 auto;padding:20px 20px 40px}
+.tag{font:12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin:0}
+h1{font-size:clamp(34px,5vw,60px);line-height:1.08;letter-spacing:-.035em;font-weight:500;margin:10px 0 14px;text-wrap:balance}
+h1 span{display:inline-block;animation:in .9s cubic-bezier(.2,.7,.2,1) both}
+@keyframes in{from{opacity:0;filter:blur(12px);transform:translateY(14px)}}
+.mark{position:relative;color:var(--soft);white-space:nowrap}
+.mark svg{position:absolute;left:0;bottom:-.14em;width:100%;height:.28em;overflow:visible}
+.mark path{fill:none;stroke:var(--soft);stroke-width:2.5;stroke-linecap:round}
+.mark svg{animation:draw .8s .9s both}
+@keyframes draw{from{clip-path:inset(-50% 100% -50% 0)}to{clip-path:inset(-50% 0 -50% 0)}}
+.sub{margin:0 0 18px;color:var(--ink2);max-width:62ch}
+.box{border:1px solid var(--line2);border-radius:18px;overflow:hidden;box-shadow:0 30px 60px -36px rgba(28,27,24,.35)}
+canvas{display:block;width:100%;height:300px;background:#fbfcfc}
+.controls{border-top:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:10px}
+form{display:flex;gap:8px}
+input{flex:1;min-width:0;font:inherit;padding:0 16px;height:48px;border:1px solid var(--line2);border-radius:999px}
+button{font:inherit;cursor:pointer;border-radius:999px;border:1px solid var(--line2);background:#fff;color:var(--ink);padding:0 14px;min-height:36px}
+button.go{background:var(--ink);color:#fff;border-color:var(--ink);padding:0 22px;min-height:48px}
+:focus-visible{outline:2px solid var(--soft);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
+.note{margin:0;font-size:13px;color:var(--ink3)}
+.log{margin-top:12px;font:13px var(--mono);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:46px}
+.log.stop{background:var(--stopbg);color:var(--stop)} .log.ok{background:var(--okbg);color:var(--ok)}
+@media (max-width:520px){canvas{height:220px}.sub{display:none}}
+</style>
+</head>
+<body>
+<main>
+  <p class="tag">Runs in your own environment</p>
+  <h1><span>Govern</span> <span style="animation-delay:.07s">every</span> <span style="animation-delay:.14s">AI</span> <span style="animation-delay:.21s">request</span> <span class="mark" style="animation-delay:.33s">before it leaves.<svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M1 6C28 2 62 9 99 3"/></svg></span></h1>
+  <p class="sub">For security and compliance teams. Sensitive data only reaches the AI models you approved, and every decision is recorded.</p>
+  <div class="box">
+    <canvas id="c" aria-hidden="true"></canvas>
+    <div class="controls">
+      <form id="f">
+        <input id="q" aria-label="Type a request" placeholder="Type a request…" autocomplete="off" maxlength="200">
+        <button class="go">Send it</button>
+      </form>
+      <div class="chips">Try:
+        <button type="button" data-s="Summarize the claim for policyholder 123-45-6789">A customer SSN</button>
+        <button type="button" data-s="Refund the card 4111 1111 1111 1111">A card number</button>
+        <button type="button" data-s="Make this reply friendlier">A rewrite</button>
+      </div>
+      <p class="note">Simulated sample rule: personal data may not go to this model. Runs in your browser; nothing is sent.</p>
+    </div>
+  </div>
+  <div class="log" id="log" aria-live="polite">Nothing recorded yet.</div>
+</main>
+<script>
+const cv=document.getElementById('c'),g=cv.getContext('2d'),log=document.getElementById('log');
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const INK='#1c1b18',OK='#1f7a54',STOP='#b3361f';
+let W=0,H=0,dots=[],hero=null,flash=0,count=0,last=0;
+
+function luhn(d){let t=0;[...d].reverse().forEach((c,i)=>{let v=+c;if(i%2){v*=2;if(v>9)v-=9}t+=v});return t%10===0}
+function detect(raw){
+  const t=raw.normalize('NFKC').replace(/\p{Cf}/gu,''),found=[];
+  if(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/.test(t))found.push('Email address');
+  for(const m of t.matchAll(/(?<!\d)(\d{3})([-. ])(\d{2})\2(\d{4})(?!\d)/g))
+    if(m[1]>='001'&&m[1]<='899'&&m[1]!=='666'&&m[3]!=='00'&&m[4]!=='0000'){found.push('Social Security number');break}
+  if((t.match(/(?<!\d)\d(?:[ -]?\d)*(?!\d)/g)||[]).some(r=>{const d=r.replace(/\D/g,'');return d.length>=13&&d.length<=19&&luhn(d)}))found.push('Payment card number');
+  return found;
+}
+const gate=()=>W*.6;
+const spawn=x=>({x:x??-20-Math.random()*200,y:30+Math.random()*(H-60),v:45+Math.random()*55,r:2+Math.random()*1.6});
+function size(){
+  const d=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;
+  cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);
+  dots=Array.from({length:Math.round(W/16)},()=>spawn(Math.random()*W));draw();
+}
+const laneY=d=>{const k=Math.max(0,1-Math.abs(d.x-gate())/(W*.3));const e=k*k*(3-2*k);return d.y+(H/2-d.y)*e};
+function draw(){
+  g.clearRect(0,0,W,H);
+  g.fillStyle='#c9d2d8';for(let x=11;x<W;x+=22)for(let y=11;y<H;y+=22)g.fillRect(x,y,1,1);
+  g.strokeStyle='rgba(28,27,24,.09)';g.lineWidth=1;
+  for(let i=0;i<5;i++){const y=30+i*(H-60)/4;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(gate()*.6,y,gate()*.7,H/2,gate(),H/2);g.bezierCurveTo(gate()*1.18,H/2,W*.85,y,W,y);g.stroke()}
+  for(const d of dots){g.beginPath();g.arc(d.x,laneY(d),d.r,0,7);g.fillStyle=d.x>gate()?OK:'#8b9aa2';g.fill()}
+  const x=gate(),c=flash>0?(hero&&hero.bad?STOP:OK):INK;
+  g.strokeStyle=c;g.lineWidth=1.5;
+  g.beginPath();g.moveTo(x,18);g.lineTo(x,H/2-30);g.moveTo(x,H/2+30);g.lineTo(x,H-18);g.stroke();
+  for(const y of[18,H-18]){g.beginPath();g.moveTo(x-9,y);g.lineTo(x+9,y);g.stroke()}
+  g.fillStyle=c;g.beginPath();g.roundRect(x-24,H/2-24,48,48,12);g.fill();
+  g.strokeStyle=g.fillStyle='#fff';g.lineWidth=2.4;g.lineCap='round';
+  g.beginPath();g.moveTo(x-14,H/2);g.lineTo(x-3,H/2);g.lineTo(x+9,H/2-10);g.moveTo(x-3,H/2);g.lineTo(x+9,H/2+10);g.stroke();
+  for(const [dx,dy,r] of[[-3,0,3.8],[12,-12,3],[12,12,3]]){g.beginPath();g.arc(x+dx,H/2+dy,r,0,7);g.fill()}
+  g.font='11px ui-monospace,Consolas,monospace';g.fillStyle='#63605a';
+  g.textAlign='left';g.fillText('YOUR PEOPLE AND AGENTS',14,H-8);
+  g.textAlign='right';g.fillText('APPROVED MODELS',W-14,H-8);
+  if(hero){
+    const col=hero.done?(hero.bad?STOP:OK):INK,y=H/2;
+    g.strokeStyle=col;g.lineWidth=2;g.beginPath();g.moveTo(Math.max(0,hero.x-90),y);g.lineTo(hero.x,y);g.stroke();
+    g.fillStyle=col;g.beginPath();g.arc(hero.x,y,8,0,7);g.fill();
+    if(hero.done&&hero.bad){g.lineWidth=3;g.beginPath();g.moveTo(x-48,y-30);g.lineTo(x-34,y-16);g.moveTo(x-34,y-30);g.lineTo(x-48,y-16);g.stroke()}
+    if(hero.done){g.font='600 13px ui-monospace,Consolas,monospace';g.textAlign='center';g.fillStyle=col;g.fillText(hero.label,Math.max(120,Math.min(hero.x,W-120)),y+48)}
+  }
+}
+function judge(){
+  hero.done=true;flash=1.2;count++;
+  log.className='log '+(hero.bad?'stop':'ok');
+  const id='Sample '+String(count).padStart(4,'0');
+  log.textContent=hero.bad?`Stopped · ${hero.found.join(', ')} · [REDACTED] · ${id}`:`Allowed · nothing sensitive found · sent to an approved model · ${id}`;
+}
+function send(text){
+  if(!text.trim())return;
+  const found=detect(text),bad=found.length>0;
+  hero={x:0,found,bad,done:false,label:bad?'STOPPED: '+found[0].toUpperCase():'ALLOWED'};
+  log.className='log';log.textContent='Checking…';
+  if(still){hero.x=bad?gate()-34:W-40;judge();flash=1;draw()}
+}
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000||0);last=now;
+  dots=dots.map(d=>{const x=d.x+d.v*dt;return x>W+10?spawn():{...d,x}});
+  if(hero){
+    const stopAt=gate()-34;
+    if(!hero.done){hero.x+=W*.5*dt;if(hero.x>=(hero.bad?stopAt:gate())){hero.x=hero.bad?stopAt:gate();judge()}}
+    else if(!hero.bad)hero.x=Math.min(W-40,hero.x+W*.35*dt);
+  }
+  flash=Math.max(0,flash-dt);draw();requestAnimationFrame(frame);
+}
+document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();send(document.getElementById('q').value)});
+document.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>{document.getElementById('q').value=b.dataset.s;send(b.dataset.s)}));
+addEventListener('resize',size);size();
+if(!still){requestAnimationFrame(frame);setTimeout(()=>{if(!hero)send('Policyholder 123-45-6789')},1400)}
+</script>
+</body>
+</html>

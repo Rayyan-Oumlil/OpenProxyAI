@@ -6,6 +6,8 @@ An LLM gateway for organizations that must prove what their AI did. It sits betw
 
 It is OpenAI-compatible: change the `base_url`, keep your SDK.
 
+Site: [openproxyai.com](https://openproxyai.com) (the home page has a request console that runs a browser port of the PII detector and shows the resulting audit record). Docs and blog: [docs.openproxyai.com](https://docs.openproxyai.com).
+
 ## What it does
 
 - **Policy:** PII and keyword blocking, prompt-injection detection, response guardrails, model allowlists, compliance templates (HIPAA, PCI-DSS, FedRAMP-aligned), sandboxed WebAssembly plugins. Policy blocks return HTTP 446 with a plain-language explanation.
@@ -36,12 +38,12 @@ Then open http://localhost:5173 and sign in as `admin@example.com` / `DemoPass12
 |---|---|
 | `backend/` | FastAPI gateway and management API, Alembic migrations, tests |
 | `admin-console/` | React admin console |
-| `web-app/` | Marketing website |
+| `web-app/` | Marketing website (React, pre-rendered, Vercel) |
 | `docs-site/` | Public documentation site (Docusaurus) and blog |
 | `docs/` | Operator and developer documentation, start at [docs/README.md](docs/README.md) |
 | `sdk/` | Python and TypeScript SDKs |
 | `deploy/` | Helm chart and cluster setup |
-| `scripts/` | Demo smoke tests |
+| `scripts/` | Demo smoke tests and mutation checks |
 
 Architecture conventions live in [ARCHITECTURE_RULES.md](ARCHITECTURE_RULES.md).
 
@@ -50,9 +52,10 @@ Architecture conventions live in [ARCHITECTURE_RULES.md](ARCHITECTURE_RULES.md).
 ```bash
 cd backend && pip install -r requirements.txt && pytest     # some suites need Postgres and Redis
 cd admin-console && npm ci && npm run dev
+cd web-app && npm ci && npm run dev
 ```
 
-CI runs backend tests, console lint, types, unit and Playwright suites (including axe accessibility checks), and the demo smoke test.
+CI runs backend lint and tests (plus integration tests on real Postgres for row-level security, MCP pinning and grants, the model registry and datasets), console lint, types, unit and Playwright suites (including axe accessibility checks), website lint, tests and build, and the demo smoke test.
 
 ## Accessibility
 
