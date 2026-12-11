@@ -20,7 +20,7 @@ const EVIDENCE: Row[] = [
 
 export default function EvidenceSection() {
   return (
-    <Section id="evidence" label="Evidence" title={<>What we claim, and <em>where you can check it.</em></>} aside="no invented numbers">
+    <Section id="evidence" label="Evidence" title={<>What we claim, and <em>where you can check it.</em></>}>
       <div className="tbl-scroll">
         <table className="tbl">
           <thead>

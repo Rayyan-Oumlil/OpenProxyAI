@@ -10,8 +10,8 @@
 .checkpoint .tabs button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 6px 14px -8px rgba(28,27,24,.35), 0 0 0 1px rgba(28,27,24,.05); }
 .checkpoint form { position: relative; overflow: hidden; display: flex; align-items: center; gap: 10px; padding: 7px 7px 7px 18px; background: #fff; border: 1px solid var(--line-2); border-radius: 16px; transition: border-color .25s, box-shadow .25s; }
 .checkpoint form:focus-within { border-color: var(--soft); box-shadow: 0 0 0 4px rgba(86,112,124,.16); }
-.checkpoint input { flex: 1; min-width: 0; height: 42px; padding: 0; border: 0; outline: 0; background: transparent; font: 16px var(--sans); color: var(--ink); }
-.checkpoint .go { display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; flex: none; border: 0; border-radius: 12px; background: var(--ink); color: #fff; cursor: pointer; transition: transform .2s; }
+.checkpoint input { flex: 1; min-width: 0; height: 44px; padding: 0; border: 0; outline: 0; background: transparent; font: 16px var(--sans); color: var(--ink); }
+.checkpoint .go { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; border: 0; border-radius: 12px; background: var(--ink); color: #fff; cursor: pointer; transition: transform .2s; }
 .checkpoint .go:hover { transform: translateY(-1px); }
 .checkpoint .go:focus-visible, .checkpoint .tabs button:focus-visible { outline: 2px solid var(--soft); outline-offset: 2px; }
 .checkpoint .beam { position: absolute; top: 0; bottom: 0; left: 0; width: 40%; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(86,112,124,.22), transparent); animation: beam .9s ease-in-out both; }
@@ -43,20 +43,20 @@
 
 @media (max-width: 520px) {
   .checkpoint .tabs { grid-template-columns: repeat(3, auto); }
-  .checkpoint .tabs button { padding: 0 2px; font-size: 11px; white-space: nowrap; }
+  .checkpoint .tabs button { padding: 0 2px; min-height: 44px; font-size: 12px; white-space: nowrap; }
   /* The diagram's own styles are inline, hence !important. */
   .checkpoint [data-flow] { margin-left: 0 !important; margin-right: 0 !important; gap: 6px !important; }
-  .checkpoint [data-node] { gap: 4px !important; padding: 7px 8px !important; font-size: 10.5px !important; white-space: nowrap; }
+  .checkpoint [data-node] { gap: 4px !important; padding: 7px 8px !important; font-size: 12px !important; white-space: nowrap; }
   .checkpoint [data-node] svg { display: none; }
   .checkpoint [data-flow-gate] { width: 48px !important; height: 48px !important; }
   .checkpoint [data-flow-gate] > svg { width: 40px; height: 40px; }
   .checkpoint .tabs button svg { display: none; }
-  .checkpoint .flow-packet { margin-top: -28px; font-size: 10px; }
+  .checkpoint .flow-packet { margin-top: -28px; font-size: 12px; }
 }
 
 @media (max-width: 359px) {
   .checkpoint [data-flow] { margin-left: -6px !important; margin-right: -6px !important; gap: 3px !important; }
-  .checkpoint [data-node] { padding: 6px !important; font-size: 10px !important; }
+  .checkpoint [data-node] { padding: 6px !important; font-size: 11px !important; }
   .checkpoint [data-flow-gate] { width: 38px !important; height: 38px !important; }
   .checkpoint [data-flow-gate] > svg { width: 32px; height: 32px; }
 }

@@ -19,12 +19,12 @@ const arrow = (c: string) => <svg width="20" height="20" viewBox="0 0 16 16" fil
 export default function HowItWorksSection() {
   return (
     <section id="how" aria-labelledby="how-title" style={{ padding: '0 24px', borderTop: '1px solid var(--line)', background: 'var(--bg-2)', scrollMarginTop: 110 }}>
-      <div className="rail" style={{ maxWidth: 1240, margin: '0 auto', padding: '112px clamp(20px, 4vw, 56px)', display: 'flex', flexDirection: 'column', gap: 64 }}>
+      <div className="rail" style={{ maxWidth: 1240, margin: '0 auto', padding: 'clamp(64px, 9vw, 112px) clamp(20px, 4vw, 56px)', display: 'flex', flexDirection: 'column', gap: 'clamp(40px, 5vw, 64px)' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 820 }}>
           <p className="eyebrow">How it works</p>
           <h2 id="how-title" style={{ margin: 0, fontSize: 'clamp(32px, 3.8vw, 52px)', lineHeight: 1.06, fontWeight: 500, letterSpacing: '-0.032em', textWrap: 'balance' }}>The same four steps, every time, for every request.</h2>
         </div>
-        <ol data-how="steps" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(230px, 100%), 1fr))', gap: '40px 0' }}>
+        <ol data-how="steps" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(230px, 100%), 1fr))', gap: 'clamp(24px, 4vw, 40px) 0' }}>
           {STEPS.map((s, i) => (
             <li key={s.t} style={{ position: 'relative', borderTop: '1px solid var(--line-2)', padding: '20px 28px 0 0', display: 'flex', flexDirection: 'column', gap: 10 }}>
               <span className="draw" aria-hidden="true" style={{ position: 'absolute', top: -1, left: 0, right: 0, height: 1, background: 'var(--ink)', transformOrigin: 'left' }} />
@@ -43,7 +43,7 @@ export default function HowItWorksSection() {
             <p style={{ flex: '1.2 1 380px', minWidth: 0, margin: 0, color: 'var(--ink-2)', textWrap: 'pretty' }}>OpenProxyAI is installed where your systems already live, under your own security controls. Your requests and your records stay with you. They do not pass through us.</p>
             <div role="img" aria-label="Inside your environment: people and agents, OpenProxyAI, and the audit record. Only approved requests leave, to approved AI models and tools." style={{ flex: '1 1 100%', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 14 }}>
               <div style={{ position: 'relative', flex: '3 1 420px', minWidth: 0, border: '1.5px dashed #aaa79d', borderRadius: 18, background: 'var(--panel-2)', padding: '40px 18px 18px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
-                <span style={{ position: 'absolute', top: 12, left: 18, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--ink-3)' }}>Your environment</span>
+                <span style={{ position: 'absolute', top: 12, left: 18, fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--ink-3)' }}>Your environment</span>
                 <span style={node}>People, apps and agents</span>
                 {arrow('#8b887f')}
                 <span style={{ ...node, borderColor: 'var(--ink)' }}>OpenProxyAI</span>

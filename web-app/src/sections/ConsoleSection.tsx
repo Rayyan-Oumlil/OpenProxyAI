@@ -27,7 +27,7 @@ export default function ConsoleSection({ eyebrow = 'The console', title = 'This 
 
   return (
     <section id="console" aria-labelledby="console-title" style={{ padding: '0 24px', borderTop: '1px solid var(--line)', background: '#fff', scrollMarginTop: 110 }}>
-      <div className="rail" style={{ maxWidth: 1240, margin: '0 auto', padding: '112px clamp(20px, 4vw, 56px)', display: 'flex', flexDirection: 'column', gap: 48 }}>
+      <div className="rail" style={{ maxWidth: 1240, margin: '0 auto', padding: 'clamp(64px, 9vw, 112px) clamp(20px, 4vw, 56px)', display: 'flex', flexDirection: 'column', gap: 48 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '20px 72px', alignItems: 'flex-end', justifyContent: 'space-between' }}>
           <div style={{ flex: '1.4 1 420px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 20 }}>
             <p className="eyebrow">{eyebrow}</p>

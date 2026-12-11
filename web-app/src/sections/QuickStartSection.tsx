@@ -6,7 +6,7 @@ const DEMO_COMMAND = 'docker compose -f docker-compose.demo.yml up --build';
 
 export default function QuickStartSection() {
   return (
-    <Section id="try" label="For your engineers" title={<>They can try it <em>in minutes.</em></>} aside="no provider key needed">
+    <Section id="try" label="For your engineers" title={<>They can try it <em>in minutes.</em></>}>
       <div className="split">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <p className="lede">

@@ -70,7 +70,7 @@ export default function ControlsStory() {
 
   return (
     <section id="controls" style={{ padding: '0 24px', background: '#fff', scrollMarginTop: 110 }} aria-labelledby="controls-title">
-      <div className="rail story" style={{ maxWidth: 1240, margin: '0 auto', padding: '112px clamp(20px, 4vw, 56px)' }}>
+      <div className="rail story" style={{ maxWidth: 1240, margin: '0 auto', padding: 'clamp(64px, 9vw, 112px) clamp(20px, 4vw, 56px)' }}>
         <div className="story-left" style={{ minWidth: 0, position: 'sticky', top: 130, display: 'flex', flexDirection: 'column', gap: 36 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
             <p className="eyebrow">What it controls</p>
@@ -88,7 +88,7 @@ export default function ControlsStory() {
           </div>
         </div>
 
-        <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 112 }}>
+        <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'clamp(56px, 8vw, 112px)' }}>
           <article ref={el => { refs.current[0] = el; }} style={article}>
             {heading('01', 'Sensitive data stays where it belongs.', 'You decide which kinds of information may reach which AI models. Customer records can be limited to a model you run yourself. Anything headed somewhere you have not approved is stopped, or has the sensitive details removed, before it leaves.')}
             <Panel>

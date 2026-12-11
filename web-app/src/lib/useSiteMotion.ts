@@ -41,8 +41,7 @@ export function useSiteMotion(pathname: string): void {
         if (has('.shotframe')) {
           gsap.from('.shotframe', { scale: 0.9, y: 70, transformOrigin: '50% 100%', ease: 'none', scrollTrigger: { trigger: '.shotframe', start: 'top 100%', end: 'top 35%', scrub: 0.6 } });
         }
-        if (has('[data-marq="fwd"]')) {
-          marqs.push(gsap.to('[data-marq="fwd"]', { xPercent: -50, duration: 48, ease: 'none', repeat: -1 }));
+        if (has('[data-marq="rev"]')) {
           marqs.push(gsap.fromTo('[data-marq="rev"]', { xPercent: -50 }, { xPercent: 0, duration: 62, ease: 'none', repeat: -1 }));
         }
       });

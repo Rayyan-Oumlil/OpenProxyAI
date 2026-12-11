@@ -1,18 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { CALENDLY_URL, DOCS_URL, GITHUB_URL } from '../lib/links';
+import { CALENDLY_URL, DOCS_URL } from '../lib/links';
 import CommandPalette from './CommandPalette';
 import Logo from './Logo';
 
 const NAV_LINKS = [
   { label: 'Product', href: '/product', external: false },
   { label: 'Security', href: '/security', external: false },
-  { label: 'Integrations', href: '/providers', external: false },
   { label: 'Compare', href: '/compare', external: false },
   { label: 'Pricing', href: '/pricing', external: false },
   { label: 'Docs', href: DOCS_URL, external: true },
-  { label: 'GitHub', href: GITHUB_URL, external: true },
 ];
 
 const linkStyle = { fontSize: 15, minHeight: 44, display: 'flex', alignItems: 'center' } as const;

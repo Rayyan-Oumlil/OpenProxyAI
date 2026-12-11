@@ -20,7 +20,7 @@ const FAQS: Qa[] = [
 
 export default function FaqSection() {
   return (
-    <Section id="faq" label="Questions" title={<>Questions leaders <em>ask first.</em></>} aside="straight answers">
+    <Section id="faq" label="Questions" title={<>Questions leaders <em>ask first.</em></>}>
       <div className="faq">
         {FAQS.map(item => (
           <details key={item.q}>

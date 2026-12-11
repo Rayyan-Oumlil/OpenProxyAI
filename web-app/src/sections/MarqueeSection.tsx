@@ -7,19 +7,12 @@ const ITEMS: Array<[string, string]> = [
   ['Models you run yourself', 'M2.5 3h11v4h-11zM2.5 9h11v4h-11zM5 5h.01M5 11h.01'],
   ['The tools agents use', 'M3 5h10M3 11h10'],
 ];
-const CLAIMS: Array<[string, boolean]> = [
-  ['Sensitive data stays where it belongs', true],
-  ['AI agents stay on approved tools', false],
-  ['Everything is provable to auditors', true],
-  ['Runs in your own environment', false],
-];
-
 const pill = { display: 'flex', alignItems: 'center', gap: 10, padding: '11px 20px', border: '1px solid var(--line-2)', borderRadius: 14, background: 'var(--bg-2)' } as const;
 
 export default function MarqueeSection() {
   const copies = [0, 1];
   return (
-    <div className="marqwrap" aria-hidden="true" style={{ borderTop: '1px solid var(--line)', borderBottom: '1px solid var(--line)', background: '#fff', overflow: 'hidden', padding: '30px 0', display: 'flex', flexDirection: 'column', gap: 26 }}>
+    <div className="marqwrap" aria-hidden="true" style={{ borderTop: '1px solid var(--line)', borderBottom: '1px solid var(--line)', background: '#fff', overflow: 'hidden', padding: '26px 0' }}>
       <div className="marq rev" data-marq="rev" style={{ fontSize: 15, fontWeight: 500, whiteSpace: 'nowrap' }}>
         {copies.map(c => (
           <div key={c} style={{ display: 'flex', alignItems: 'center', gap: 14, paddingRight: 14 }}>
@@ -28,18 +21,6 @@ export default function MarqueeSection() {
               <span key={label} style={pill}>
                 <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="var(--ink)" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
                 {label}
-              </span>
-            ))}
-          </div>
-        ))}
-      </div>
-      <div className="marq" data-marq="fwd" style={{ fontSize: 'clamp(26px, 3.4vw, 46px)', fontWeight: 500, letterSpacing: '-0.03em', lineHeight: 1.1, whiteSpace: 'nowrap' }}>
-        {copies.map(c => (
-          <div key={c} style={{ display: 'flex', alignItems: 'center', gap: 44, paddingRight: 44 }}>
-            {CLAIMS.map(([t, strong]) => (
-              <span key={t} style={{ display: 'flex', alignItems: 'center', gap: 44 }}>
-                <span style={{ color: strong ? 'var(--ink)' : 'var(--soft)' }}>{t}</span>
-                <span style={{ color: 'var(--ink)' }}>+</span>
               </span>
             ))}
           </div>

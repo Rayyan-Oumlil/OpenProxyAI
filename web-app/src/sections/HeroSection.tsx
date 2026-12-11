@@ -1,6 +1,5 @@
 import type { MouseEvent } from 'react';
 import CheckpointDemo from '../components/CheckpointDemo';
-import PolicySimulator from '../components/PolicySimulator';
 import { CALENDLY_URL, GITHUB_URL } from '../lib/links';
 
 const WORDS: Array<[string, boolean]> = [
@@ -19,8 +18,8 @@ export default function HeroSection() {
     <section onMouseMove={setSpot} style={{ position: 'relative', padding: '0 24px' }} aria-label="OpenProxyAI">
       <div className="dots" aria-hidden="true" style={{ position: 'absolute', top: 0, right: 0, width: '66%', height: 560, backgroundImage: 'radial-gradient(#c9d2d8 1px, transparent 1.4px)', backgroundSize: '22px 22px', WebkitMaskImage: 'radial-gradient(ellipse at 70% 30%, #000 0%, transparent 68%)', maskImage: 'radial-gradient(ellipse at 70% 30%, #000 0%, transparent 68%)', pointerEvents: 'none' }} />
       <div className="glowdots" aria-hidden="true" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 620, backgroundImage: 'radial-gradient(#1c1b18 1.3px, transparent 1.7px)', backgroundSize: '22px 22px', pointerEvents: 'none', opacity: 0.55 }} />
-      <div className="rail" style={{ maxWidth: 1240, margin: '0 auto', padding: '32px clamp(20px, 4vw, 56px) 96px', display: 'flex', flexDirection: 'column', gap: 32 }}>
-        <div style={{ position: 'relative', display: 'flex', flexWrap: 'wrap', gap: '40px 72px', alignItems: 'flex-end' }}>
+      <div className="rail" style={{ maxWidth: 1240, margin: '0 auto', padding: '32px clamp(20px, 4vw, 56px) clamp(56px, 8vw, 96px)', display: 'flex', flexDirection: 'column', gap: 32 }}>
+        <div style={{ position: 'relative', display: 'flex', flexWrap: 'wrap', gap: '40px 72px', alignItems: 'center' }}>
           <div style={{ flex: '1.5 1 520px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 28 }}>
             <p className="eyebrow rise" style={{ animationDelay: '.05s' }}>Runs in your own environment</p>
             <h1 style={{ margin: 0, fontSize: 'clamp(40px, 5.4vw, 72px)', lineHeight: 1.03, fontWeight: 500, letterSpacing: '-0.038em', textWrap: 'balance' }}>
@@ -39,7 +38,7 @@ export default function HeroSection() {
               <a className="btn-p" href={CALENDLY_URL} target="_blank" rel="noopener noreferrer" data-track="cta_book_demo" style={{ fontSize: 16, padding: '0 24px', minHeight: 48 }}>Book a demo</a>
               <a className="btn-s" href="#controls" data-track="cta_tour" style={{ fontSize: 16, padding: '0 24px', minHeight: 48 }}>See how it works</a>
             </div>
-            <p style={{ margin: 0, fontSize: 14, color: 'var(--ink-3)' }}>Apache-2.0 open source, so you can read every line on <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" data-track="cta_github" style={{ textDecoration: 'underline', textUnderlineOffset: 3 }}>GitHub</a>. The gateway runs in your own cloud or data center.</p>
+            <p style={{ margin: 0, fontSize: 14, color: 'var(--ink-3)' }}>Apache-2.0 open source, so you can read every line on <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" data-track="cta_github" style={{ textDecoration: 'underline', textUnderlineOffset: 3 }}>GitHub</a>.</p>
           </div>
         </div>
 
@@ -49,8 +48,6 @@ export default function HeroSection() {
           <div className="dots" aria-hidden="true" style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(#a9bcc7 1px, transparent 1.4px)', backgroundSize: '22px 22px', opacity: 0.55, WebkitMaskImage: 'linear-gradient(180deg, #000, transparent 55%)', maskImage: 'linear-gradient(180deg, #000, transparent 55%)' }} />
 
           <CheckpointDemo />
-
-          <PolicySimulator />
         </div>
       </div>
     </section>
