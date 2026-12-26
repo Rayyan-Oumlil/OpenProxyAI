@@ -301,6 +301,7 @@ export function ApiKeysPage() {
       cell: (key) => (
         <button
           type="button"
+          className="btn-row-danger"
           aria-label={`Revoke ${key.name ?? key.key_prefix}`}
           disabled={!key.is_active || revokeMutation.isPending}
           onClick={() => void revoke(key)}

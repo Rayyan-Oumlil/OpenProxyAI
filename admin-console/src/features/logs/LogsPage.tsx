@@ -154,7 +154,7 @@ export function LogsPage() {
         row.policy_action ? (
           <div className="policy-cell">
             <StatusBadge verdict={verdictForPolicyAction(row.policy_action)} />
-            <small>{row.policy_reason ?? "-"}</small>
+            {row.policy_reason ? <small>{row.policy_reason}</small> : null}
           </div>
         ) : (
           <span className="text-muted">—</span>

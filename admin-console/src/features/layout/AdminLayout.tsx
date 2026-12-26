@@ -86,19 +86,20 @@ function Sidebar({ collapsed, onToggleCollapsed, onClose }: SidebarProps) {
       </nav>
 
       <div className="rail__foot">
+        <div className="rail__user">
+          {collapsed ? null : (
+            <div className="whoami">
+              <p className="whoami__name" title={identity}>
+                {identity}
+              </p>
+              <p className="whoami__role">{user?.role ?? "member"}</p>
+            </div>
+          )}
+          <button type="button" className="icon-btn" onClick={logout} title="Sign out" aria-label="Sign out">
+            <LogOut size={16} aria-hidden="true" />
+          </button>
+        </div>
         <ThemeToggle compact={collapsed} />
-        {collapsed ? null : (
-          <div className="whoami">
-            <p className="whoami__name" title={identity}>
-              {identity}
-            </p>
-            <p className="whoami__role">{user?.role ?? "member"}</p>
-          </div>
-        )}
-        <button type="button" className="nav-item nav-item--button" onClick={logout} title={collapsed ? "Sign out" : undefined}>
-          <LogOut size={16} aria-hidden="true" />
-          <span className={cn(collapsed && "sr-only")}>Sign out</span>
-        </button>
       </div>
     </>
   );

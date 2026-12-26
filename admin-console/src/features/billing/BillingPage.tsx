@@ -9,6 +9,7 @@ import { EmptyState } from "../../components/EmptyState";
 import { ErrorState } from "../../components/ErrorState";
 import { LoadingState } from "../../components/LoadingState";
 import { useAuth } from "../../state/AuthContext";
+import { PageHeader } from "../../components/ui/PageHeader";
 
 type PlanCard = {
   name: string;
@@ -151,10 +152,7 @@ export function BillingPage() {
 
   return (
     <section className="page-wrap">
-      <header className="page-header">
-        <p className="eyebrow">Billing</p>
-        <h1>Plan & Subscription</h1>
-      </header>
+      <PageHeader title="Billing" description="Your plan, subscription status and upgrades." />
 
       <section className="surface-panel" style={{ display: "flex", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap" }}>
         <div>
@@ -178,6 +176,7 @@ export function BillingPage() {
         <div>
           <button
             type="button"
+            className="btn-outline"
             onClick={() => portalMutation.mutate()}
             disabled={!canManage || !hasStripeCustomer || portalMutation.isPending}
           >
@@ -277,6 +276,7 @@ export function BillingPage() {
               {plan.targetPlan ? (
                 <button
                   type="button"
+                  className="btn-outline"
                   disabled={!canUpgrade || checkoutMutation.isPending}
                   onClick={() => checkoutMutation.mutate(plan.targetPlan!)}
                 >
@@ -287,7 +287,7 @@ export function BillingPage() {
                     : plan.cta}
                 </button>
               ) : (
-                <button type="button" disabled>
+                <button type="button" className="btn-outline" disabled>
                   {isCurrent ? "Current plan" : plan.cta}
                 </button>
               )}

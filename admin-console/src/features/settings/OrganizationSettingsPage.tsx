@@ -10,6 +10,7 @@ import { ErrorState } from "../../components/ErrorState";
 import { LoadingState } from "../../components/LoadingState";
 import { useAuth } from "../../state/AuthContext";
 import { ScimTokenCard } from "./ScimTokenCard";
+import { PageHeader } from "../../components/ui/PageHeader";
 
 export function OrganizationSettingsPage() {
   const { token, user } = useAuth();
@@ -99,16 +100,13 @@ export function OrganizationSettingsPage() {
 
   return (
     <section className="page-wrap">
-      <header className="page-header">
-        <p className="eyebrow">Workspace Configuration</p>
-        <h1>Organization Settings</h1>
-      </header>
+      <PageHeader title="Organization settings" description="Name, monthly budget and data region, plus automatic user provisioning." />
 
       {!canManageSettings ? (
         <EmptyState title="Read-only access" detail="Only admin users can modify organization settings." />
       ) : null}
 
-      <section className="surface-panel">
+      <section className="surface-panel form-narrow">
         <form className="stack-form" onSubmit={onSubmit}>
           <label htmlFor="org-name">Organization name</label>
           <input
@@ -181,7 +179,8 @@ export function OrganizationSettingsPage() {
           ) : null}
 
           {canManageSettings && (
-            <>
+            <details className="advanced">
+              <summary>Advanced: raw settings</summary>
               <label htmlFor="org-settings-json">Settings JSON</label>
               <textarea
                 id="org-settings-json"
@@ -190,7 +189,7 @@ export function OrganizationSettingsPage() {
                 onChange={(event) => setSettingsJson(event.target.value)}
                 disabled={updateMutation.isPending}
               />
-            </>
+            </details>
           )}
 
           {formError ? <p className="form-error">{formError}</p> : null}

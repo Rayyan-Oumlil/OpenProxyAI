@@ -75,6 +75,7 @@ export function UsersRolesPage() {
       cell: (row) => (
         <button
           type="button"
+          className={row.is_active ? "btn-row-danger" : undefined}
           aria-label={`${row.is_active ? "Deactivate" : "Activate"} ${row.email}`}
           disabled={!canManageUsers || row.id === user?.id || updateUserMutation.isPending}
           onClick={() => updateUserMutation.mutate({ userId: row.id, payload: { is_active: !row.is_active } })}

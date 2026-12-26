@@ -23,6 +23,7 @@ import {
   DialogFooter,
 } from "../../components/ui/dialog";
 import { useAuth } from "../../state/AuthContext";
+import { PageHeader } from "../../components/ui/PageHeader";
 import { BehaviorControls } from "../../components/BehaviorControls";
 import type { BehaviorSettings } from "../../lib/behavior";
 import { PromotionDialog } from "./PromotionDialog";
@@ -131,11 +132,12 @@ function CompareTab({
               key={m}
               type="button"
               onClick={() => toggleModel(m)}
+              aria-pressed={models.includes(m)}
               className={cn(
                 "px-3 py-1.5 rounded-lg text-sm transition-colors border",
                 models.includes(m)
                   ? "bg-[var(--accent-sky)] text-[var(--accent-ink)] border-[var(--accent-sky)]"
-                  : "border-[var(--line)] hover:bg-[var(--bg-hover)]"
+                  : "bg-transparent text-[var(--text-2)] border-[var(--line)] hover:bg-[var(--bg-hover)]"
               )}
             >
               {m.split("/")[1]}
@@ -601,10 +603,7 @@ export function PlaygroundPage() {
 
   return (
     <section className="page-wrap">
-      <header className="page-header">
-        <p className="eyebrow">Prompt Playground</p>
-        <h1>Model Comparison & Templates</h1>
-      </header>
+      <PageHeader title="Playground" description="Send one prompt to several models and compare the answers, cost and latency." />
 
       <div className="flex gap-1 border-b mb-6" style={{ borderColor: "var(--line)" }}>
         {tabs.map((tab) => {
@@ -618,7 +617,7 @@ export function PlaygroundPage() {
                 "flex items-center gap-2 px-4 py-2 rounded-t-lg text-sm font-medium transition-colors",
                 activeTab === tab.id
                   ? "bg-[var(--accent-sky)] text-[var(--accent-ink)]"
-                  : "hover:bg-[var(--bg-hover)]"
+                  : "bg-transparent text-[var(--text-2)] hover:bg-[var(--bg-hover)]"
               )}
             >
               <Icon size={16} />

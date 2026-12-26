@@ -101,7 +101,7 @@ kbd,
   height: 100vh;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-2);
   padding: var(--space-3);
   background: var(--bg-raised);
   border-right: 1px solid var(--line);
@@ -185,11 +185,17 @@ kbd,
 
 .rail__nav {
   display: grid;
-  gap: var(--space-2);
+  gap: 0;
   align-content: start;
   flex: 1;
   min-height: 0;
   overflow-y: auto; /* the nav scrolls; the theme switch and sign out stay in view */
+  /* A shadow at an edge means there is more to scroll to; it hides itself at the end. */
+  background:
+    linear-gradient(var(--bg-raised) 30%, transparent) top / 100% 32px no-repeat local,
+    linear-gradient(transparent, var(--bg-raised) 70%) bottom / 100% 32px no-repeat local,
+    linear-gradient(var(--line-strong), transparent) top / 100% 10px no-repeat scroll,
+    linear-gradient(transparent, var(--line-strong)) bottom / 100% 10px no-repeat scroll;
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
 }
@@ -199,11 +205,11 @@ kbd,
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 2px;
+  gap: 1px;
 }
 
 .nav-group {
-  margin: var(--space-2) 0 var(--space-1);
+  margin: 6px 0 0;
   padding-inline: 10px;
   font-size: var(--text-xs);
   font-weight: 500;
@@ -216,8 +222,8 @@ kbd,
   align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 34px;
-  padding: 5px 10px;
+  min-height: 26px;
+  padding: 2px 10px;
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
@@ -267,6 +273,17 @@ kbd,
   gap: var(--space-2);
   padding-top: var(--space-3);
   border-top: 1px solid var(--line);
+}
+
+.rail__user {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.shell[data-collapsed="true"] .rail__user {
+  justify-content: center;
 }
 
 .whoami {
@@ -514,9 +531,11 @@ kbd,
 
 .dt--message {
   display: grid;
-  justify-items: start;
+  justify-items: center;
   gap: var(--space-2);
-  padding: var(--space-6);
+  padding: 2.5rem var(--space-4);
+  text-align: center;
+  border-style: dashed;
 }
 
 .dt__message-title {
@@ -1541,4 +1560,51 @@ textarea:focus-visible {
 
 .problem-list__detail {
   grid-column: 2 / -1;
+}
+
+/* ── Shared page rules ──────────────────────────────────────────── */
+
+/* Row actions are secondary: the one filled button on a page is its main action. */
+.dt td button:not([class]) {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+}
+
+.dt td button.btn-row-danger {
+  background: transparent;
+  color: var(--err);
+  border: 1px solid var(--line-strong);
+}
+
+.dt td button.btn-row-danger:hover:not(:disabled) {
+  border-color: var(--err);
+}
+
+/* Section titles that no component styles would otherwise take the browser's size. */
+:where(.page-wrap) :where(h2) {
+  font-size: var(--text-md, 1rem);
+  font-weight: 600;
+}
+
+.form-narrow {
+  max-width: 44rem;
+}
+
+.advanced summary {
+  cursor: pointer;
+  color: var(--text-2);
+}
+
+.advanced[open] summary {
+  margin-bottom: var(--space-2);
+}
+
+.advanced label {
+  display: block;
+  margin-bottom: var(--space-1);
+}
+
+.advanced textarea {
+  width: 100%;
 }

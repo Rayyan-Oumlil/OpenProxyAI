@@ -284,7 +284,20 @@ code {
 .error-state,
 .empty-state {
   display: grid;
+  justify-items: center;
   gap: 0.5rem;
+  padding: 2.5rem 1rem;
+  text-align: center;
+  border-style: dashed;
+}
+
+.empty-state > svg {
+  color: var(--muted);
+}
+
+.empty-state p {
+  max-width: 46ch;
+  color: var(--text-2);
 }
 
 .loader {
