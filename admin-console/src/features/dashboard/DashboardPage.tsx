@@ -4,7 +4,7 @@ import { Download } from "lucide-react";
 import { toast } from "sonner";
 
 import { apiClient } from "../../api/client";
-import type { AnalyticsResponse, CostByKey, CostByTeam, CostByUser, OrganizationResponse, TeamResponse } from "../../api/types";
+import type { AnalyticsResponse, CacheAnalyticsResponse, CostByKey, CostByTeam, CostByUser, OrganizationResponse, TeamResponse } from "../../api/types";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorState } from "../../components/ErrorState";
 import { LoadingState } from "../../components/LoadingState";
@@ -51,6 +51,16 @@ const USER_COLUMNS: Column<CostByUser>[] = [
   { key: "cost", header: "Cost", align: "right", mono: true, cell: (u) => formatCost(u.cost_usd) },
 ];
 
+function cacheHitTile(data: CacheAnalyticsResponse | undefined, failed: boolean, teamSelected: boolean) {
+  if (teamSelected) return { value: "—", subtext: "Not tracked per team" };
+  if (failed) return { value: "—", subtext: "Unable to load cache metrics" };
+  if (!data) return { value: "—", subtext: undefined };
+  const hits = data.exact_hits + data.semantic_hits;
+  const lookups = hits + data.misses;
+  if (lookups === 0) return { value: "—", subtext: "No cache lookups in this period" };
+  return { value: formatPercent(hits / lookups, 0), subtext: `${formatNumber(hits)} of ${formatNumber(lookups)} lookups` };
+}
+
 export function DashboardPage() {
   const { token, user } = useAuth();
   const isAdmin = user?.role === "admin";
@@ -68,6 +78,13 @@ export function DashboardPage() {
     queryKey: ["analytics", "overview", period, teamFilter, token],
     queryFn: () => apiClient.get<AnalyticsResponse>(trendQuery(period, teamFilter), token!),
     enabled: Boolean(token),
+  });
+
+  // The cache counters are org-wide, so there is nothing to ask for while a team is selected.
+  const cacheQuery = useQuery({
+    queryKey: ["analytics", "cache", period, token],
+    queryFn: () => apiClient.get<CacheAnalyticsResponse>(`/api/v1/analytics/cache?period_days=${period}`, token!),
+    enabled: Boolean(token) && !teamFilter,
   });
 
   const comparable = canCompare(period);
@@ -140,6 +157,8 @@ export function DashboardPage() {
 
   const successRate = overview.total_requests > 0 ? overview.successful_requests / overview.total_requests : null;
 
+  const cacheTile = cacheHitTile(cacheQuery.data, cacheQuery.isError, Boolean(teamFilter));
+
   return (
     <section className="page-wrap">
       <PageHeader
@@ -196,11 +215,7 @@ export function DashboardPage() {
         <KpiCard label="Success rate" value={successRate != null ? formatPercent(successRate, 1) : "—"} subtext={`${formatNumber(overview.failed_requests)} failed`} />
         <KpiCard label="Policy blocked" value={formatNumber(overview.policy_blocked_requests)} subtext="Stopped before the provider" />
         <KpiCard label="Policy flagged" value={formatNumber(overview.policy_flagged_requests)} subtext="Allowed and logged" />
-        <KpiCard
-          label="Cache hit rate"
-          value={overview.cache_hit_rate != null ? formatPercent(overview.cache_hit_rate, 0) : "—"}
-          subtext={overview.cache_hit_rate == null ? "Enable caching to track hits" : undefined}
-        />
+        <KpiCard label="Cache hit rate" value={cacheTile.value} subtext={cacheTile.subtext} />
       </section>
 
       <section className="surface-panel">

@@ -43,7 +43,15 @@ export type UsageOverview = {
   p99_latency_ms?: number | null;
   projected_month_end_cost_usd?: number | null;
   forecast_basis_days?: number | null;
-  cache_hit_rate?: number | null;
+};
+
+export type CacheAnalyticsResponse = {
+  period_days: number;
+  exact_hits: number;
+  semantic_hits: number;
+  misses: number;
+  hit_rate: number;
+  estimated_savings_usd: number;
 };
 
 export type CostByModel = {

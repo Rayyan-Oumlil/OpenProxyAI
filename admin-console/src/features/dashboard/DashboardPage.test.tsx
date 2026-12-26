@@ -47,7 +47,6 @@ function overview(trend: ReturnType<typeof days>, overrides: Partial<AnalyticsRe
       p99_latency_ms: 400,
       projected_month_end_cost_usd: 180,
       forecast_basis_days: 10,
-      cache_hit_rate: 0.25,
       ...overrides,
     },
     by_model: [{ model: "openai/gpt-4o-mini", provider: "openai", requests: 600, tokens: 9000, cost_usd: 60 }],
@@ -63,7 +62,7 @@ function overview(trend: ReturnType<typeof days>, overrides: Partial<AnalyticsRe
 }
 
 /** Answers each analytics window by its period_days, the way the backend does. */
-function mockApi({ budget = "100" as string | null, failOverview = false } = {}) {
+function mockApi({ budget = "100" as string | null, failOverview = false, cache = { exact_hits: 1, semantic_hits: 1, misses: 6 } } = {}) {
   get.mockImplementation(async (path: string) => {
     if (path.startsWith("/api/v1/analytics/overview")) {
       if (failOverview) throw new Error("backend down");
@@ -72,6 +71,7 @@ function mockApi({ budget = "100" as string | null, failOverview = false } = {})
       if (periodDays === 10) return overview(days(10, { requests: 5, cost: 5 }));
       return overview(days(periodDays, { requests: 20, cost: 2 }));
     }
+    if (path.startsWith("/api/v1/analytics/cache")) return cache;
     if (path === "/api/v1/organizations/current") return { budget_monthly_usd: budget };
     if (path === "/api/v1/teams") return [{ id: "t1", name: "Platform" }];
     throw new Error(`unmocked ${path}`);
@@ -169,6 +169,38 @@ describe("DashboardPage", () => {
     await screen.findByRole("region", { name: "Key metrics" });
     expect(screen.getByRole("button", { name: "30 days" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("button", { name: "7 days" }).getAttribute("aria-pressed")).toBe("false");
+  });
+
+  function cacheTile() {
+    const tiles = screen.getByRole("region", { name: "Reliability and governance" });
+    return within(tiles).getByText("Cache hit rate").closest("article") as HTMLElement;
+  }
+
+  it("shows the cache hit rate for the selected period", async () => {
+    mockApi();
+    renderPage();
+    await screen.findByRole("region", { name: "Key metrics" });
+    await waitFor(() => expect(cacheTile().textContent).toContain("25%"));
+    expect(cacheTile().textContent).toContain("2 of 8 lookups");
+    fireEvent.click(screen.getByRole("button", { name: "7 days" }));
+    await waitFor(() => expect(get.mock.calls.some((c) => c[0] === "/api/v1/analytics/cache?period_days=7")).toBe(true));
+  });
+
+  it("says there were no cache lookups instead of showing 0%", async () => {
+    mockApi({ cache: { exact_hits: 0, semantic_hits: 0, misses: 0 } });
+    renderPage();
+    await screen.findByRole("region", { name: "Key metrics" });
+    await waitFor(() => expect(cacheTile().textContent).toContain("No cache lookups in this period"));
+    expect(cacheTile().textContent).not.toContain("%");
+  });
+
+  it("does not show the org-wide cache hit rate as a team's", async () => {
+    mockApi();
+    renderPage();
+    await screen.findByRole("region", { name: "Key metrics" });
+    fireEvent.change(await screen.findByLabelText("Filter by team"), { target: { value: "t1" } });
+    await waitFor(() => expect(cacheTile().textContent).toContain("Not tracked per team"));
+    expect(cacheTile().textContent).not.toContain("%");
   });
 
   it("shows an error when the overview cannot be loaded", async () => {

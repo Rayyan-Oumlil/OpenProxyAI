@@ -204,7 +204,7 @@ export function overview(periodDays: number) {
       period_days: periodDays, total_requests: requests, successful_requests: requests - 5, failed_requests: 5,
       policy_blocked_requests: 3, policy_flagged_requests: 1, total_tokens: requests * 15, total_cost_usd: periodDays * 2,
       avg_latency_ms: 120, avg_ttft_ms: 40, p50_latency_ms: 100, p95_latency_ms: 300, p99_latency_ms: 450,
-      projected_month_end_cost_usd: 120, forecast_basis_days: 10, cache_hit_rate: 0.3,
+      projected_month_end_cost_usd: 120, forecast_basis_days: 10,
     },
     by_model: [{ model: "openai/gpt-4o-mini", provider: "openai", requests, tokens: requests * 15, cost_usd: periodDays * 2 }],
     by_user: [{ user_id: "u1", email: "ada@example.com", requests, tokens: requests * 15, cost_usd: periodDays * 2 }],
@@ -237,6 +237,7 @@ export async function mockApi(page: Page) {
     if (pathname === "/api/v1/auth/me") return json(ME);
     if (pathname === "/api/v1/analytics/logs/l1") return json(LOG_DETAIL);
     if (pathname === "/api/v1/analytics/logs/l2") return json(LOG_DETAIL_REFUSED);
+    if (pathname === "/api/v1/analytics/cache") return json({ period_days: 30, exact_hits: 3, semantic_hits: 0, misses: 7, hit_rate: 0.3, estimated_savings_usd: 0.01 });
     if (pathname === "/api/v1/analytics/overview") return json(overview(Number(new URL(route.request().url()).searchParams.get("period_days"))));
     if (pathname === "/api/v1/organizations/current") return json(ORG);
     if (pathname === "/api/v1/organizations/current/policy/templates") return json(POLICY_TEMPLATES);
