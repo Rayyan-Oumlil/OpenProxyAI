@@ -830,9 +830,16 @@ textarea:focus-visible {
 /* Dashboard: KPI cards, sparklines, burn-down */
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-3);
   margin-bottom: var(--space-4);
+}
+
+/* Four cards per row, or two: never three with one left over. */
+@media (max-width: 860px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .kpi {
@@ -877,8 +884,7 @@ textarea:focus-visible {
   color: var(--err);
 }
 
-.kpi__delta--flat,
-.kpi__delta--none {
+.kpi__delta--flat {
   color: var(--muted);
 }
 
@@ -948,9 +954,12 @@ textarea:focus-visible {
   stroke: var(--err);
 }
 
-.burndown__tick {
-  fill: var(--muted);
-  font-size: 11px;
+.burndown__ticks {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--muted);
 }
 
 .burndown__legend {
@@ -1457,4 +1466,79 @@ textarea:focus-visible {
   .job-cancel {
     min-height: 44px;
   }
+}
+
+/* ── Dashboard sections ─────────────────────────────────────────── */
+.dash-heading {
+  margin: var(--space-2) 0 var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.panel-head__link {
+  font-size: var(--text-sm);
+  color: var(--accent);
+}
+
+.reason-list,
+.problem-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reason-list__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.reason-list__bar {
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+.problem-list__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+
+.problem-list__row:hover .problem-list__model {
+  text-decoration: underline;
+}
+
+.problem-list__model,
+.problem-list__detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.problem-list__time,
+.problem-list__detail {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.problem-list__detail {
+  grid-column: 2 / -1;
 }

@@ -41,10 +41,12 @@ The response has `overview`, `by_model`, `by_user`, `by_key`, `by_team`, `daily_
 |---|---|
 | `overview` | `total_requests`, `successful_requests`, `failed_requests`, `policy_blocked_requests`, `policy_flagged_requests`, `total_tokens`, `total_cost_usd`, `avg_latency_ms`, `avg_ttft_ms`, `p50_latency_ms`, `p95_latency_ms`, `p99_latency_ms`, `projected_month_end_cost_usd`, `forecast_basis_days` |
 | `by_model` | `model`, `provider`, `requests`, `tokens`, `cost_usd` |
-| `by_user` | `user_id`, `email`, `requests`, `tokens`, `cost_usd` |
+| `by_user` | `user_id`, `email`, `requests`, `tokens`, `cost_usd`, `blocked`, `failed` (errors that were not blocked), `last_request_at`; most blocked first, then highest cost |
 | `by_key` | `api_key_id`, `name`, `key_prefix`, `requests`, `tokens`, `cost_usd` |
 | `by_team` | `team_id`, `name`, `requests`, `tokens`, `cost_usd` |
 | `daily_trend` | `date`, `requests`, `tokens`, `cost_usd`, `avg_latency_ms` |
+
+`policy_blocked_requests` counts every request the gateway refused (status 446, including MCP tool calls) or an explicit block. They are also part of `failed_requests`. `policy_flagged_requests` counts only requests that were allowed and logged.
 
 ## Request logs
 
@@ -64,6 +66,7 @@ These read the [audit log](/security/audit-logging): every request with its poli
 | `policy_reason` | Reason code, 1 to 120 characters. |
 | `label_key`, `label_value` | Filter on a request label (up to 64 characters each). |
 | `team_id`, `session_id` | As for the overview. |
+| `user_id` | One user's requests. Only admins can name a user other than themselves (403 otherwise). |
 | `start_date`, `end_date` | Dates, `YYYY-MM-DD`. |
 | `include_archived` | Default `false`; archived entries are hidden otherwise. |
 

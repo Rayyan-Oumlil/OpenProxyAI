@@ -87,6 +87,7 @@ test("the dashboard shows KPIs with deltas and the budget burn-down", async ({ p
   const kpis = page.getByRole("region", { name: "Key metrics" });
   await expect(kpis.getByText("vs previous 30 days").first()).toBeVisible();
   await expect(page.getByRole("img", { name: /Budget burn-down/ })).toBeVisible();
+  await page.getByRole("button", { name: "By team" }).click();
   await expect(page.getByRole("table", { name: "Cost by team" })).toBeVisible();
 });
 

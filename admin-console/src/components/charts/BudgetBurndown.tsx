@@ -3,7 +3,7 @@ import type { Burndown } from "../../features/dashboard/metrics";
 
 const W = 640;
 const H = 190;
-const M = { top: 12, right: 12, bottom: 22, left: 12 };
+const M = { top: 12, right: 12, bottom: 8, left: 12 };
 
 function summary(b: Burndown): string {
   const spent = `Spent ${formatCost(b.spentToDate)}`;
@@ -36,9 +36,12 @@ export function BudgetBurndown({ burndown: b }: { burndown: Burndown }) {
           <line x1={x(days)} y1={y(b.spentToDate)} x2={x(b.daysInMonth)} y2={y(b.projected)} className="burndown__projection" />
         ) : null}
         <polyline points={spentPoints} className={overBudget ? "burndown__spent burndown__spent--over" : "burndown__spent"} fill="none" />
-        <text x={M.left} y={H - 6} className="burndown__tick">Day 1</text>
-        <text x={W - M.right} y={H - 6} textAnchor="end" className="burndown__tick">Day {b.daysInMonth}</text>
       </svg>
+      {/* Outside the SVG so the labels keep their size when the chart scales down. */}
+      <p className="burndown__ticks" aria-hidden="true">
+        <span>Day 1</span>
+        <span>Day {b.daysInMonth}</span>
+      </p>
       <p className="burndown__legend" aria-hidden="true">
         <span className="burndown__key burndown__key--spent">Spent</span>
         {b.budget != null ? <span className="burndown__key burndown__key--budget">Budget</span> : null}

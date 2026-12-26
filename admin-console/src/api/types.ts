@@ -68,6 +68,9 @@ export type CostByUser = {
   requests: number;
   tokens: number;
   cost_usd: number;
+  blocked: number;
+  failed: number;
+  last_request_at: string | null;
 };
 
 export type CostByKey = {
@@ -111,6 +114,7 @@ export type RequestLogItem = {
   model: string;
   provider: string;
   status: string;
+  status_code?: number | null;
   prompt_tokens: number;
   completion_tokens: number;
   total_tokens: number;
@@ -210,7 +214,7 @@ export type PortalResponse = {
 export type PolicyAnalyticsResponse = {
   total_policy_events: number;
   by_action: { action: string; count: number }[];
-  by_reason: { reason: string; count: number }[];
+  by_reason: { reason_code: string; action: string; count: number }[];
 };
 
 export type RequestLogDetail = RequestLogItem & {

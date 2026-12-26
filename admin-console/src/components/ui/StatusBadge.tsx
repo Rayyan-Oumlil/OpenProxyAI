@@ -53,8 +53,8 @@ function Glyph({ verdict }: { verdict: Verdict }) {
       );
     default:
       return (
-        <svg {...common}>
-          <path d="M2 5h6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        <svg {...common} fill="none" stroke="currentColor">
+          <path d="M2 5h6" strokeWidth="1.5" strokeLinecap="round" />
         </svg>
       );
   }

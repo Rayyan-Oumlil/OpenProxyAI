@@ -32,9 +32,9 @@ describe("KpiCard", () => {
     expect(delta.className).toContain("kpi__delta--bad");
   });
 
-  it("says when there is no previous period, instead of showing a fake delta", () => {
+  it("shows no delta, not a fake one, when there is no previous period", () => {
     render(<KpiCard label="Requests" value="10" delta={null} deltaLabel="vs previous 90 days" />);
-    expect(screen.getByText("No previous period to compare")).toBeTruthy();
+    expect(document.querySelector(".kpi__delta")).toBeNull();
   });
 
   it("shows nothing for a delta when the card has no comparison at all", () => {

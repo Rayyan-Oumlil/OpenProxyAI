@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AnalyticsResponse } from "../../api/types";
@@ -10,8 +11,12 @@ const auth = vi.hoisted(() => ({ role: "admin" }));
 vi.mock("../../state/AuthContext", () => ({ useAuth: () => ({ token: "tok", user: { role: auth.role } }) }));
 vi.mock("../../api/client", () => ({ apiClient: { get: vi.fn(), getBlob: vi.fn() } }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-vi.mock("../../components/charts/DailyTrendChart", () => ({ DailyTrendChart: () => <div>trend chart</div> }));
-vi.mock("../../components/charts/TopModelsChart", () => ({ TopModelsChart: () => <div>models chart</div> }));
+vi.mock("../../components/charts/DailyTrendChart", () => ({
+  DailyTrendChart: ({ data, label }: { data: unknown[]; label: string }) => <div>{`${label}: ${data.length} days`}</div>,
+}));
+vi.mock("../../components/charts/TopModelsChart", () => ({
+  TopModelsChart: ({ data }: { data: { model: string }[] }) => <div>{`models: ${data.map((m) => m.model).join()}`}</div>,
+}));
 
 import { apiClient } from "../../api/client";
 
@@ -50,7 +55,7 @@ function overview(trend: ReturnType<typeof days>, overrides: Partial<AnalyticsRe
       ...overrides,
     },
     by_model: [{ model: "openai/gpt-4o-mini", provider: "openai", requests: 600, tokens: 9000, cost_usd: 60 }],
-    by_user: [{ user_id: "u1", email: "ada@example.com", requests: 600, tokens: 9000, cost_usd: 60 }],
+    by_user: [{ user_id: "u1", email: "ada@example.com", requests: 600, tokens: 9000, cost_usd: 60, blocked: 4, failed: 6, last_request_at: "2026-11-10T09:00:00Z" }],
     by_team: [{ team_id: "t1", name: "Platform", requests: 600, tokens: 9000, cost_usd: 60 }],
     by_key: [
       { api_key_id: "k1", name: "ci-bot", key_prefix: "opai_dev_ab12", requests: 400, tokens: 6000, cost_usd: 45 },
@@ -72,6 +77,24 @@ function mockApi({ budget = "100" as string | null, failOverview = false, cache 
       return overview(days(periodDays, { requests: 20, cost: 2 }));
     }
     if (path.startsWith("/api/v1/analytics/cache")) return cache;
+    if (path.startsWith("/api/v1/analytics/policy")) {
+      return {
+        by_reason: [
+          { reason_code: "pii_detected", action: "block", count: 2 },
+          { reason_code: "blocked_keyword", action: "block", count: 1 },
+          { reason_code: "blocked_keyword", action: "log_only", count: 9 },
+        ],
+      };
+    }
+    if (path.startsWith("/api/v1/analytics/logs")) {
+      return {
+        items: [
+          { id: "l1", created_at: "2026-11-10T10:00:00Z", model: "openai/gpt-4o-mini", status: "error", status_code: 446, policy_action: "block", policy_reason: "pii_detected", error_message: null },
+          { id: "l2", created_at: "2026-11-10T09:00:00Z", model: "github__deploy", status: "error", status_code: 446, policy_action: "allow", policy_reason: null, error_message: "Tool drifted" },
+          { id: "l3", created_at: "2026-11-10T08:00:00Z", model: "openai/gpt-4o", status: "error", status_code: 429, policy_action: "allow", policy_reason: null, error_message: "rate_limited:user_budget_daily_usd" },
+        ],
+      };
+    }
     if (path === "/api/v1/organizations/current") return { budget_monthly_usd: budget };
     if (path === "/api/v1/teams") return [{ id: "t1", name: "Platform" }];
     throw new Error(`unmocked ${path}`);
@@ -82,7 +105,9 @@ function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <DashboardPage />
+      <MemoryRouter>
+        <DashboardPage />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }
@@ -127,7 +152,7 @@ describe("DashboardPage", () => {
     renderPage();
     await screen.findByRole("region", { name: "Key metrics" });
     fireEvent.click(screen.getByRole("button", { name: "90 days" }));
-    await waitFor(() => expect(screen.getAllByText("No previous period to compare").length).toBe(4));
+    expect(await screen.findByText("Last 90 days. No previous period to compare.")).toBeTruthy();
     const paths = get.mock.calls.map((c) => String(c[0]));
     expect(paths.some((p) => p.includes("period_days=180"))).toBe(false);
   });
@@ -140,16 +165,17 @@ describe("DashboardPage", () => {
     expect(await screen.findByText(/applies to the whole organization/)).toBeTruthy();
   });
 
-  it("shows spend by team, API key and user to admins only", async () => {
+  it("shows spend by API key or team, one table at a time, to admins only", async () => {
     mockApi();
     renderPage();
-    expect(await screen.findByRole("table", { name: "Cost by team" })).toBeTruthy();
-    expect(screen.getByRole("table", { name: "Cost by user" })).toBeTruthy();
-    const keys = screen.getByRole("table", { name: "Cost by API key" });
+    const keys = await screen.findByRole("table", { name: "Cost by API key" });
     expect(within(keys).getByText("ci-bot")).toBeTruthy();
     expect(within(keys).getByText("Unnamed")).toBeTruthy(); // a key with no name still identifies by prefix
     expect(within(keys).getByText("opai_dev_cd34")).toBeTruthy();
     expect(within(keys).getByText("$45.00")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "By user" })).toBeNull(); // users have their own panel
+    fireEvent.click(screen.getByRole("button", { name: "By team" }));
+    expect(screen.getByRole("table", { name: "Cost by team" })).toBeTruthy();
     cleanup();
 
     auth.role = "member";
@@ -157,10 +183,63 @@ describe("DashboardPage", () => {
     mockApi();
     renderPage();
     await screen.findByRole("region", { name: "Key metrics" });
-    expect(screen.queryByRole("table", { name: "Cost by team" })).toBeNull();
-    expect(screen.queryByRole("table", { name: "Cost by user" })).toBeNull();
-    expect(screen.queryByRole("table", { name: "Cost by API key" })).toBeNull();
+    expect(screen.queryByRole("table")).toBeNull();
     expect(get.mock.calls.some((c) => c[0] === "/api/v1/organizations/current")).toBe(false);
+  });
+
+  it("shows each user's activity to admins, linking to that user's requests in the same period", async () => {
+    mockApi();
+    renderPage();
+    const table = await screen.findByRole("table", { name: "User activity" });
+    const all = within(table).getByRole("link", { name: "ada@example.com" });
+    expect(all.getAttribute("href")).toBe("/logs?user_id=u1&start_date=2026-10-12");
+    const problems = within(table).getByRole("link", { name: "4 refused: see ada@example.com's refused and failed requests" });
+    expect(problems.getAttribute("href")).toBe("/logs?user_id=u1&start_date=2026-10-12&status=error");
+    expect(problems.textContent).toBe("4");
+    cleanup();
+
+    auth.role = "member";
+    mockApi();
+    renderPage();
+    await screen.findByRole("region", { name: "Key metrics" });
+    expect(screen.queryByRole("table", { name: "User activity" })).toBeNull();
+  });
+
+  it("says why requests were refused, including refusals with no recorded reason", async () => {
+    mockApi();
+    renderPage();
+    const panel = await screen.findByRole("region", { name: "Why requests were refused" });
+    await waitFor(() => expect(panel.textContent).toContain("PII detected"));
+    const rows = within(panel).getAllByRole("listitem").map((li) => li.textContent);
+    // 4 blocked: 2 PII, 1 keyword, 1 the policy summary has no reason for. Log-only events are not refusals.
+    expect(rows).toEqual(["PII detected2", "Blocked keyword1", "No recorded reason1"]);
+  });
+
+  it("lists the latest refused and failed requests, each linking to its trace", async () => {
+    mockApi();
+    renderPage();
+    const panel = await screen.findByRole("region", { name: "Latest refused and failed requests" });
+    const blocked = await within(panel).findByRole("link", { name: /openai\/gpt-4o-mini/ });
+    expect(blocked.getAttribute("href")).toBe("/logs/l1");
+    expect(blocked.textContent).toContain("Blocked");
+    expect(blocked.textContent).toContain("PII detected");
+    // an MCP refusal is a 446 even though the org policy said allow
+    const tool = within(panel).getByRole("link", { name: /github__deploy/ });
+    expect(tool.textContent).toContain("Blocked");
+    expect(tool.textContent).toContain("Tool drifted");
+    const failed = within(panel).getByRole("link", { name: /openai\/gpt-4o(?!-)/ });
+    expect(failed.textContent).toContain("Error");
+    expect(failed.textContent).toContain("Rate limited: user budget daily usd");
+    expect(within(panel).getByRole("link", { name: "All request logs" }).getAttribute("href")).toBe("/logs");
+  });
+
+  it("does not show org-wide refusals as a team's", async () => {
+    mockApi();
+    renderPage();
+    await screen.findByRole("region", { name: "Key metrics" });
+    fireEvent.change(await screen.findByLabelText("Filter by team"), { target: { value: "t1" } });
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Why requests were refused" })).toBeNull());
+    expect(screen.queryByRole("region", { name: "Latest refused and failed requests" })).toBeNull();
   });
 
   it("marks the selected period for assistive technology", async () => {
@@ -171,10 +250,47 @@ describe("DashboardPage", () => {
     expect(screen.getByRole("button", { name: "7 days" }).getAttribute("aria-pressed")).toBe("false");
   });
 
-  function cacheTile() {
+  function tile(label: string) {
     const tiles = screen.getByRole("region", { name: "Reliability and governance" });
-    return within(tiles).getByText("Cache hit rate").closest("article") as HTMLElement;
+    return within(tiles).getByText(label).closest("article") as HTMLElement;
   }
+  const cacheTile = () => tile("Cache hit rate");
+
+  it("leaves policy blocks out of the success rate and the failure count", async () => {
+    mockApi();
+    renderPage();
+    await screen.findByRole("region", { name: "Key metrics" });
+    // 600 requests, 4 blocked on purpose: 590 of the other 596 succeeded
+    expect(tile("Success rate").textContent).toContain("99.0%");
+    expect(tile("Success rate").textContent).toContain("6 failed, blocks not counted");
+  });
+
+  it("describes flagged requests as allowed ones", async () => {
+    mockApi();
+    renderPage();
+    await screen.findByRole("region", { name: "Key metrics" });
+    expect(tile("Policy flagged").textContent).toContain("Allowed, logged for review");
+  });
+
+  it("draws sparklines only once there are three days of traffic", async () => {
+    mockApi();
+    renderPage();
+    const kpis = await screen.findByRole("region", { name: "Key metrics" });
+    await waitFor(() => expect(kpis.querySelectorAll(".kpi__spark").length).toBe(4));
+    cleanup();
+
+    get.mockImplementation(async (path: string) => {
+      if (path.startsWith("/api/v1/analytics/overview")) return overview(days(2, { requests: 5, cost: 1 }));
+      if (path.startsWith("/api/v1/analytics/cache")) return { exact_hits: 0, semantic_hits: 0, misses: 0 };
+      if (path === "/api/v1/teams") return [];
+      if (path.startsWith("/api/v1/analytics/policy")) return { by_reason: [] };
+      if (path.startsWith("/api/v1/analytics/logs")) return { items: [] };
+      return { budget_monthly_usd: null };
+    });
+    renderPage();
+    const young = await screen.findByRole("region", { name: "Key metrics" });
+    expect(young.querySelectorAll(".kpi__spark").length).toBe(0);
+  });
 
   it("shows the cache hit rate for the selected period", async () => {
     mockApi();
@@ -201,6 +317,35 @@ describe("DashboardPage", () => {
     fireEvent.change(await screen.findByLabelText("Filter by team"), { target: { value: "t1" } });
     await waitFor(() => expect(cacheTile().textContent).toContain("Not tracked per team"));
     expect(cacheTile().textContent).not.toContain("%");
+  });
+
+  it("puts reliability and governance above traffic totals", async () => {
+    mockApi();
+    renderPage();
+    const governance = await screen.findByRole("region", { name: "Reliability and governance" });
+    const traffic = screen.getByRole("region", { name: "Key metrics" });
+    expect(governance.compareDocumentPosition(traffic) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("charts requests and cost separately, over every day of the period", async () => {
+    mockApi();
+    renderPage();
+    expect(await screen.findByText("Requests per day: 30 days")).toBeTruthy();
+    expect(screen.getByText("Cost per day: 30 days")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "7 days" }));
+    expect(await screen.findByText("Requests per day: 7 days")).toBeTruthy();
+  });
+
+  it("leaves entries that cost nothing out of the cost ranking", async () => {
+    const data = overview(days(30, { requests: 20, cost: 2 }));
+    const free = { model: "github__deploy", provider: "mcp", requests: 1, tokens: 0, cost_usd: 0 };
+    mockApi();
+    const answer = get.getMockImplementation()!;
+    get.mockImplementation(async (path: string, token: string) =>
+      path.startsWith("/api/v1/analytics/overview") ? { ...data, by_model: [...data.by_model, free] } : answer(path, token),
+    );
+    renderPage();
+    expect(await screen.findByText("models: openai/gpt-4o-mini")).toBeTruthy();
   });
 
   it("shows an error when the overview cannot be loaded", async () => {

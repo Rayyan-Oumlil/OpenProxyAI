@@ -111,10 +111,13 @@ async def get_request_logs(
 	label_value: str | None = Query(default=None, min_length=1, max_length=64),
 	team_id: uuid.UUID | None = Query(default=None),
 	session_id: str | None = Query(default=None, max_length=64),
+	user_id: uuid.UUID | None = Query(default=None),
 	start_date: date | None = Query(default=None),
 	end_date: date | None = Query(default=None),
 	db: AsyncSession = Depends(get_db),
 ) -> Page[RequestLogItem]:
+	if user_id is not None and user_id != current_user.id and current_user.role != "admin":
+		raise HTTPException(status_code=403, detail="Only admins can filter logs to another user")
 	if team_id is not None:
 		await _validate_team_access(
 			db, team_id, current_user.org_id, current_user.id, current_user.role
@@ -133,6 +136,7 @@ async def get_request_logs(
 		label_value=label_value,
 		team_id=team_id,
 		session_id=session_id,
+		user_id=user_id,
 		start_date=start_date,
 		end_date=end_date,
 	)

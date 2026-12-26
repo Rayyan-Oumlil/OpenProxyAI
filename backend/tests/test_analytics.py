@@ -1199,3 +1199,26 @@ def test_usage_overview_schema_accepts_nullable_percentiles():
 	assert overview_with_data.p50_latency_ms == 250
 	assert overview_with_data.p95_latency_ms == 600
 	assert overview_with_data.p99_latency_ms == 950
+
+
+@pytest.mark.parametrize(("role", "own", "expected"), [("developer", False, 403), ("viewer", False, 403), ("developer", True, 200), ("admin", False, 200)])
+def test_only_admins_can_filter_logs_to_another_user(client, monkeypatch, role, own, expected):
+	user = SimpleNamespace(id=uuid4(), org_id=uuid4(), email="u@test.com", is_active=True, role=role)
+
+	async def fake_current_user_dep():
+		return user
+
+	async def fake_get_db():
+		yield FakeDB()
+
+	async def fake_get_request_logs(**kwargs):  # noqa: ANN003
+		return Page[RequestLogItem](items=[], total=0, page=1, page_size=50, total_pages=0)
+
+	monkeypatch.setattr(analytics_service_module.analytics_service, "get_request_logs", fake_get_request_logs)
+	app.dependency_overrides[get_current_user_from_jwt] = fake_current_user_dep
+	app.dependency_overrides[get_db] = fake_get_db
+
+	target = user.id if own else uuid4()
+	response = client.get(f"/api/v1/analytics/logs?user_id={target}", headers={"Authorization": "Bearer test"})
+
+	assert response.status_code == expected

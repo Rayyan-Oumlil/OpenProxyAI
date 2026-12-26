@@ -1,135 +1,39 @@
-import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Legend,
-} from "recharts";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { DailyUsageTrend } from "../../api/types";
-import { formatAxisCost, formatCompact, formatDateShort, formatCost, formatNumber } from "../../lib/utils";
+import { formatAxisCost, formatCompact, formatCost, formatDateShort, formatNumber } from "../../lib/utils";
 
 interface DailyTrendChartProps {
   data: DailyUsageTrend[];
+  metric: "requests" | "cost_usd";
+  label: string;
 }
 
-interface CustomTooltipProps {
-  active?: boolean;
-  payload?: { name: string; value: number; color: string }[];
-  label?: string;
-}
+const TICK = { fontSize: 11, fill: "var(--muted)", fontFamily: "Inter" };
 
-function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
-  if (!active || !payload?.length) return null;
+/** One measure per day. Requests and cost have different scales, so each gets its own chart. */
+export function DailyTrendChart({ data, metric, label }: DailyTrendChartProps) {
+  const isCost = metric === "cost_usd";
+  const format = isCost ? formatCost : formatNumber;
+  const total = data.reduce((sum, day) => sum + day[metric], 0);
+  const formatted = data.map((day) => ({ ...day, date: formatDateShort(day.date) }));
+
   return (
-    <div
-      style={{
-        background: "var(--surface)",
-        border: "1px solid var(--line)",
-        borderRadius: 10,
-        padding: "8px 12px",
-        fontSize: 13,
-        fontFamily: "Inter, sans-serif",
-      }}
-    >
-      <p style={{ fontWeight: 600, marginBottom: 4, color: "var(--text)" }}>
-        {label}
-      </p>
-      {payload.map((entry) => (
-        <p key={entry.name} style={{ color: entry.color, margin: "2px 0" }}>
-          {entry.name === "requests"
-            ? `Requests: ${formatNumber(entry.value)}`
-            : `Cost: ${formatCost(entry.value)}`}
-        </p>
-      ))}
+    <div role="img" aria-label={`${label}: ${format(total)} in total over ${data.length} days`}>
+      <ResponsiveContainer width="100%" height={180}>
+        <BarChart data={formatted} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
+          <CartesianGrid stroke="var(--line)" vertical={false} />
+          <XAxis dataKey="date" tick={TICK} axisLine={false} tickLine={false} minTickGap={24} />
+          <YAxis tick={TICK} axisLine={false} tickLine={false} width={48} allowDecimals={isCost} tickFormatter={isCost ? formatAxisCost : formatCompact} />
+          <Tooltip
+            cursor={{ fill: "color-mix(in srgb, var(--accent) 8%, transparent)" }}
+            contentStyle={{ background: "var(--surface)", border: "1px solid var(--line)", borderRadius: 10, fontSize: 13 }}
+            labelStyle={{ color: "var(--text)", fontWeight: 600 }}
+            itemStyle={{ color: "var(--text)" }}
+            formatter={(value) => [format(Number(value)), label]}
+          />
+          <Bar dataKey={metric} fill="var(--accent)" radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={false} />
+        </BarChart>
+      </ResponsiveContainer>
     </div>
-  );
-}
-
-export function DailyTrendChart({ data }: DailyTrendChartProps) {
-  if (!data.length) {
-    return (
-      <div
-        style={{
-          height: 160,
-          display: "grid",
-          placeItems: "center",
-          color: "var(--muted)",
-          fontSize: 14,
-        }}
-      >
-        No trend data yet
-      </div>
-    );
-  }
-
-  const formatted = data.map((d) => ({
-    ...d,
-    date: formatDateShort(d.date),
-  }));
-
-  return (
-    <ResponsiveContainer width="100%" height={200}>
-      <AreaChart data={formatted} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
-        <defs>
-          <linearGradient id="colorRequests" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor="var(--accent-teal)" stopOpacity={0.25} />
-            <stop offset="95%" stopColor="var(--accent-teal)" stopOpacity={0} />
-          </linearGradient>
-          <linearGradient id="colorCost" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor="var(--accent-sky)" stopOpacity={0.25} />
-            <stop offset="95%" stopColor="var(--accent-sky)" stopOpacity={0} />
-          </linearGradient>
-        </defs>
-        <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
-        <XAxis
-          dataKey="date"
-          tick={{ fontSize: 11, fill: "var(--muted)", fontFamily: "Inter" }}
-          axisLine={false}
-          tickLine={false}
-        />
-        <YAxis
-          yAxisId="left"
-          tick={{ fontSize: 11, fill: "var(--muted)", fontFamily: "Inter" }}
-          axisLine={false}
-          tickLine={false}
-          tickFormatter={formatCompact}
-          width={40}
-        />
-        <YAxis
-          yAxisId="right"
-          orientation="right"
-          tick={{ fontSize: 11, fill: "var(--muted)", fontFamily: "Inter" }}
-          axisLine={false}
-          tickLine={false}
-          tickFormatter={formatAxisCost}
-          width={50}
-        />
-        <Tooltip content={<CustomTooltip />} />
-        <Legend
-          wrapperStyle={{ fontSize: 12, fontFamily: "Inter", paddingTop: 8 }}
-        />
-        <Area
-          yAxisId="left"
-          type="monotone"
-          dataKey="requests"
-          stroke="var(--accent-teal)"
-          strokeWidth={2}
-          fill="url(#colorRequests)"
-          name="requests"
-        />
-        <Area
-          yAxisId="right"
-          type="monotone"
-          dataKey="cost_usd"
-          stroke="var(--accent-sky)"
-          strokeWidth={2}
-          fill="url(#colorCost)"
-          name="cost_usd"
-        />
-      </AreaChart>
-    </ResponsiveContainer>
   );
 }

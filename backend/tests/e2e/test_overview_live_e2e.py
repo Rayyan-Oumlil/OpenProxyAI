@@ -13,6 +13,7 @@ from sqlalchemy import text
 
 from app.services.auth_service import create_access_token
 from app.models.api_key import ApiKey
+from app.models.request_log import RequestLog
 from app.utils.crypto import generate_api_key
 from tests.e2e.conftest import _run, fetch_request_logs
 
@@ -126,3 +127,53 @@ def test_spend_by_key_ignores_other_orgs_keys(e2e_client, upstream, make_tenant)
     body = e2e_client.get("/api/v1/analytics/overview?period_days=7", headers=_admin_headers(mine.org_id)).json()
 
     assert [e["key_prefix"] for e in body["by_key"]] == [mine.api_key[:18]]
+
+
+def test_every_refusal_counts_as_blocked_and_only_allowed_requests_as_flagged(e2e_client, upstream, make_tenant):
+    tenant = make_tenant()
+
+    async def insert(session) -> None:
+        user_id = (await session.execute(text("SELECT id FROM users WHERE org_id = :o"), {"o": tenant.org_id})).scalar_one()
+        # An MCP tool refusal is a 446 whose org policy said "allow"; a text policy block says "block".
+        for status, action in ((200, "allow"), (200, "log_only"), (446, "block"), (446, "allow")):
+            session.add(RequestLog(
+                request_id=uuid.uuid4(), org_id=tenant.org_id, user_id=user_id, model="m", provider="p",
+                status_code=status, request_metadata={"policy": {"action": action}},
+            ))
+        await session.commit()
+
+    _run(insert)
+
+    overview = e2e_client.get("/api/v1/analytics/overview?period_days=7", headers=_admin_headers(tenant.org_id)).json()["overview"]
+
+    assert (overview["policy_blocked_requests"], overview["policy_flagged_requests"]) == (2, 1)
+    assert (overview["successful_requests"], overview["failed_requests"]) == (2, 2)
+    logs = e2e_client.get("/api/v1/analytics/logs?status=error", headers=_admin_headers(tenant.org_id)).json()["items"]
+    assert [item["status_code"] for item in logs] == [446, 446]
+
+
+def test_admin_sees_each_users_refusals_and_can_list_only_their_requests(e2e_client, upstream, make_tenant):
+    tenant, other = make_tenant(), make_tenant()
+
+    async def insert(session) -> uuid.UUID:
+        user_id = (await session.execute(text("SELECT id FROM users WHERE org_id = :o"), {"o": tenant.org_id})).scalar_one()
+        for status in (200, 446, 446, 429):
+            session.add(RequestLog(
+                request_id=uuid.uuid4(), org_id=tenant.org_id, user_id=user_id, model="m", provider="p", status_code=status,
+            ))
+        await session.commit()
+        return user_id
+
+    user_id = _run(insert)
+    headers = _admin_headers(tenant.org_id)
+
+    [row] = e2e_client.get("/api/v1/analytics/overview?period_days=7", headers=headers).json()["by_user"]
+    assert (row["requests"], row["blocked"], row["failed"]) == (4, 2, 1)
+    assert row["last_request_at"] is not None
+
+    mine = e2e_client.get(f"/api/v1/analytics/logs?user_id={user_id}", headers=headers).json()
+    assert mine["total"] == 4
+    assert e2e_client.get(f"/api/v1/analytics/logs?user_id={uuid.uuid4()}", headers=headers).json()["total"] == 0
+    # another org's admin gets nothing for this user
+    theirs = e2e_client.get(f"/api/v1/analytics/logs?user_id={user_id}", headers=_admin_headers(other.org_id)).json()
+    assert theirs["total"] == 0

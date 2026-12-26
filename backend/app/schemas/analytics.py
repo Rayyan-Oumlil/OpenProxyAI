@@ -38,6 +38,9 @@ class CostByUser(BaseModel):
 	requests: int
 	tokens: int
 	cost_usd: float
+	blocked: int = 0
+	failed: int = 0
+	last_request_at: datetime | None = None
 
 
 class CostByKey(BaseModel):

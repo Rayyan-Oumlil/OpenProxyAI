@@ -119,23 +119,12 @@ class AnalyticsService:
 						COALESCE(SUM(CASE WHEN status_code < 400 THEN 1 ELSE 0 END), 0) AS successful_requests,
 						COALESCE(SUM(CASE WHEN status_code >= 400 THEN 1 ELSE 0 END), 0) AS failed_requests,
 						COALESCE(AVG(ttft_ms), 0) AS avg_ttft_ms,
-						COALESCE(
-							SUM(
-								CASE
-									WHEN request_metadata->'policy'->>'action' = 'block' THEN 1
-									ELSE 0
-								END
-							),
-							0
+						-- A refusal is a 446 even when the org policy said allow (MCP tools), or an explicit block.
+						COUNT(*) FILTER (
+							WHERE status_code = 446 OR request_metadata->'policy'->>'action' = 'block'
 						) AS policy_blocked_requests,
-						COALESCE(
-							SUM(
-								CASE
-									WHEN request_metadata->'policy'->>'action' IN ('block', 'log_only') THEN 1
-									ELSE 0
-								END
-							),
-							0
+						COUNT(*) FILTER (
+							WHERE status_code <> 446 AND request_metadata->'policy'->>'action' = 'log_only'
 						) AS policy_flagged_requests
 					FROM request_logs
 					WHERE org_id = :org_id
@@ -353,7 +342,16 @@ class AnalyticsService:
 						u.email,
 						COALESCE(COUNT(*), 0) AS requests,
 						COALESCE(SUM(r.total_tokens), 0) AS tokens,
-						COALESCE(SUM(r.cost_usd), 0) AS cost_usd
+						COALESCE(SUM(r.cost_usd), 0) AS cost_usd,
+						-- Same definition of a refusal as the overview tile; failures are the other errors.
+						COUNT(*) FILTER (
+							WHERE r.status_code = 446 OR r.request_metadata->'policy'->>'action' = 'block'
+						) AS blocked,
+						COUNT(*) FILTER (
+							WHERE r.status_code >= 400 AND r.status_code <> 446
+							  AND COALESCE(r.request_metadata->'policy'->>'action', '') <> 'block'
+						) AS failed,
+						MAX(r.created_at) AS last_request_at
 					FROM request_logs r
 					JOIN users u ON u.id = r.user_id AND u.org_id = r.org_id
 					WHERE r.org_id = :org_id
@@ -361,7 +359,7 @@ class AnalyticsService:
 					  AND r.archived_at IS NULL
 					  {extra_sql}
 					GROUP BY r.user_id, u.email
-					ORDER BY cost_usd DESC
+					ORDER BY blocked DESC, cost_usd DESC
 					LIMIT 50
 					"""
 				),
@@ -375,6 +373,9 @@ class AnalyticsService:
 				requests=int(row["requests"] or 0),
 				tokens=int(row["tokens"] or 0),
 				cost_usd=float(Decimal(str(row["cost_usd"] or 0))),
+				blocked=int(row["blocked"] or 0),
+				failed=int(row["failed"] or 0),
+				last_request_at=row["last_request_at"],
 			)
 			for row in rows
 		]
@@ -535,6 +536,7 @@ class AnalyticsService:
 		session_id: str | None = None,
 		start_date: date | None = None,
 		end_date: date | None = None,
+		user_id: UUID | None = None,
 	) -> Page[RequestLogItem]:
 		"""Return a paginated, filtered list of request logs for the given org.
 
@@ -550,6 +552,8 @@ class AnalyticsService:
 			conditions.append(RequestLog.request_metadata["team_id"].as_string() == str(team_id))
 		if session_id and session_id.strip():
 			conditions.append(RequestLog.request_metadata["session_id"].as_string() == session_id.strip())
+		if user_id is not None:
+			conditions.append(RequestLog.user_id == user_id)
 		if model:
 			conditions.append(RequestLog.model == model)
 		if status == "success":
@@ -612,6 +616,7 @@ class AnalyticsService:
 				model=str(row["model"]),
 				provider=str(row["provider"]),
 				status="success" if int(row["status_code"] or 0) < 400 else "error",
+				status_code=int(row["status_code"] or 0),
 				prompt_tokens=int(row["prompt_tokens"] or 0),
 				completion_tokens=int(row["completion_tokens"] or 0),
 				total_tokens=int(row["total_tokens"] or 0),

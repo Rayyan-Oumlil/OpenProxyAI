@@ -15,6 +15,7 @@ class RequestLogItem(BaseModel):
 	model: str
 	provider: str
 	status: str
+	status_code: int | None = None
 	prompt_tokens: int
 	completion_tokens: int
 	total_tokens: int

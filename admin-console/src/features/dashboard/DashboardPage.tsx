@@ -4,19 +4,25 @@ import { Download } from "lucide-react";
 import { toast } from "sonner";
 
 import { apiClient } from "../../api/client";
-import type { AnalyticsResponse, CacheAnalyticsResponse, CostByKey, CostByTeam, CostByUser, OrganizationResponse, TeamResponse } from "../../api/types";
+import type { AnalyticsResponse, CacheAnalyticsResponse, OrganizationResponse, Page, PolicyAnalyticsResponse, RequestLogItem, TeamResponse } from "../../api/types";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorState } from "../../components/ErrorState";
 import { LoadingState } from "../../components/LoadingState";
 import { BudgetBurndown } from "../../components/charts/BudgetBurndown";
 import { DailyTrendChart } from "../../components/charts/DailyTrendChart";
 import { TopModelsChart } from "../../components/charts/TopModelsChart";
-import { DataTable, type Column } from "../../components/ui/DataTable";
 import { KpiCard } from "../../components/ui/KpiCard";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { useAuth } from "../../state/AuthContext";
 import { cn, formatCost, formatLatency, formatNumber, formatPercent } from "../../lib/utils";
-import { burndown, canCompare, change, splitPeriods, totals } from "./metrics";
+import { CostBreakdown } from "./CostBreakdown";
+import { burndown, canCompare, change, shiftDay, splitPeriods, totals } from "./metrics";
+import { RecentProblems } from "./RecentProblems";
+import { RefusalReasons } from "./RefusalReasons";
+import { UserActivity } from "./UserActivity";
+
+/** A line through one or two days of traffic is a flat stretch and a jump, not a trend. */
+const MIN_SPARKLINE_DAYS = 3;
 
 const PERIOD_OPTIONS = [
   { label: "7 days", value: 7 },
@@ -29,27 +35,6 @@ function trendQuery(periodDays: number, teamId: string): string {
   if (teamId) params.set("team_id", teamId);
   return `/api/v1/analytics/overview?${params.toString()}`;
 }
-
-const TEAM_COLUMNS: Column<CostByTeam>[] = [
-  { key: "team", header: "Team", cell: (t) => t.name },
-  { key: "requests", header: "Requests", align: "right", mono: true, cell: (t) => formatNumber(t.requests) },
-  { key: "cost", header: "Cost", align: "right", mono: true, cell: (t) => formatCost(t.cost_usd) },
-];
-
-const KEY_COLUMNS: Column<CostByKey>[] = [
-  { key: "key", header: "API key", cell: (k) => k.name ?? "Unnamed" },
-  { key: "prefix", header: "Prefix", mono: true, cell: (k) => k.key_prefix },
-  { key: "requests", header: "Requests", align: "right", mono: true, cell: (k) => formatNumber(k.requests) },
-  { key: "tokens", header: "Tokens", align: "right", mono: true, cell: (k) => formatNumber(k.tokens) },
-  { key: "cost", header: "Cost", align: "right", mono: true, cell: (k) => formatCost(k.cost_usd) },
-];
-
-const USER_COLUMNS: Column<CostByUser>[] = [
-  { key: "user", header: "User", cell: (u) => u.email },
-  { key: "requests", header: "Requests", align: "right", mono: true, cell: (u) => formatNumber(u.requests) },
-  { key: "tokens", header: "Tokens", align: "right", mono: true, cell: (u) => formatNumber(u.tokens) },
-  { key: "cost", header: "Cost", align: "right", mono: true, cell: (u) => formatCost(u.cost_usd) },
-];
 
 function cacheHitTile(data: CacheAnalyticsResponse | undefined, failed: boolean, teamSelected: boolean) {
   if (teamSelected) return { value: "—", subtext: "Not tracked per team" };
@@ -84,6 +69,19 @@ export function DashboardPage() {
   const cacheQuery = useQuery({
     queryKey: ["analytics", "cache", period, token],
     queryFn: () => apiClient.get<CacheAnalyticsResponse>(`/api/v1/analytics/cache?period_days=${period}`, token!),
+    enabled: Boolean(token) && !teamFilter,
+  });
+
+  // Neither endpoint can filter by team, so both panels are hidden while one is selected.
+  const policyQuery = useQuery({
+    queryKey: ["analytics", "policy", period, token],
+    queryFn: () => apiClient.get<PolicyAnalyticsResponse>(`/api/v1/analytics/policy?period_days=${period}`, token!),
+    enabled: Boolean(token) && !teamFilter,
+  });
+
+  const problemsQuery = useQuery({
+    queryKey: ["analytics", "problems", token],
+    queryFn: () => apiClient.get<Page<RequestLogItem>>("/api/v1/analytics/logs?status=error&page=1&page_size=5", token!),
     enabled: Boolean(token) && !teamFilter,
   });
 
@@ -155,7 +153,13 @@ export function DashboardPage() {
   const budget = orgQuery.data?.budget_monthly_usd != null ? Number(orgQuery.data.budget_monthly_usd) : null;
   const month = monthQuery.data ? burndown(monthQuery.data.daily_trend, endIso, budget) : null;
 
-  const successRate = overview.total_requests > 0 ? overview.successful_requests / overview.total_requests : null;
+  // A policy block is the gateway doing its job, so it is neither a success nor a failure.
+  const attempted = overview.total_requests - overview.policy_blocked_requests;
+  const successRate = attempted > 0 ? overview.successful_requests / attempted : null;
+  const failed = overview.failed_requests - overview.policy_blocked_requests;
+  const noComparison = !comparable || before?.requests === 0;
+  const showTrend = current.filter((d) => d.requests > 0).length >= MIN_SPARKLINE_DAYS;
+  const series = (pick: (day: (typeof current)[number]) => number) => (showTrend ? current.map(pick) : undefined);
 
   const cacheTile = cacheHitTile(cacheQuery.data, cacheQuery.isError, Boolean(teamFilter));
 
@@ -163,7 +167,7 @@ export function DashboardPage() {
     <section className="page-wrap">
       <PageHeader
         title="Gateway dashboard"
-        description={`Last ${period} days${teamFilter ? " for the selected team" : ""}.`}
+        description={`Last ${period} days${teamFilter ? " for the selected team" : ""}.${noComparison ? " No previous period to compare." : ""}`}
         actions={
           <div className="dash-controls">
             <div className="dash-periods" role="group" aria-label="Time period">
@@ -196,80 +200,75 @@ export function DashboardPage() {
         }
       />
 
+      <h2 className="dash-heading">Health and policy</h2>
+      <section className="kpi-grid kpi-grid--governance" aria-label="Reliability and governance">
+        <KpiCard label="Success rate" value={successRate != null ? formatPercent(successRate, 1) : "—"} subtext={`${formatNumber(failed)} failed, blocks not counted`} />
+        <KpiCard label="Policy blocked" value={formatNumber(overview.policy_blocked_requests)} subtext="Stopped before the provider" />
+        <KpiCard label="Policy flagged" value={formatNumber(overview.policy_flagged_requests)} subtext="Allowed, logged for review" />
+        <KpiCard label="Cache hit rate" value={cacheTile.value} subtext={cacheTile.subtext} />
+      </section>
+
+      {teamFilter ? null : (
+        <div className="grid-two-col gap-4">
+          <RefusalReasons summary={policyQuery.data} failed={policyQuery.isError} blocked={overview.policy_blocked_requests} />
+          <RecentProblems items={problemsQuery.data?.items} failed={problemsQuery.isError} />
+        </div>
+      )}
+
+      <h2 className="dash-heading">Traffic and spend</h2>
       <section className="kpi-grid" aria-label="Key metrics">
-        <KpiCard label="Requests" value={formatNumber(overview.total_requests)} delta={before ? change(now.requests, before.requests) : null} deltaLabel={vs} series={current.map((d) => d.requests)} />
-        <KpiCard label="Cost" value={formatCost(overview.total_cost_usd)} delta={before ? change(now.cost, before.cost) : null} deltaLabel={vs} goodWhen="down" series={current.map((d) => d.cost_usd)} />
-        <KpiCard label="Tokens" value={formatNumber(overview.total_tokens)} delta={before ? change(now.tokens, before.tokens) : null} deltaLabel={vs} series={current.map((d) => d.tokens)} />
+        <KpiCard label="Requests" value={formatNumber(overview.total_requests)} delta={before ? change(now.requests, before.requests) : null} deltaLabel={vs} series={series((d) => d.requests)} />
+        <KpiCard label="Cost" value={formatCost(overview.total_cost_usd)} delta={before ? change(now.cost, before.cost) : null} deltaLabel={vs} goodWhen="down" series={series((d) => d.cost_usd)} />
+        <KpiCard label="Tokens" value={formatNumber(overview.total_tokens)} delta={before ? change(now.tokens, before.tokens) : null} deltaLabel={vs} series={series((d) => d.tokens)} />
         <KpiCard
           label="Avg latency"
           value={formatLatency(overview.avg_latency_ms)}
           delta={before ? change(now.avgLatencyMs, before.avgLatencyMs) : null}
           deltaLabel={vs}
           goodWhen="down"
-          series={current.map((d) => d.avg_latency_ms)}
+          series={series((d) => d.avg_latency_ms)}
           subtext={overview.p95_latency_ms != null ? `p95 ${formatLatency(overview.p95_latency_ms)}` : undefined}
         />
       </section>
 
-      <section className="kpi-grid kpi-grid--governance" aria-label="Reliability and governance">
-        <KpiCard label="Success rate" value={successRate != null ? formatPercent(successRate, 1) : "—"} subtext={`${formatNumber(overview.failed_requests)} failed`} />
-        <KpiCard label="Policy blocked" value={formatNumber(overview.policy_blocked_requests)} subtext="Stopped before the provider" />
-        <KpiCard label="Policy flagged" value={formatNumber(overview.policy_flagged_requests)} subtext="Allowed and logged" />
-        <KpiCard label="Cache hit rate" value={cacheTile.value} subtext={cacheTile.subtext} />
-      </section>
-
-      <section className="surface-panel">
-        <h2 className="section-title-mb">Budget burn-down this month</h2>
-        {teamFilter ? (
-          <p className="trace-note">The monthly budget applies to the whole organization. Choose All teams to see it.</p>
-        ) : month ? (
-          <>
-            <BudgetBurndown burndown={month} />
-            {month.budget == null ? (
-              <p className="trace-note">No monthly budget is set. Add one in Organization settings to track spend against it.</p>
-            ) : null}
-          </>
-        ) : monthQuery.isError ? (
-          <p className="trace-note" role="alert">Unable to load this month's spend.</p>
-        ) : (
-          <p className="trace-note">Loading this month's spend...</p>
-        )}
-      </section>
-
-      <section className="surface-panel">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="section-title">Daily trend</h2>
-          <span className="text-muted-xs">Requests and cost</span>
-        </div>
-        <DailyTrendChart data={daily_trend ?? []} />
-      </section>
+      <div className="grid-two-col gap-4">
+        <section className="surface-panel">
+          <h2 className="section-title-mb">Requests per day</h2>
+          <DailyTrendChart data={current} metric="requests" label="Requests per day" />
+        </section>
+        <section className="surface-panel">
+          <h2 className="section-title-mb">Cost per day</h2>
+          <DailyTrendChart data={current} metric="cost_usd" label="Cost per day" />
+        </section>
+      </div>
 
       <div className="grid-two-col gap-4">
         <section className="surface-panel">
-          <h2 className="section-title-mb">Top models by cost</h2>
-          <TopModelsChart data={by_model ?? []} />
+          <h2 className="section-title-mb">Budget burn-down this month</h2>
+          {teamFilter ? (
+            <p className="trace-note">The monthly budget applies to the whole organization. Choose All teams to see it.</p>
+          ) : month ? (
+            <>
+              <BudgetBurndown burndown={month} />
+              {month.budget == null ? (
+                <p className="trace-note">No monthly budget is set. Add one in Organization settings to track spend against it.</p>
+              ) : null}
+            </>
+          ) : monthQuery.isError ? (
+            <p className="trace-note" role="alert">Unable to load this month's spend.</p>
+          ) : (
+            <p className="trace-note">Loading this month's spend...</p>
+          )}
         </section>
-        {isAdmin && by_team && by_team.length > 0 ? (
-          <section className="surface-panel">
-            <h2 className="section-title-mb">Cost by team</h2>
-            <DataTable caption="Cost by team" columns={TEAM_COLUMNS} rows={by_team} getRowId={(t) => t.team_id} empty={{ title: "No team spend", detail: "" }} density="compact" />
-          </section>
-        ) : null}
+
+        <section className="surface-panel">
+          <h2 className="section-title-mb">Top models by cost</h2>
+          <TopModelsChart data={(by_model ?? []).filter((m) => m.cost_usd > 0)} />
+        </section>
       </div>
 
-      {isAdmin && by_key && by_key.length > 0 ? (
-        <section className="surface-panel">
-          <h2 className="section-title-mb">Cost by API key</h2>
-          <DataTable caption="Cost by API key" columns={KEY_COLUMNS} rows={by_key} getRowId={(k) => k.api_key_id} empty={{ title: "No key spend", detail: "" }} density="compact" />
-        </section>
-      ) : null}
-
-      {isAdmin && by_user && by_user.length > 0 ? (
-        <section className="surface-panel">
-          <h2 className="section-title-mb">Cost by user</h2>
-          <DataTable caption="Cost by user" columns={USER_COLUMNS} rows={by_user} getRowId={(u) => u.user_id} empty={{ title: "No user spend", detail: "" }} density="compact" />
-        </section>
-      ) : null}
+      {isAdmin ? <UserActivity users={by_user ?? []} since={shiftDay(endIso, 1 - period)} /> : null}
+      {isAdmin ? <CostBreakdown byKey={by_key ?? []} byTeam={by_team ?? []} /> : null}
     </section>
   );
 }

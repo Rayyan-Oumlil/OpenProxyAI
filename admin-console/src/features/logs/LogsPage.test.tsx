@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Page, RequestLogItem } from "../../api/types";
@@ -42,16 +43,19 @@ function mockApi(logs: (path: string) => Page<RequestLogItem>) {
   get.mockImplementation(async (path: string) => {
     if (path.startsWith("/api/v1/analytics/logs")) return logs(path);
     if (path.startsWith("/api/v1/analytics/policy")) return { total_policy_events: 7, by_action: [{ action: "block", count: 3 }] };
+    if (path === "/api/v1/users/u1") return { id: "u1", email: "ada@example.com" };
     if (path === "/api/v1/teams") return [{ id: "t1", name: "Platform" }];
     throw new Error(`unmocked ${path}`);
   });
 }
 
-function renderPage() {
+function renderPage(url = "/logs") {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <LogsPage />
+      <MemoryRouter initialEntries={[url]}>
+        <LogsPage />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }
@@ -64,6 +68,17 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("LogsPage", () => {
+  it("opens filtered to one user from the URL, says whose requests these are, and can clear it", async () => {
+    mockApi(() => pageOf([row()]));
+    renderPage("/logs?user_id=u1&start_date=2026-10-12&status=error");
+    expect(await screen.findByText(/Showing requests from ada@example.com/)).toBeTruthy();
+    expect(screen.queryByText(/Policy events/)).toBeNull(); // that count is for everyone
+    expect(logCalls()[0]).toBe("/api/v1/analytics/logs?page=1&page_size=20&status=error&start_date=2026-10-12&user_id=u1");
+    fireEvent.click(screen.getByRole("button", { name: "Show everyone" }));
+    await waitFor(() => expect(logCalls().at(-1)).not.toContain("user_id"));
+    expect(screen.queryByText(/Showing requests from/)).toBeNull();
+  });
+
   it("lists requests with status, policy verdict, tokens, latency and cost", async () => {
     mockApi(() => pageOf([row(), row({ id: "l2", status: "error", policy_action: "block", policy_reason: "blocked_keyword", total_tokens: 0, latency_ms: 4, cost_usd: 0 })]));
     renderPage();

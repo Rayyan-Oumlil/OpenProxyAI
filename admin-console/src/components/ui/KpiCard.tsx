@@ -24,7 +24,7 @@ export function deltaTone(delta: number, goodWhen: GoodWhen): "good" | "bad" | "
 }
 
 function Delta({ delta, label, goodWhen }: { delta: number | null | undefined; label?: string; goodWhen: GoodWhen }) {
-  if (delta == null) return label ? <span className="kpi__delta kpi__delta--none">No previous period to compare</span> : null;
+  if (delta == null) return null;
   const tone = deltaTone(delta, goodWhen);
   const flat = Math.abs(delta) < FLAT;
   return (

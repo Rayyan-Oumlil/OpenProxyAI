@@ -6,7 +6,6 @@ import {
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  Cell,
 } from "recharts";
 import type { CostByModel } from "../../api/types";
 import { formatAxisCost, formatCost, formatNumber } from "../../lib/utils";
@@ -14,14 +13,6 @@ import { formatAxisCost, formatCost, formatNumber } from "../../lib/utils";
 interface TopModelsChartProps {
   data: CostByModel[];
 }
-
-const COLORS = [
-  "var(--accent-sky)",
-  "var(--accent-teal)",
-  "var(--accent-amber)",
-  "var(--accent-rose)",
-  "var(--accent-violet)",
-];
 
 interface TooltipProps {
   active?: boolean;
@@ -94,11 +85,7 @@ export function TopModelsChart({ data }: TopModelsChartProps) {
           tickFormatter={(v: string) => (v.length > 22 ? v.slice(0, 22) + "…" : v)}
         />
         <Tooltip content={<CustomTooltip />} cursor={{ fill: "color-mix(in srgb, var(--accent) 8%, transparent)" }} />
-        <Bar dataKey="cost_usd" radius={[0, 6, 6, 0]}>
-          {top5.map((_, i) => (
-            <Cell key={i} fill={COLORS[i % COLORS.length]} />
-          ))}
-        </Bar>
+        <Bar dataKey="cost_usd" fill="var(--accent)" radius={[0, 4, 4, 0]} maxBarSize={24} isAnimationActive={false} />
       </BarChart>
     </ResponsiveContainer>
   );

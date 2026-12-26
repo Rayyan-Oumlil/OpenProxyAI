@@ -207,7 +207,7 @@ export function overview(periodDays: number) {
       projected_month_end_cost_usd: 120, forecast_basis_days: 10,
     },
     by_model: [{ model: "openai/gpt-4o-mini", provider: "openai", requests, tokens: requests * 15, cost_usd: periodDays * 2 }],
-    by_user: [{ user_id: "u1", email: "ada@example.com", requests, tokens: requests * 15, cost_usd: periodDays * 2 }],
+    by_user: [{ user_id: "u1", email: "ada@example.com", requests, tokens: requests * 15, cost_usd: periodDays * 2, blocked: 3, failed: 2, last_request_at: "2026-11-12T10:00:00" }],
     by_team: [{ team_id: "t1", name: "Platform", requests, tokens: requests * 15, cost_usd: periodDays * 2 }],
     by_key: [{ api_key_id: "k1", name: "ci-bot", key_prefix: "opai_dev_ab12", requests, tokens: requests * 15, cost_usd: periodDays * 2 }],
     daily_trend: periodDays === 60 ? [...trend(30, 10, 1, 30), ...trend(30, 20, 2)] : trend(periodDays, 20, 2),
@@ -237,6 +237,7 @@ export async function mockApi(page: Page) {
     if (pathname === "/api/v1/auth/me") return json(ME);
     if (pathname === "/api/v1/analytics/logs/l1") return json(LOG_DETAIL);
     if (pathname === "/api/v1/analytics/logs/l2") return json(LOG_DETAIL_REFUSED);
+    if (pathname === "/api/v1/analytics/policy") return json({ period_days: 30, total_policy_events: 3, by_action: [{ action: "block", count: 3 }], by_reason: [{ reason_code: "pii_detected", action: "block", count: 2 }, { reason_code: "blocked_keyword", action: "block", count: 1 }] });
     if (pathname === "/api/v1/analytics/cache") return json({ period_days: 30, exact_hits: 3, semantic_hits: 0, misses: 7, hit_rate: 0.3, estimated_savings_usd: 0.01 });
     if (pathname === "/api/v1/analytics/overview") return json(overview(Number(new URL(route.request().url()).searchParams.get("period_days"))));
     if (pathname === "/api/v1/organizations/current") return json(ORG);

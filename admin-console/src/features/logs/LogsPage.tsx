@@ -2,9 +2,10 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Download } from "lucide-react";
 import { toast } from "sonner";
+import { useSearchParams } from "react-router-dom";
 
 import { apiClient, API_BASE_URL } from "../../api/client";
-import type { Page, PolicyAnalyticsResponse, RequestLogItem, TeamResponse } from "../../api/types";
+import type { Page, PolicyAnalyticsResponse, RequestLogItem, TeamResponse, UserResponse } from "../../api/types";
 import { DataTable, type Column } from "../../components/ui/DataTable";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { StatusBadge, verdictForPolicyAction } from "../../components/ui/StatusBadge";
@@ -20,7 +21,8 @@ function buildLogsPath(
   startDate: string,
   endDate: string,
   teamId: string,
-  sessionId: string
+  sessionId: string,
+  userId: string
 ): string {
   const params = new URLSearchParams({ page: String(page), page_size: "20" });
   if (status !== "all") params.set("status", status);
@@ -32,6 +34,7 @@ function buildLogsPath(
   if (teamId) params.set("team_id", teamId);
   const s = sessionId.trim();
   if (s) params.set("session_id", s);
+  if (userId) params.set("user_id", userId);
   return `/api/v1/analytics/logs?${params.toString()}`;
 }
 
@@ -72,10 +75,13 @@ async function downloadCsv(
 export function LogsPage() {
   const { token, user } = useAuth();
   const [page, setPage] = useState(1);
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [searchParams, setSearchParams] = useSearchParams();
+  // The dashboard links here with a user, a first day and sometimes a status already chosen.
+  const userId = searchParams.get("user_id") ?? "";
+  const [statusFilter, setStatusFilter] = useState(searchParams.get("status") ?? "all");
   const [policyActionFilter, setPolicyActionFilter] = useState("all");
   const [policyReasonFilter, setPolicyReasonFilter] = useState("");
-  const [startDate, setStartDate] = useState("");
+  const [startDate, setStartDate] = useState(searchParams.get("start_date") ?? "");
   const [endDate, setEndDate] = useState("");
   const [teamFilter, setTeamFilter] = useState("");
   const [sessionFilter, setSessionFilter] = useState("");
@@ -88,14 +94,20 @@ export function LogsPage() {
     enabled: Boolean(token) && user?.role === "admin",
   });
 
+  const userQuery = useQuery({
+    queryKey: ["users", userId, token],
+    queryFn: () => apiClient.get<UserResponse>(`/api/v1/users/${encodeURIComponent(userId)}`, token!),
+    enabled: Boolean(token) && userId !== "",
+  });
+
   const logsQuery = useQuery({
     queryKey: [
       "analytics", "logs", token, page,
-      statusFilter, policyActionFilter, policyReasonFilter, startDate, endDate, teamFilter, sessionFilter,
+      statusFilter, policyActionFilter, policyReasonFilter, startDate, endDate, teamFilter, sessionFilter, userId,
     ],
     queryFn: () =>
       apiClient.get<Page<RequestLogItem>>(
-        buildLogsPath(page, statusFilter, policyActionFilter, policyReasonFilter, startDate, endDate, teamFilter, sessionFilter),
+        buildLogsPath(page, statusFilter, policyActionFilter, policyReasonFilter, startDate, endDate, teamFilter, sessionFilter, userId),
         token!
       ),
     enabled: Boolean(token),
@@ -125,7 +137,7 @@ export function LogsPage() {
   const data = logsQuery.data;
   const filtered =
     statusFilter !== "all" || policyActionFilter !== "all" || policyReasonFilter.trim() !== "" || sessionFilter.trim() !== "" ||
-    startDate !== "" || endDate !== "" || teamFilter !== "";
+    startDate !== "" || endDate !== "" || teamFilter !== "" || userId !== "";
 
   const columns: Column<RequestLogItem>[] = [
     { key: "time", header: "Time", nowrap: true, cell: (row) => formatDateTime(row.created_at) },
@@ -165,6 +177,15 @@ export function LogsPage() {
           </button>
         }
       />
+
+      {userId ? (
+        <div className="surface-panel policy-strip">
+          <strong>Showing requests from {userQuery.data?.email ?? "one user"}</strong>
+          <button type="button" className="btn-outline" onClick={() => { resetPage(); setSearchParams({}); }}>
+            Show everyone
+          </button>
+        </div>
+      ) : null}
 
       <div className="surface-panel filters-grid">
         <label className="inline-control">
@@ -226,7 +247,7 @@ export function LogsPage() {
       </div>
 
 
-      {policyQuery.data && (
+      {policyQuery.data && !userId && (
         <div className="surface-panel policy-strip">
           <strong>Policy events (30d): {policyQuery.data.total_policy_events.toLocaleString()}</strong>
           <div className="policy-strip-actions">
