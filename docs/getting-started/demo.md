@@ -44,6 +44,16 @@ These credentials are public demo values. Never reuse them anywhere real.
 
 For a guided tour with talking points, see [the 3-minute walkthrough](./walkthrough.md).
 
+## More data
+
+The demo starts small. To fill it with 6 teams, 40 people and 90 days of invented traffic (about 20,000 requests, nothing sent to a provider):
+
+```bash
+docker compose -f docker-compose.demo.yml exec api python -m scripts.seed_bulk
+```
+
+Running it again changes nothing.
+
 ## Try it
 
 ```bash

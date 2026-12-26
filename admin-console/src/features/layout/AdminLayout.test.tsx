@@ -68,13 +68,21 @@ afterEach(cleanup);
 describe("AdminLayout on a wide screen", () => {
   beforeEach(() => setViewport(true));
 
-  it("pins a sidebar with every group and every link", () => {
+  it("shows the daily pages first and folds the rest until asked", () => {
     renderLayout();
     const nav = screen.getByRole("navigation", { name: "Main" });
-    for (const group of NAV_GROUPS) {
-      expect(
-        within(nav).getByRole("heading", { name: group.label }),
-      ).not.toBeNull();
+    expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual([
+      "Dashboard",
+      "Request logs",
+      "Users and roles",
+      "Teams",
+      "API keys",
+      "Policy",
+    ]);
+    for (const group of NAV_GROUPS.filter((g) => g.folded)) {
+      const toggle = within(nav).getByRole("button", { name: group.label });
+      expect(toggle.getAttribute("aria-expanded")).toBe("false");
+      fireEvent.click(toggle);
       for (const item of group.items)
         expect(
           within(nav).getByRole("link", { name: item.label }),
@@ -83,6 +91,20 @@ describe("AdminLayout on a wide screen", () => {
     expect(
       screen.queryByRole("button", { name: "Open navigation" }),
     ).toBeNull();
+  });
+
+  it("opens the section that holds the current page", () => {
+    renderLayout("/audit");
+    expect(screen.getByRole("button", { name: "Settings" }).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("button", { name: "Evaluate" }).getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("keeps every page reachable from the icon rail, which has no section buttons", () => {
+    renderLayout();
+    fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+    expect(within(screen.getByRole("navigation", { name: "Main" })).getAllByRole("link").length).toBe(
+      NAV_GROUPS.flatMap((g) => g.items).length,
+    );
   });
 
   it("marks the current page for assistive tech", () => {
@@ -146,7 +168,7 @@ describe("AdminLayout below 1024px", () => {
     const drawer = screen.getByRole("dialog", { name: "Navigation" });
     expect(drawer.id).toBe("nav-drawer");
     expect(within(drawer).getAllByRole("link").length).toBe(
-      NAV_GROUPS.flatMap((g) => g.items).length,
+      NAV_GROUPS.filter((g) => !g.folded).flatMap((g) => g.items).length,
     );
     expect(
       within(drawer).getByRole("button", { name: "Close navigation" }),
@@ -212,7 +234,7 @@ describe("AdminLayout page bar", () => {
   it("shows breadcrumbs for the current page, with the page itself as the current item", () => {
     renderLayout("/audit");
     const crumbs = screen.getByRole("navigation", { name: "Breadcrumb" });
-    expect(within(crumbs).getByText("Observe")).not.toBeNull();
+    expect(within(crumbs).getByText("Settings")).not.toBeNull();
     expect(
       within(crumbs).getByText("Audit log").getAttribute("aria-current"),
     ).toBe("page");

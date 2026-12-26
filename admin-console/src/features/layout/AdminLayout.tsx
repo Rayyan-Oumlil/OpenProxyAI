@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { ChevronRight, LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { Suspense } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { LoadingState } from "../../components/LoadingState";
@@ -40,6 +40,8 @@ interface SidebarProps {
 }
 
 function Sidebar({ collapsed, onToggleCollapsed, onClose }: SidebarProps) {
+  const { pathname } = useLocation();
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
   const { user, logout } = useAuth();
   const identity = user?.name ?? user?.email ?? "Unknown user";
 
@@ -66,23 +68,42 @@ function Sidebar({ collapsed, onToggleCollapsed, onClose }: SidebarProps) {
       </div>
 
       <nav className="rail__nav" aria-label="Main">
-        {NAV_GROUPS.map((group) => (
-          <section key={group.id} aria-labelledby={`nav-${group.id}`}>
-            <h2 id={`nav-${group.id}`} className={cn("nav-group", collapsed && "sr-only")}>
-              {group.label}
-            </h2>
-            <ul>
-              {group.items.map(({ label, to, icon: Icon }) => (
-                <li key={to}>
-                  <NavLink to={to} end={to === "/"} className="nav-item" title={collapsed ? label : undefined}>
-                    <Icon size={16} aria-hidden="true" />
-                    <span className={cn(collapsed && "sr-only")}>{label}</span>
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
+        {NAV_GROUPS.map((group) => {
+          // The icon rail has no section buttons, so it lists everything.
+          const foldable = Boolean(group.folded) && !collapsed;
+          const active = group.items.some(({ to }) => pathname === to || pathname.startsWith(`${to}/`));
+          const open = !foldable || (toggled[group.id] ?? active);
+          return (
+            <section key={group.id} aria-labelledby={`nav-${group.id}`}>
+              <h2 id={`nav-${group.id}`} className={cn("nav-group", (collapsed || !group.folded) && "sr-only")}>
+                {foldable ? (
+                  <button
+                    type="button"
+                    className="nav-group__toggle"
+                    aria-expanded={open}
+                    aria-controls={`nav-list-${group.id}`}
+                    onClick={() => setToggled((current) => ({ ...current, [group.id]: !open }))}
+                  >
+                    {group.label}
+                    <ChevronRight size={14} aria-hidden="true" />
+                  </button>
+                ) : (
+                  group.label
+                )}
+              </h2>
+              <ul id={`nav-list-${group.id}`} hidden={!open}>
+                {group.items.map(({ label, to, icon: Icon }) => (
+                  <li key={to}>
+                    <NavLink to={to} end={to === "/"} className="nav-item" title={collapsed ? label : undefined}>
+                      <Icon size={16} aria-hidden="true" />
+                      <span className={cn(collapsed && "sr-only")}>{label}</span>
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
       </nav>
 
       <div className="rail__foot">

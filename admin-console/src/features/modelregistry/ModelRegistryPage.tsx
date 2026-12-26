@@ -369,7 +369,7 @@ export function ModelRegistryPage() {
               }
             : null
         }
-        empty={{ title: "No models yet", detail: "Add the models you have vetted. Routing will only choose from this list once it uses the registry." }}
+        empty={{ title: "No models yet", detail: "Add the models you have vetted. Routing will only choose from this list once it uses the registry.", action: <button type="button" onClick={() => setDialog({ entry: null })}>Register your first model</button> }}
       />
       {dialog ? (
         <EntryDialog

@@ -118,7 +118,7 @@ test("Ctrl+K opens the palette, typing narrows it, Enter goes there, and the bre
   await expect(page.getByRole("heading", { name: "MCP servers" })).toBeVisible();
   await expect(page.getByRole("dialog", { name: "Command palette" })).toBeHidden();
   const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
-  await expect(crumbs.getByText("Connect")).toBeVisible();
+  await expect(crumbs.getByText("Models and providers")).toBeVisible();
   await expect(crumbs.getByText("MCP servers")).toHaveAttribute("aria-current", "page");
 });
 

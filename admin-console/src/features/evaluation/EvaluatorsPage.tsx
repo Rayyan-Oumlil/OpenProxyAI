@@ -238,7 +238,7 @@ export function EvaluatorsPage() {
         getRowId={(e) => e.id}
         isLoading={evaluators.isLoading}
         error={evaluators.isError ? { title: "Unable to load evaluators", detail: errorMessage(evaluators.error, "Unknown error"), onRetry: () => void evaluators.refetch() } : null}
-        empty={{ title: "No evaluators", detail: "Create one to score answers in an eval run." }}
+        empty={{ title: "No evaluators", detail: "Create one to score answers in an eval run.", action: <button type="button" onClick={() => setCreating(true)}>Create your first evaluator</button> }}
       />
       {creating ? <NewEvaluatorDialog onClose={() => setCreating(false)} /> : null}
     </section>

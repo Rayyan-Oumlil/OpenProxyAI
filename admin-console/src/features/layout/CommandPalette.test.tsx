@@ -72,7 +72,7 @@ describe("CommandPalette", () => {
     renderPalette();
     await screen.findByRole("dialog");
     fireEvent.change(input(), { target: { value: "policy" } });
-    expect(options().map((o) => o.textContent)).toEqual(["PolicyGovern", "Policy pluginsGovern"]);
+    expect(options().map((o) => o.textContent)).toEqual(["PolicyOverview", "Policy pluginsTools"]);
 
     fireEvent.change(input(), { target: { value: "zzz" } });
     expect(screen.queryAllByRole("option")).toHaveLength(0);

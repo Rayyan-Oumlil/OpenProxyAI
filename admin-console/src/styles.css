@@ -46,6 +46,20 @@ textarea {
   margin-bottom: 0.4rem;
 }
 
+.auth-footer {
+  margin-top: 1.25rem;
+  text-align: center;
+  color: var(--text-2);
+}
+
+.auth-footer a {
+  color: var(--accent);
+}
+
+.auth-card .eyebrow {
+  color: var(--text-2);
+}
+
 .muted {
   color: var(--muted);
   margin-top: 0.6rem;
@@ -92,7 +106,8 @@ button:disabled {
   font-size: 0.95rem;
 }
 
-.page-wrap {
+.page-wrap,
+.page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1rem;

@@ -31,7 +31,8 @@ interface DataTableProps<T> {
   getRowId: (row: T) => string;
   isLoading?: boolean;
   error?: TableError | null;
-  empty: TableMessage;
+  /** `action` is the button that creates the first row. */
+  empty: TableMessage & { action?: ReactNode };
   skeletonRows?: number;
   density?: "comfortable" | "compact";
   onRowClick?: (row: T) => void;
@@ -101,6 +102,7 @@ export function DataTable<T>({
       <div className="dt dt--message" aria-live="polite">
         <p className="dt__message-title">{empty.title}</p>
         <p className="dt__message-detail">{empty.detail}</p>
+        {empty.action ? <div className="dt__message-action">{empty.action}</div> : null}
       </div>
     );
   }

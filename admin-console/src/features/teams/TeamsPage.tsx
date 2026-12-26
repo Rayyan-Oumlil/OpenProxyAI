@@ -471,7 +471,7 @@ export function TeamsPage() {
                 }
               : null
           }
-          empty={{ title: "No teams", detail: "Create teams to attribute costs by department or project." }}
+          empty={{ title: "No teams", detail: "Create teams to attribute costs by department or project.", action: canManage ? <button type="button" onClick={() => setShowAdd(true)}>Add your first team</button> : undefined }}
         />
       )}
 

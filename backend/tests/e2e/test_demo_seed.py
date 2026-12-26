@@ -6,6 +6,7 @@ import time
 import pytest
 from sqlalchemy import text
 
+from scripts.seed_bulk import TEAMS, seed_bulk
 from scripts.seed_demo import ADMIN_EMAIL, ADMIN_PASSWORD, BLOCKED_KEYWORD, DEMO_API_KEY, DEMO_SLUG, INTERN_API_KEY, seed
 from tests.e2e.conftest import _run, upstream_calls
 
@@ -24,7 +25,7 @@ async def _wipe(session) -> None:
     key_hash = hashlib.sha256(DEMO_API_KEY.encode("utf-8")).hexdigest()
     await session.execute(text("DELETE FROM api_key_lookup WHERE key_hash = :h"), {"h": key_hash})
     # Logs reference the org without a cascade (they are append-only for the app role, not the login role).
-    for table in ("request_logs", "admin_audit_logs"):
+    for table in ("request_logs", "admin_audit_logs", "request_scores"):
         await session.execute(text(f"DELETE FROM {table} WHERE org_id IN (SELECT id FROM organizations WHERE slug = :s)"), {"s": DEMO_SLUG})
     await session.execute(text("DELETE FROM organizations WHERE slug = :s"), {"s": DEMO_SLUG})
     await session.commit()
@@ -106,3 +107,19 @@ def test_the_drifted_mcp_tool_is_denied_without_reaching_the_server(e2e_client):
     )
     assert response.status_code == 200
     assert response.json()["error"]["code"] == -32004
+
+
+def test_bulk_seed_fills_every_dashboard_panel_once(e2e_client):
+    assert _run(lambda session: seed_bulk(session, users=12, requests=600)) is True
+    assert _run(lambda session: seed_bulk(session, users=12, requests=600)) is False
+
+    login = e2e_client.post("/api/v1/auth/login", json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD})
+    auth = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    data = e2e_client.get("/api/v1/analytics/overview?period_days=90", headers=auth).json()
+
+    assert data["overview"]["total_requests"] >= 600
+    assert data["overview"]["policy_blocked_requests"] > 0
+    assert data["overview"]["policy_flagged_requests"] > 0
+    assert {t["name"] for t in data["by_team"]} == {name for name, _ in TEAMS}
+    assert len(data["by_user"]) >= 12
+    assert len(data["by_model"]) > 3

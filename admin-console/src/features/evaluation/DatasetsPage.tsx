@@ -393,7 +393,7 @@ export function DatasetsPage() {
         getRowId={(d) => d.id}
         isLoading={datasets.isLoading}
         error={datasets.isError ? { title: "Unable to load datasets", detail: errorMessage(datasets.error, "Unknown error"), onRetry: () => void datasets.refetch() } : null}
-        empty={{ title: "No datasets", detail: "Create one, then add prompts or import captured traffic. Capturing is off until you set a sample rate on the Policy page." }}
+        empty={{ title: "No datasets", detail: "Create one, then add prompts or import captured traffic. Capturing is off until you set a sample rate on the Policy page.", action: <button type="button" onClick={() => setCreating(true)}>Create your first dataset</button> }}
         onRowClick={(d) => setOpenId(openId === d.id ? null : d.id)}
         getRowLabel={(d) => d.name}
         expandedId={openId}

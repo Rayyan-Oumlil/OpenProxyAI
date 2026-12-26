@@ -310,7 +310,7 @@ export function EvalRunsPage() {
         getRowId={(r) => r.id}
         isLoading={runs.isLoading}
         error={runs.isError ? { title: "Unable to load runs", detail: errorMessage(runs.error, "Unknown error"), onRetry: () => void runs.refetch() } : null}
-        empty={{ title: "No runs yet", detail: "Create a dataset and an evaluator, then start a run." }}
+        empty={{ title: "No runs yet", detail: "Create a dataset and an evaluator, then start a run.", action: <button type="button" onClick={() => setStarting(true)}>Start your first run</button> }}
         onRowClick={(r) => setOpenId(openId === r.id ? null : r.id)}
         getRowLabel={(r) => `run of ${r.candidate_model}`}
         expandedId={openId}

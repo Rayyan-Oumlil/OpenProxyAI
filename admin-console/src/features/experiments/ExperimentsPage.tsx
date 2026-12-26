@@ -527,7 +527,7 @@ export function ExperimentsPage() {
               }
             : null
         }
-        empty={{ title: "No experiments", detail: "Create an experiment to A/B test different models with traffic splitting." }}
+        empty={{ title: "No experiments", detail: "Create an experiment to A/B test different models with traffic splitting.", action: <button type="button" onClick={() => setShowCreate(true)}>Set up your first experiment</button> }}
         onRowClick={(e) => setOpenId(openId === e.id ? null : e.id)}
         getRowLabel={(e) => `${e.name} results`}
         expandedId={openId}
