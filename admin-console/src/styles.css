@@ -54,6 +54,7 @@ textarea {
 
 .auth-footer a {
   color: var(--accent);
+  text-decoration: underline;
 }
 
 .auth-card .eyebrow {
