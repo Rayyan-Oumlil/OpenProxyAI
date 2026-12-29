@@ -1,6 +1,6 @@
 import type { PlaygroundCompareRequest, PlaygroundCompareResponse, PromptTemplate } from "./types";
 
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
+export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000").trim();
 
 async function parseApiError(response: Response): Promise<never> {
   const errorData = (await response.json().catch(() => null)) as

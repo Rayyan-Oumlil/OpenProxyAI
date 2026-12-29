@@ -1,53 +1,14 @@
 import { useState } from "react";
 
-type Language = "python" | "typescript" | "curl";
+import { firstRequest, SNIPPET_LANGUAGES, type SnippetLanguage } from "../../lib/snippets";
 
 type StepStartUsingProps = {
   apiKey: string;
   onDismiss: () => void;
 };
 
-const LANGUAGES: { id: Language; label: string }[] = [
-  { id: "python", label: "Python" },
-  { id: "typescript", label: "TypeScript" },
-  { id: "curl", label: "cURL" },
-];
-
-function buildSnippet(lang: Language, key: string): string {
-  switch (lang) {
-    case "python":
-      return `# Python
-import openproxy
-
-client = openproxy.OpenProxy(api_key="${key}")
-response = client.chat.completions.create(
-    model="openai/gpt-4o",
-    messages=[{"role": "user", "content": "Hello!"}],
-)
-print(response.choices[0].message.content)`;
-
-    case "typescript":
-      return `// TypeScript
-import OpenProxy from 'openproxy-ai';
-
-const client = new OpenProxy({ apiKey: '${key}' });
-const response = await client.chat.completions.create({
-  model: 'openai/gpt-4o',
-  messages: [{ role: 'user', content: 'Hello!' }],
-});
-console.log(response.choices[0].message.content);`;
-
-    case "curl":
-      return `# cURL
-curl ${import.meta.env.VITE_API_BASE_URL ?? "https://api.openproxyai.com"}/v1/chat/completions \\
-  -H "Authorization: Bearer ${key}" \\
-  -H "Content-Type: application/json" \\
-  -d '{"model":"openai/gpt-4o","messages":[{"role":"user","content":"Hello!"}]}'`;
-  }
-}
-
 export function StepStartUsing({ apiKey, onDismiss }: StepStartUsingProps) {
-  const [language, setLanguage] = useState<Language>("python");
+  const [language, setLanguage] = useState<SnippetLanguage>("python");
 
   return (
     <div className="onboarding-step">
@@ -63,7 +24,7 @@ export function StepStartUsing({ apiKey, onDismiss }: StepStartUsingProps) {
       </p>
 
       <div className="onboarding-lang-tabs" role="tablist" aria-label="Language selector">
-        {LANGUAGES.map(({ id, label }) => (
+        {SNIPPET_LANGUAGES.map(({ id, label }) => (
           <button
             key={id}
             type="button"
@@ -79,7 +40,7 @@ export function StepStartUsing({ apiKey, onDismiss }: StepStartUsingProps) {
 
       <div className="onboarding-code-block" role="tabpanel">
         <pre>
-          <code>{buildSnippet(language, apiKey)}</code>
+          <code>{firstRequest(language, apiKey)}</code>
         </pre>
       </div>
 

@@ -7,7 +7,7 @@ import { ConfirmProvider } from "../../components/ui/ConfirmDialog";
 import { ApiKeysPage } from "./ApiKeysPage";
 
 vi.mock("../../state/AuthContext", () => ({ useAuth: () => ({ token: "tok", user: { role: "admin" } }) }));
-vi.mock("../../api/client", () => ({ apiClient: { get: vi.fn(), post: vi.fn(), del: vi.fn() } }));
+vi.mock("../../api/client", () => ({ API_BASE_URL: "http://gateway.test", apiClient: { get: vi.fn(), post: vi.fn(), del: vi.fn() } }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import { apiClient } from "../../api/client";

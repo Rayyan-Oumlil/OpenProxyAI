@@ -6,6 +6,7 @@ import { Copy, Check } from "lucide-react";
 
 import { apiClient } from "../../api/client";
 import type { ApiKeyCreatedResponse, ApiKeyResponse } from "../../api/types";
+import { firstRequest, SNIPPET_LANGUAGES, type SnippetLanguage } from "../../lib/snippets";
 import { formatDateTime } from "../../lib/utils";
 import type { TeamResponse } from "../../api/types";
 import { useConfirm } from "../../components/ui/ConfirmDialog";
@@ -21,59 +22,6 @@ import {
 } from "../../components/ui/dialog";
 import { useAuth } from "../../state/AuthContext";
 
-const BASE_URL = (
-  (import.meta.env.VITE_API_BASE_URL as string | undefined) ??
-  "https://openproxyai-backend-ikcideatha-nn.a.run.app"
-).trim();
-
-type Lang = "powershell" | "python" | "typescript";
-
-const LANG_LABELS: { id: Lang; label: string }[] = [
-  { id: "powershell", label: "PowerShell" },
-  { id: "python", label: "Python" },
-  { id: "typescript", label: "TypeScript" },
-];
-
-function buildSnippet(lang: Lang, key: string): string {
-  switch (lang) {
-    case "powershell":
-      return `$base = "${BASE_URL}"
-$body = '{"model":"anthropic/claude-haiku-4-5-20251001","messages":[{"role":"user","content":"Hello"}]}'
-Invoke-RestMethod \`
-  -Uri "$base/v1/chat/completions" \`
-  -Method POST \`
-  -Headers @{ Authorization = "Bearer ${key}" } \`
-  -ContentType "application/json" \`
-  -Body $body`;
-    case "python":
-      return `from openai import OpenAI
-
-client = OpenAI(
-    api_key="${key}",
-    base_url="${BASE_URL}/v1",
-)
-
-response = client.chat.completions.create(
-    model="anthropic/claude-haiku-4-5-20251001",
-    messages=[{"role": "user", "content": "Hello!"}],
-)
-print(response.choices[0].message.content)`;
-    case "typescript":
-      return `import OpenAI from "openai";
-
-const client = new OpenAI({
-  apiKey: "${key}",
-  baseURL: "${BASE_URL}/v1",
-});
-
-const response = await client.chat.completions.create({
-  model: "anthropic/claude-haiku-4-5-20251001",
-  messages: [{ role: "user", content: "Hello!" }],
-});
-console.log(response.choices[0].message.content);`;
-  }
-}
-
 function KeyCreatedModal({
   created,
   onClose,
@@ -81,7 +29,7 @@ function KeyCreatedModal({
   created: ApiKeyCreatedResponse;
   onClose: () => void;
 }) {
-  const [lang, setLang] = useState<Lang>("powershell");
+  const [lang, setLang] = useState<SnippetLanguage>("powershell");
   const [keyCopied, setKeyCopied] = useState(false);
   const [snippetCopied, setSnippetCopied] = useState(false);
 
@@ -92,7 +40,7 @@ function KeyCreatedModal({
   }
 
   function copySnippet() {
-    navigator.clipboard.writeText(buildSnippet(lang, created.key));
+    navigator.clipboard.writeText(firstRequest(lang, created.key));
     setSnippetCopied(true);
     setTimeout(() => setSnippetCopied(false), 2000);
   }
@@ -133,7 +81,7 @@ function KeyCreatedModal({
         <div style={{ marginTop: "1rem" }}>
           <p style={{ fontSize: "0.82rem", fontWeight: 600, marginBottom: "0.5rem" }}>Test it now</p>
           <div className="flex gap-1 mb-2" role="tablist">
-            {LANG_LABELS.map(({ id, label }) => (
+            {SNIPPET_LANGUAGES.map(({ id, label }) => (
               <button
                 key={id}
                 type="button"
@@ -173,7 +121,7 @@ function KeyCreatedModal({
                 margin: 0,
               }}
             >
-              {buildSnippet(lang, created.key)}
+              {firstRequest(lang, created.key)}
             </pre>
             <button
               type="button"
