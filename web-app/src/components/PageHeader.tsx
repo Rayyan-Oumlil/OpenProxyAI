@@ -30,7 +30,7 @@ export default function PageHeader({ eyebrow, title, description, secondary, vis
           </div>
         </div>
         {visual && (
-          <div className="rise" style={{ position: 'relative', borderRadius: 28, padding: 'clamp(10px, 3.2vw, 44px)', background: 'var(--sky)', overflow: 'hidden', animationDelay: '.8s' }}>
+          <div className="rise" style={{ position: 'relative', borderRadius: 28, padding: 'clamp(10px, 3.2vw, 44px)', background: 'var(--sky)', overflow: 'clip', animationDelay: '.8s' }}>
             <div className="blob" aria-hidden="true" style={{ position: 'absolute', top: -180, left: -80, width: 520, height: 520, borderRadius: 999, background: '#f7f5f0', filter: 'blur(80px)', opacity: 0.9 }} />
             <div className="dots" aria-hidden="true" style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(#aebfc9 1px, transparent 1.4px)', backgroundSize: '22px 22px', opacity: 0.55, WebkitMaskImage: 'linear-gradient(180deg, #000, transparent 55%)', maskImage: 'linear-gradient(180deg, #000, transparent 55%)' }} />
             <div style={{ position: 'relative' }}>{visual}</div>

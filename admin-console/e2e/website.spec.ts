@@ -53,6 +53,19 @@ test("on a phone the home page shows the demo command and the console tour, not 
   await expect(page.locator("#faq")).toBeVisible();
 });
 
+test("on a phone the demo panel cannot slide sideways and cut itself off", async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await page.goto(SITE);
+  const moved = await page.getByTestId("audit-record").evaluate((record) => {
+    const ancestors: Element[] = [];
+    for (let element = record.parentElement; element && element !== document.body; element = element.parentElement) ancestors.push(element);
+    ancestors.forEach((element) => element.scrollTo({ left: 100, behavior: "instant" }));
+    return ancestors.filter((element) => element.scrollLeft !== 0).map((element) => element.className);
+  });
+  expect(moved).toEqual([]);
+  await page.close();
+});
+
 test("on a desktop the full navigation shows and the menu button does not", async ({ browser }) => {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
   await page.goto(SITE + "/");

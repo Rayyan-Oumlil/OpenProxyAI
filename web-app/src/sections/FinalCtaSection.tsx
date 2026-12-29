@@ -4,7 +4,7 @@ export default function FinalCtaSection() {
   return (
     <section id="contact" aria-labelledby="contact-title" data-section="contact" style={{ padding: '0 24px 24px', borderTop: '1px solid var(--line)', background: '#fff', scrollMarginTop: 110 }}>
       <div className="rail" style={{ maxWidth: 1240, margin: '0 auto', padding: '24px clamp(10px, 2vw, 24px)' }}>
-        <div style={{ position: 'relative', borderRadius: 28, padding: 'clamp(40px, 7vw, 104px) clamp(24px, 5vw, 72px)', background: 'linear-gradient(180deg, #e2ecf1 0%, #eef4f7 100%)', overflow: 'hidden' }}>
+        <div style={{ position: 'relative', borderRadius: 28, padding: 'clamp(40px, 7vw, 104px) clamp(24px, 5vw, 72px)', background: 'linear-gradient(180deg, #e2ecf1 0%, #eef4f7 100%)', overflow: 'clip' }}>
           <div className="blob" aria-hidden="true" style={{ position: 'absolute', top: -200, right: -60, width: 560, height: 560, borderRadius: 999, background: '#cfdfe8', filter: 'blur(80px)', opacity: 0.9 }} />
           <div className="blob b2" aria-hidden="true" style={{ position: 'absolute', bottom: -260, left: '10%', width: 520, height: 520, borderRadius: 999, background: '#ece8de', filter: 'blur(90px)', opacity: 0.9 }} />
           <div className="dots" aria-hidden="true" style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(#a9bcc7 1px, transparent 1.4px)', backgroundSize: '22px 22px', opacity: 0.6, WebkitMaskImage: 'radial-gradient(ellipse at 85% 50%, #000 0%, transparent 60%)', maskImage: 'radial-gradient(ellipse at 85% 50%, #000 0%, transparent 60%)', pointerEvents: 'none' }} />
