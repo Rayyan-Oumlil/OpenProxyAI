@@ -92,6 +92,8 @@ kbd,
 @media (max-width: 1023.98px) {
   .shell {
     grid-template-columns: minmax(0, 1fr);
+    /* Without this, a short page shares the spare height with the top bar and starts halfway down. */
+    grid-template-rows: auto 1fr;
   }
 }
 
