@@ -9,7 +9,7 @@ type Props = WrapperProps<typeof ContentType>;
 
 export default function ContentWrapper(props: Props): React.JSX.Element {
   return (
-    <SidebarSearch sidebar={props.sidebar}>
+    <SidebarSearch>
       <Content {...props} />
     </SidebarSearch>
   );

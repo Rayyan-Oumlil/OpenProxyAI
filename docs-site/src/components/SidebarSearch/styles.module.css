@@ -78,3 +78,48 @@
   color: var(--op-text-subtle);
   font-size: 0.8125rem;
 }
+
+.result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.title {
+  color: var(--op-text-strong);
+}
+
+.heading {
+  font-size: 0.8125rem;
+}
+
+.excerpt {
+  color: var(--op-text-subtle);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+/* The phone menu has no keyboard shortcut, and its own padding. */
+@media (max-width: 996px) {
+  .kbd {
+    display: none;
+  }
+
+  .box {
+    padding-inline: 0;
+  }
+
+  .field {
+    height: 44px;
+  }
+
+  .input {
+    font-size: 1rem;
+  }
+
+  .results {
+    padding-inline: 0;
+  }
+}

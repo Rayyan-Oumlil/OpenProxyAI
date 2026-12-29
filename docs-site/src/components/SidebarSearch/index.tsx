@@ -1,71 +1,59 @@
 import React, {useMemo, useRef, useState} from 'react';
 import Link from '@docusaurus/Link';
-import type {PropSidebar, PropSidebarItem} from '@docusaurus/plugin-content-docs';
 
 import SearchIcon from '@site/src/components/SearchIcon';
 import {useFocusShortcut} from '@site/src/hooks/useFocusShortcut';
+import {searchPages} from './search';
+import {useSearchIndex} from './useSearchIndex';
 import styles from './styles.module.css';
 
-interface PageLink {
-  label: string;
-  href: string;
-  section?: string;
-}
-
-function collectPages(items: readonly PropSidebarItem[], section?: string): PageLink[] {
-  return items.flatMap((item): PageLink[] => {
-    if (item.type === 'link') {
-      return [{label: item.label, href: item.href, section}];
-    }
-    if (item.type === 'category') {
-      const own = item.href ? [{label: item.label, href: item.href, section}] : [];
-      return [...own, ...collectPages(item.items, item.label)];
-    }
-    return [];
-  });
-}
-
 interface SidebarSearchProps {
-  sidebar: PropSidebar;
   /** The normal sidebar menu, shown whenever the box is empty. */
   children: React.ReactNode;
+  /** Called when a result is followed, so the phone menu can close. */
+  onFollow?: () => void;
 }
 
-/**
- * Finds pages by title within the current section's sidebar.
- * It is a title filter, not full-text search: the site has no search index.
- */
-export default function SidebarSearch({
-  sidebar,
-  children,
-}: SidebarSearchProps): React.JSX.Element {
+/** Searches the text of every documentation page. The index is built with the site: see src/plugins/searchIndex.mjs. */
+export default function SidebarSearch({children, onFollow}: SidebarSearchProps): React.JSX.Element {
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  const {pages, failed, load} = useSearchIndex();
   useFocusShortcut(inputRef);
 
-  const pages = useMemo(() => collectPages(sidebar), [sidebar]);
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const searching = words.length > 0;
-  const results = searching
-    ? pages.filter((page) => {
-        const haystack = `${page.label} ${page.section ?? ''}`.toLowerCase();
-        return words.every((word) => haystack.includes(word));
-      })
-    : [];
+  const searching = query.trim() !== '';
+  const results = useMemo(() => searchPages(pages ?? [], query), [pages, query]);
+
+  function status(): string {
+    if (failed) {
+      return 'Search could not load. Check your connection and type again.';
+    }
+    if (!pages) {
+      return 'Searching…';
+    }
+    if (results.length === 0) {
+      return 'Nothing found. Try another word.';
+    }
+    return `${results.length} ${results.length === 1 ? 'page' : 'pages'}`;
+  }
 
   return (
     <>
       <div className={styles.box}>
         <label className={styles.field}>
           <SearchIcon className={styles.icon} />
-          <span className={styles.srOnly}>Search page titles</span>
+          <span className={styles.srOnly}>Search the documentation</span>
           <input
             ref={inputRef}
             type="search"
             className={styles.input}
-            placeholder="Search pages…"
+            placeholder="Search the docs…"
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onFocus={load}
+            onChange={(event) => {
+              load();
+              setQuery(event.target.value);
+            }}
             onKeyDown={(event) => {
               if (event.key === 'Escape') {
                 setQuery('');
@@ -80,17 +68,24 @@ export default function SidebarSearch({
         </label>
       </div>
       {searching ? (
-        <nav className={`menu thin-scrollbar ${styles.results}`} aria-label="Matching pages">
+        <nav className={`menu thin-scrollbar ${styles.results}`} aria-label="Search results">
           <p className={styles.count} role="status">
-            {results.length === 0
-              ? 'No page title matches.'
-              : `${results.length} ${results.length === 1 ? 'page' : 'pages'}`}
+            {status()}
           </p>
           <ul className="menu__list">
-            {results.map((page) => (
-              <li key={page.href} className="menu__list-item">
-                <Link className="menu__link" to={page.href} onClick={() => setQuery('')}>
-                  {page.label}
+            {results.map((result) => (
+              <li key={result.href} className="menu__list-item">
+                <Link
+                  className={`menu__link ${styles.result}`}
+                  to={result.href}
+                  onClick={() => {
+                    setQuery('');
+                    onFollow?.();
+                  }}
+                >
+                  <span className={styles.title}>{result.title}</span>
+                  {result.heading && <span className={styles.heading}>{result.heading}</span>}
+                  <span className={styles.excerpt}>{result.excerpt}</span>
                 </Link>
               </li>
             ))}

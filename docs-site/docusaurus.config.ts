@@ -13,7 +13,7 @@ const codeTheme = {
 const config: Config = {
   title: 'OpenProxyAI Docs',
   tagline: 'The control plane for enterprise AI',
-  favicon: 'img/favicon.ico',
+  favicon: 'img/logo.svg',
 
   future: {
     v4: true,
@@ -40,6 +40,7 @@ const config: Config = {
   },
 
   plugins: [
+    './src/plugins/searchIndex.mjs',
     [
       '@docusaurus/plugin-client-redirects',
       {
