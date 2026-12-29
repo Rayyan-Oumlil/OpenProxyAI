@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
  * and pushed every page to 720 px wide, and several sections used fixed grid columns that cannot fit a phone.
  */
 const SITE = "http://localhost:5199";
-const PAGES = ["/", "/product", "/security", "/providers", "/compare", "/pricing"];
+const PAGES = ["/", "/product", "/security", "/providers", "/compare", "/pricing", "/no-such-page"];
 const WIDTHS = [320, 390, 768, 1280];
 
 for (const width of WIDTHS) {

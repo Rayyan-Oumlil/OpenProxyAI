@@ -9,6 +9,7 @@ import SecurityPage from './pages/SecurityPage';
 import ProvidersPage from './pages/ProvidersPage';
 import ComparePage from './pages/ComparePage';
 import PricingPage from './pages/PricingPage';
+import NotFoundPage from './pages/NotFoundPage';
 import { useScrollReveal } from './lib/useScrollReveal';
 import { useSiteMotion } from './lib/useSiteMotion';
 import { useSiteMeasurement } from './lib/useSiteMeasurement';
@@ -40,6 +41,7 @@ function App() {
             <Route path="/providers" element={<ProvidersPage />} />
             <Route path="/compare" element={<ComparePage />} />
             <Route path="/pricing" element={<PricingPage />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </main>
         <FooterSection />

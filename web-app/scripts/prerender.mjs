@@ -47,6 +47,14 @@ const pages = [
   },
 ]
 
+// Vercel serves 404.html, with that status, for any address without a file.
+const notFound = {
+  route: '/404',
+  out: '404.html',
+  title: 'Page not found | OpenProxyAI',
+  description: 'This page does not exist.',
+}
+
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
 
 const jsonLd = {
@@ -83,7 +91,7 @@ function head(p) {
   return [
     `<title>${t}</title>`,
     `<meta name="description" content="${d}" />`,
-    `<link rel="canonical" href="${url}" />`,
+    p.out ? `<meta name="robots" content="noindex" />` : `<link rel="canonical" href="${url}" />`,
     `<meta property="og:type" content="website" />`,
     `<meta property="og:site_name" content="OpenProxyAI" />`,
     `<meta property="og:title" content="${t}" />`,
@@ -105,11 +113,11 @@ const stripped = template
   .replace(/<title>[\s\S]*?<\/title>\s*/, '')
   .replace(/<meta (name="(description|twitter:[a-z]+)"|property="og:[a-z:]+")[^>]*>\s*/g, '')
 
-for (const p of pages) {
+for (const p of [...pages, notFound]) {
   const html = stripped
     .replace('</head>', () => `    ${head(p)}\n  </head>`)
     .replace('<div id="root"></div>', () => `<div id="root">${render(p.route)}</div>`)
-  const out = p.route === '/' ? path.join(dist, 'index.html') : path.join(dist, p.route, 'index.html')
+  const out = path.join(dist, p.out ?? path.join(p.route, 'index.html'))
   fs.mkdirSync(path.dirname(out), { recursive: true })
   fs.writeFileSync(out, html)
   console.log('prerendered', p.route, `${(html.length / 1024).toFixed(0)} KB`)
