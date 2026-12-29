@@ -5,7 +5,7 @@ The official Python SDK for [OpenProxyAI](https://openproxyai.com) — the enter
 ## Installation
 
 ```bash
-pip install openproxy-ai
+pip install "git+https://github.com/Rayyan-Oumlil/OpenProxyAI.git#subdirectory=sdk/python"
 ```
 
 Requires Python 3.9+.

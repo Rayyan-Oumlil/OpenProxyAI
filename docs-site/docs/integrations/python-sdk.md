@@ -16,7 +16,7 @@ Requires Python 3.9+.
 ```python
 from openproxy import OpenProxy
 
-client = OpenProxy(api_key="opai_your_key_here")
+client = OpenProxy(api_key="opai_your_key_here", base_url="http://localhost:8000")
 
 response = client.chat.completions.create(
     model="openai/gpt-4o",
@@ -33,7 +33,7 @@ import asyncio
 from openproxy import AsyncOpenProxy
 
 async def main():
-    async with AsyncOpenProxy(api_key="opai_your_key_here") as client:
+    async with AsyncOpenProxy(api_key="opai_your_key_here", base_url="http://localhost:8000") as client:
         response = await client.chat.completions.create(
             model="anthropic/claude-3-5-sonnet",
             messages=[{"role": "user", "content": "Hello!"}],
@@ -48,7 +48,7 @@ asyncio.run(main())
 ```python
 from openproxy import OpenProxy
 
-client = OpenProxy(api_key="opai_your_key_here")
+client = OpenProxy(api_key="opai_your_key_here", base_url="http://localhost:8000")
 
 with client.chat.completions.create(
     model="openai/gpt-4o",
@@ -68,7 +68,7 @@ Async streaming works the same way with `AsyncOpenProxy` and `async for`.
 | Parameter | Default | Description |
 |---|---|---|
 | `api_key` | required | Your OpenProxyAI API key (`opai_...`) |
-| `base_url` | `https://api.openproxyai.com` | Override for local dev (`http://localhost:8000`) |
+| `base_url` | `https://api.openproxyai.com` | The address of your own gateway. Always set it: there is no hosted one |
 | `timeout` | `60.0` | Request timeout in seconds |
 
 ```python
@@ -87,7 +87,7 @@ from openproxy._exceptions import (
     ProviderError,
 )
 
-client = OpenProxy(api_key="opai_your_key_here")
+client = OpenProxy(api_key="opai_your_key_here", base_url="http://localhost:8000")
 
 try:
     response = client.chat.completions.create(

@@ -21,6 +21,7 @@ import { OpenProxy } from 'openproxy-ai';
 
 const client = new OpenProxy({
   apiKey: 'opai_your_key_here',
+  baseUrl: 'http://localhost:8000', // your gateway
 });
 
 const response = await client.chat.completions.create({
@@ -54,7 +55,7 @@ The overload on `.create()` returns a `ChatCompletion` when `stream` is omitted 
 ```typescript
 interface OpenProxyClientOptions {
   apiKey: string;
-  baseUrl?: string; // defaults to https://api.openproxyai.com
+  baseUrl?: string; // your own gateway; always set it, there is no hosted one
 }
 ```
 
