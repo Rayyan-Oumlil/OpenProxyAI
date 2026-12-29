@@ -65,7 +65,7 @@ export function StepCreateKey({ token, onKeyCreated, onSkip }: StepCreateKeyProp
           autoFocus
         />
 
-        {error ? <p className="form-error">{error}</p> : null}
+        {error ? <p className="form-error" role="alert">{error}</p> : null}
 
         <button type="submit" disabled={isCreating || !keyName.trim()}>
           {isCreating ? "Creating..." : "Create Key"}

@@ -11,7 +11,8 @@ export function LoginPage() {
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    await login({ email, password });
+    // The reason is shown from the auth state.
+    await login({ email, password }).catch(() => undefined);
   };
 
   return (
@@ -42,7 +43,7 @@ export function LoginPage() {
             required
           />
 
-          {error ? <p className="form-error">{error}</p> : null}
+          {error ? <p className="form-error" role="alert">{error}</p> : null}
 
           <button type="submit" disabled={isAuthenticating}>
             {isAuthenticating ? "Signing in..." : "Sign in"}

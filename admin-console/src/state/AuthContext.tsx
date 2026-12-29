@@ -165,11 +165,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void restore();
   }, []);
 
-  const login = useCallback(async (payload: LoginRequest) => {
+  /** Every way in ends here: keep the tokens, load the user, and plan the next refresh. */
+  const openSession = useCallback(async (tokensFrom: () => Promise<TokenResponse>, failure: string) => {
     setIsAuthenticating(true);
     setError(null);
     try {
-      const tokens = await apiClient.post<TokenResponse>("/api/v1/auth/login", payload);
+      const tokens = await tokensFrom();
       localStorage.setItem(ACCESS_KEY, tokens.access_token);
       if (tokens.refresh_token) {
         localStorage.setItem(REFRESH_KEY, tokens.refresh_token);
@@ -179,7 +180,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(me);
       scheduleRefreshRef.current?.(tokens.access_token);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to sign in.");
+      setError(err instanceof Error ? err.message : failure);
       setToken(null);
       setUser(null);
       throw err;
@@ -188,71 +189,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const signup = useCallback(async (payload: RegisterRequest) => {
-    setIsAuthenticating(true);
-    setError(null);
-    try {
-      const tokens = await apiClient.post<TokenResponse>("/api/v1/auth/register", payload);
-      localStorage.setItem(ACCESS_KEY, tokens.access_token);
-      if (tokens.refresh_token) {
-        localStorage.setItem(REFRESH_KEY, tokens.refresh_token);
-      }
-      const me = await apiClient.get<UserMeResponse>("/api/v1/auth/me", tokens.access_token);
-      setToken(tokens.access_token);
-      setUser(me);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to create account.");
-      setToken(null);
-      setUser(null);
-      throw err;
-    } finally {
-      setIsAuthenticating(false);
-    }
-  }, []);
-
-  const acceptInvite = useCallback(async (payload: AcceptInvitePayload) => {
-    setIsAuthenticating(true);
-    setError(null);
-    try {
-      const tokens = await apiClient.post<TokenResponse>("/api/v1/auth/accept-invite", payload);
-      localStorage.setItem(ACCESS_KEY, tokens.access_token);
-      if (tokens.refresh_token) {
-        localStorage.setItem(REFRESH_KEY, tokens.refresh_token);
-      }
-      const me = await apiClient.get<UserMeResponse>("/api/v1/auth/me", tokens.access_token);
-      setToken(tokens.access_token);
-      setUser(me);
-      scheduleRefreshRef.current?.(tokens.access_token);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to accept invite.");
-      throw err;
-    } finally {
-      setIsAuthenticating(false);
-    }
-  }, []);
-
-  const applySsoCode = useCallback(async (code: string) => {
-    setIsAuthenticating(true);
-    setError(null);
-    try {
-      const tokens = await apiClient.exchangeSsoCode(code);
-      localStorage.setItem(ACCESS_KEY, tokens.access_token);
-      if (tokens.refresh_token) {
-        localStorage.setItem(REFRESH_KEY, tokens.refresh_token);
-      }
-      const me = await apiClient.get<UserMeResponse>("/api/v1/auth/me", tokens.access_token);
-      setToken(tokens.access_token);
-      setUser(me);
-      scheduleRefreshRef.current?.(tokens.access_token);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "SSO sign-in failed.");
-      setToken(null);
-      setUser(null);
-      throw err;
-    } finally {
-      setIsAuthenticating(false);
-    }
-  }, []);
+  const login = useCallback(
+    (payload: LoginRequest) => openSession(() => apiClient.post("/api/v1/auth/login", payload), "Unable to sign in."),
+    [openSession],
+  );
+  const signup = useCallback(
+    (payload: RegisterRequest) =>
+      openSession(() => apiClient.post("/api/v1/auth/register", payload), "Unable to create account."),
+    [openSession],
+  );
+  const acceptInvite = useCallback(
+    (payload: AcceptInvitePayload) =>
+      openSession(() => apiClient.post("/api/v1/auth/accept-invite", payload), "Failed to accept invite."),
+    [openSession],
+  );
+  const applySsoCode = useCallback(
+    (code: string) => openSession(() => apiClient.exchangeSsoCode(code), "SSO sign-in failed."),
+    [openSession],
+  );
 
   const logout = useCallback(async () => {
     clearScheduledRefresh();

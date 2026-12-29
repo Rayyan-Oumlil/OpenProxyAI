@@ -49,7 +49,7 @@ export function SSOCallbackPage() {
         <section className="auth-card">
           <p className="eyebrow">OpenProxy Admin</p>
           <h1>Sign-in failed</h1>
-          <p className="form-error">{error}</p>
+          <p className="form-error" role="alert">{error}</p>
           <button type="button" onClick={() => navigate("/", { replace: true })}>
             Back to sign in
           </button>

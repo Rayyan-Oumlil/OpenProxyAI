@@ -30,8 +30,11 @@ export function AcceptInvitePage() {
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    await acceptInvite({ token, name: name.trim(), password });
-    navigate("/", { replace: true });
+    // On failure the reason is shown from the auth state, and the form stays.
+    await acceptInvite({ token, name: name.trim(), password }).then(
+      () => navigate("/", { replace: true }),
+      () => undefined,
+    );
   }
 
   return (
@@ -65,7 +68,7 @@ export function AcceptInvitePage() {
             minLength={8}
           />
 
-          {error ? <p className="form-error">{error}</p> : null}
+          {error ? <p className="form-error" role="alert">{error}</p> : null}
 
           <button type="submit" disabled={isAuthenticating}>
             {isAuthenticating ? "Creating account…" : "Accept invite & sign in"}

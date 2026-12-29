@@ -13,7 +13,8 @@ export function SignupPage() {
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    await signup({ email, password, name, org_name: orgName });
+    // The reason is shown from the auth state.
+    await signup({ email, password, name, org_name: orgName }).catch(() => undefined);
   };
 
   return (
@@ -69,7 +70,7 @@ export function SignupPage() {
             required
           />
 
-          {error ? <p className="form-error">{error}</p> : null}
+          {error ? <p className="form-error" role="alert">{error}</p> : null}
 
           <button type="submit" disabled={isAuthenticating}>
             {isAuthenticating ? "Creating account..." : "Create account"}
