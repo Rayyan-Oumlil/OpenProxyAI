@@ -30,7 +30,7 @@ from typing import Any
 
 from fastapi import HTTPException
 import litellm
-from litellm import acompletion
+from litellm import acompletion as litellm_acompletion
 from pydantic import ValidationError
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -45,6 +45,9 @@ from app.services.llm_service import ProviderKeyCandidate, llm_service, route_de
 from app.services.policy_service import POLICY_BLOCK_STATUS, PolicyConfig, policy_service
 from app.services.provider_client import ProviderEndpoint
 from app.services.routing_service import Candidate
+from app.services.claude_subscription import with_subscription
+
+acompletion = with_subscription(litellm_acompletion)
 
 logger = logging.getLogger(__name__)
 

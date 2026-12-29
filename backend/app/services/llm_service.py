@@ -62,6 +62,7 @@ from app.services.policy_service import PolicyDecision, policy_service
 from app.services.stage_timing import StageTimer, timer_for_request
 from app.utils.logging import get_logger
 from app.utils.token_estimator import estimate_tokens
+from app.services import claude_subscription
 
 logger = get_logger(__name__)
 
@@ -72,6 +73,9 @@ def _provider_error_public_detail(exc: Exception) -> str:
 
 
 _RETRYABLE_STATUS_CODES: frozenset[int] = frozenset({429, 500, 502, 503, 504})
+
+acompletion = claude_subscription.with_subscription(acompletion)
+
 
 class ProviderKeyCandidate(NamedTuple):
 	"""One provider key to try. key_id is None for env-provided keys; api_base None means the provider's own endpoint."""
@@ -540,7 +544,7 @@ class LLMService:
 
 		env_map = {
 			"openai": settings.OPENAI_API_KEY,
-			"anthropic": settings.ANTHROPIC_API_KEY,
+			"anthropic": settings.ANTHROPIC_API_KEY or ("claude-subscription" if claude_subscription.enabled() else ""),
 			"azure": settings.AZURE_API_KEY,
 		}
 		api_key = env_map.get(provider, "")

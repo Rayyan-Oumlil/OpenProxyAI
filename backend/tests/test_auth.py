@@ -74,6 +74,23 @@ def clear_overrides():
 	app.dependency_overrides.clear()
 
 
+@pytest.mark.parametrize(("email", "expected"), [("stranger@example.com", 403), ("Owner@Example.com", 200)])
+def test_register_is_limited_to_the_allowed_emails(client, fake_redis, monkeypatch, email, expected):
+	"""With REGISTER_ALLOWED_EMAILS set, nobody else can create an account."""
+	monkeypatch.setattr(auth_routes.settings, "REGISTER_ALLOWED_EMAILS", "owner@example.com, other@example.com")
+
+	async def fake_create_user(**kwargs):  # noqa: ARG001
+		return SimpleNamespace(id=uuid4(), org_id=uuid4(), role="admin")
+
+	monkeypatch.setattr(auth_routes, "create_user", fake_create_user)
+	app.dependency_overrides[get_db] = lambda: FakeDB()
+	app.dependency_overrides[get_redis] = lambda: fake_redis
+
+	response = client.post("/api/v1/auth/register", json={"email": email, "password": "a-long-password-1", "name": "A", "org_name": "Org"})
+
+	assert response.status_code == expected
+
+
 def test_register_returns_tokens(client, fake_redis, monkeypatch):
 	test_user = SimpleNamespace(id=uuid4(), org_id=uuid4(), role="admin")
 

@@ -57,6 +57,10 @@ class Settings(BaseSettings):
     ANTHROPIC_API_KEY: str = ""
     AZURE_API_KEY: str = ""
     AZURE_API_BASE: str = ""
+    # Owner-only testing on a Claude subscription; needs REGISTER_ALLOWED_EMAILS too.
+    CLAUDE_CODE_OAUTH_TOKEN: str = ""
+    # Comma-separated. When set, only these addresses can register.
+    REGISTER_ALLOWED_EMAILS: str = ""
 
     # ── Rate Limits ──────────────────────────────────────────────────
     DEFAULT_RATE_LIMIT_RPM: int = 60

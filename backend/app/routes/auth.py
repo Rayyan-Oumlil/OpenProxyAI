@@ -70,6 +70,10 @@ async def register(
 	rate_key = f"register:{payload.email.lower()}:{client_ip}"
 	await enforce_auth_rate_limit(redis, rate_key)
 
+	allowed = {e.strip().lower() for e in settings.REGISTER_ALLOWED_EMAILS.split(",") if e.strip()}
+	if allowed and payload.email.lower() not in allowed:
+		raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Sign-up is closed on this instance")
+
 	user = await create_user(
 		db=db,
 		email=payload.email,
