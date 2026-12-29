@@ -278,10 +278,10 @@ describe("PolicyConfigPage", () => {
     mockApi();
     renderPage();
     await screen.findByRole("tablist");
-    fireEvent.click(mode("Observe"));
+    fireEvent.click(mode("Off"));
     fireEvent.click(screen.getByRole("button", { name: "Save policy" }));
     await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
-    expect(patch.mock.calls[0][1]).toEqual({ enforcement_mode: "observe" });
+    expect(patch.mock.calls[0][1]).toEqual({ enforcement_mode: "off" });
     expect(patch.mock.calls[0][1]).not.toHaveProperty("pii_detection_enabled");
   });
 
@@ -301,7 +301,7 @@ describe("PolicyConfigPage", () => {
     await screen.findByText("All changes saved.");
     expect((screen.getByRole("button", { name: "Save policy" }) as HTMLButtonElement).disabled).toBe(true);
 
-    fireEvent.click(mode("Observe"));
+    fireEvent.click(mode("Off"));
     expect(await screen.findByText("You have unsaved changes.")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Save policy" }) as HTMLButtonElement).disabled).toBe(false);
 
@@ -317,7 +317,7 @@ describe("PolicyConfigPage", () => {
     await screen.findByRole("tablist");
     expect(screen.getByText(/You need admin privileges/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Save policy" })).toBeNull();
-    expect(mode("Observe").disabled).toBe(true);
+    expect(mode("Off").disabled).toBe(true);
     expect((screen.getByRole("textbox", { name: "Blocked keywords" }) as HTMLInputElement).disabled).toBe(true);
     expect(screen.queryByRole("button", { name: "Remove project-phoenix" })).toBeNull();
   });

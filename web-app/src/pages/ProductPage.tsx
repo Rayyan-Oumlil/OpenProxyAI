@@ -6,7 +6,7 @@ import { CardGrid, Shot, Steps } from '../components/blocks';
 import ConsoleSection from '../sections/ConsoleSection';
 
 const STAGES = [
-  { title: 'Observe', body: 'Rules are evaluated, but nothing is blocked. Use it to see how your rules would behave before anyone is affected.' },
+  { title: 'Off', body: 'Requests go through and are listed in the request log, but no rule is checked. Use it while you connect your first application.' },
   { title: 'Log only', body: 'What would have been refused is recorded, and nothing is blocked. You see exactly what would have been stopped, and by which rule.' },
   { title: 'Enforce', body: 'Requests that break a rule are refused before they reach an AI model. The person is told why, and the decision is recorded.' },
 ];

@@ -329,7 +329,7 @@ export type CreateModelRegistryRequest = {
 export type UpdateModelRegistryRequest = Partial<Omit<CreateModelRegistryRequest, "model_id">>;
 
 export type PolicyConfigRequest = {
-  enforcement_mode?: "off" | "observe" | "log_only" | "enforce";
+  enforcement_mode?: "off" | "log_only" | "enforce";
   allowed_models?: string[];
   blocked_keywords?: string[];
   pii_detection_enabled?: boolean;

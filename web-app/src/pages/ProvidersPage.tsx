@@ -16,7 +16,7 @@ const KINDS = [
 const CONNECT = [
   { title: 'Send requests through it', body: 'Your applications and assistants are pointed at OpenProxyAI inside your environment, instead of straight at the AI model. One address and one key change.' },
   { title: 'Register what you approve', body: 'Add the AI models and the tools your organization has approved, each with its region and the highest sensitivity it may handle.' },
-  { title: 'Set your rules', body: 'Start in Observe mode. Move to Enforce when you are satisfied with what you see.' },
+  { title: 'Set your rules', body: 'Start in Log only mode. Move to Enforce when you are satisfied with what you see.' },
 ];
 
 export default function ProvidersPage() {

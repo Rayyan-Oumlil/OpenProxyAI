@@ -558,7 +558,7 @@ export function PolicyConfigPage() {
                 Controls how policy violations are handled globally.
               </p>
               <div className="flex flex-col gap-2">
-                {(["observe", "log_only", "enforce"] as const).map((mode) => (
+                {(["off", "log_only", "enforce"] as const).map((mode) => (
                   <label key={mode} className="flex items-start gap-2.5 cursor-pointer">
                     <input
                       type="radio"
@@ -571,12 +571,12 @@ export function PolicyConfigPage() {
                     />
                     <div>
                       <span className="font-medium" style={{ fontSize: "0.9rem" }}>
-                        {mode === "observe" && "Observe"}
+                        {mode === "off" && "Off"}
                         {mode === "log_only" && "Log Only"}
                         {mode === "enforce" && "Enforce"}
                       </span>
                       <p style={{ color: "var(--muted)", fontSize: "0.82rem", margin: "1px 0 0" }}>
-                        {mode === "observe" && "Evaluate rules but never block or log policy events."}
+                        {mode === "off" && "Rules are not checked. Requests still pass through the gateway and its request log."}
                         {mode === "log_only" && "Log policy events but never block requests."}
                         {mode === "enforce" && "Block requests that violate policy rules."}
                       </p>
