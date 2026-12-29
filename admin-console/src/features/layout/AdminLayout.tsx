@@ -4,6 +4,7 @@ import { ChevronRight, LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from "lu
 import { Suspense } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { LoadingState } from "../../components/LoadingState";
+import { DemoBanner } from "../../demo/DemoBanner";
 import { RouteErrorBoundary } from "../../components/RouteErrorBoundary";
 
 import { ThemeToggle } from "../../components/ui/ThemeToggle";
@@ -219,6 +220,7 @@ export function AdminLayout() {
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
 
       <main id="main-content" className="main" tabIndex={-1}>
+        <DemoBanner />
         <PageBar crumbs={breadcrumbsFor(location.pathname)} onOpenSearch={() => setPaletteOpen(true)} />
         <RouteErrorBoundary resetKey={location.pathname}>
           <Suspense fallback={<LoadingState label="Loading page…" />}>

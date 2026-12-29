@@ -4,7 +4,8 @@ import { Download } from "lucide-react";
 import { toast } from "sonner";
 import { useSearchParams } from "react-router-dom";
 
-import { apiClient, API_BASE_URL } from "../../api/client";
+import { apiClient } from "../../api/client";
+import { apiFetch } from "../../api/transport";
 import type { Page, PolicyAnalyticsResponse, RequestLogItem, TeamResponse, UserResponse } from "../../api/types";
 import { DataTable, type Column } from "../../components/ui/DataTable";
 import { PageHeader } from "../../components/ui/PageHeader";
@@ -49,8 +50,8 @@ async function downloadCsv(
   if (startDate) params.set("start_date", startDate);
   if (endDate) params.set("end_date", endDate);
 
-  const res = await fetch(
-    `${API_BASE_URL}/api/v1/analytics/policy/export?${params.toString()}`,
+  const res = await apiFetch(
+    `/api/v1/analytics/policy/export?${params.toString()}`,
     { headers: { Authorization: `Bearer ${token}` } }
   );
 

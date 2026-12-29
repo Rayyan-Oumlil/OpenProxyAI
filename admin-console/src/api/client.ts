@@ -1,6 +1,7 @@
+import { API_BASE_URL, apiFetch } from "./transport";
 import type { PlaygroundCompareRequest, PlaygroundCompareResponse, PromptTemplate } from "./types";
 
-export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000").trim();
+export { API_BASE_URL };
 
 async function parseApiError(response: Response): Promise<never> {
   const errorData = (await response.json().catch(() => null)) as
@@ -25,7 +26,7 @@ type RequestOptions = {
 };
 
 async function request<T>(path: string, options: RequestOptions): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await apiFetch(path, {
     method: options.method ?? "GET",
     headers: {
       "Content-Type": "application/json",
@@ -46,7 +47,7 @@ async function request<T>(path: string, options: RequestOptions): Promise<T> {
 }
 
 async function requestBlob(path: string, options: RequestOptions): Promise<Blob> {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await apiFetch(path, {
     method: options.method ?? "GET",
     headers: {
       ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}),

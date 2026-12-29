@@ -1,0 +1,504 @@
+import type { Conversation, ConversationCreate, Space, SpaceCreate, Turn, TurnRequest } from "../api/conversationTypes";
+import type { CreateEvalRunRequest, EvalRun, EvaluatorType, PromotionStatus } from "../api/evaluationTypes";
+import type {
+  AdminAuditLogEntry, ApplyTemplateRequest, CreateExperimentRequest, ExperimentResponse, Page, PlaygroundCompareRequest, PolicyConfigRequest,
+  PolicyPreviewRequest, PolicyTemplate, PromptTemplate, UpdateExperimentRequest,
+} from "../api/types";
+import type { CreateMcpServerRequest } from "../features/mcp/types";
+import { ME, makeRecords, type Records } from "./records";
+import { cacheReport, overview, policyReport, runQuery, type Line, type Names, type QuerySpec } from "./reports";
+import { cleared, preview, refusal } from "./rules";
+import { costOf, dice, makeTraffic, toLog, type Row } from "./traffic";
+
+/**
+ * The gateway of the demo: answers the console's own requests from memory, in the browser.
+ * Changes last until the page is reloaded. What only a real gateway can do is refused in plain words.
+ */
+type Call = { ids: string[]; query: URLSearchParams; body: unknown; signal?: AbortSignal | null };
+type Route = [method: string, path: RegExp, handle: (call: Call) => unknown];
+type Named = { id: string };
+type ListName = { [K in keyof Records]: Records[K] extends Named[] ? K : never }[keyof Records];
+
+class Refused extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+class Reply {
+  readonly response: Response;
+  constructor(response: Response) {
+    this.response = response;
+  }
+}
+
+const NEEDS_GATEWAY = "The demo cannot do this: it needs a real gateway.";
+const started = new Date();
+const traffic: Row[] = makeTraffic(started);
+let db: Records = makeRecords(started);
+let made = 0;
+
+const newId = (): string => `new-${(made += 1)}`;
+const now = (): string => new Date().toISOString();
+const change = (patch: Partial<Records>): void => {
+  db = { ...db, ...patch };
+};
+const policy = (): PolicyConfigRequest => db.org.settings.policy as PolicyConfigRequest;
+
+function record(action: string, id: string | null, before: AdminAuditLogEntry["before"], after: AdminAuditLogEntry["after"]): void {
+  const entry = { id: newId(), actor_email: ME.email, action, resource_type: action.split(".")[0], resource_id: id, before, after, ip_address: null, created_at: now() };
+  change({ audit: [entry, ...db.audit] });
+}
+
+// ── Lists: one way to read, add, change and remove, whatever the list holds ──
+
+function list<K extends ListName>(name: K): Records[K] {
+  return db[name];
+}
+function one<K extends ListName>(name: K, id: string): Records[K][number] {
+  const found = (db[name] as Named[]).find((item) => item.id === id);
+  if (!found) throw new Refused(404, "Not found");
+  return found as Records[K][number];
+}
+function add<K extends ListName>(name: K, item: Records[K][number]): Records[K][number] {
+  change({ [name]: [item, ...db[name]] } as Partial<Records>);
+  return item;
+}
+function edit<K extends ListName>(name: K, id: string, patch: Partial<Records[K][number]>): Records[K][number] {
+  const next = { ...one(name, id), ...patch };
+  change({ [name]: (db[name] as Named[]).map((item) => (item.id === id ? next : item)) } as Partial<Records>);
+  return next;
+}
+function remove<K extends ListName>(name: K, id: string): undefined {
+  one(name, id);
+  change({ [name]: (db[name] as Named[]).filter((item) => item.id !== id) } as Partial<Records>);
+  return undefined;
+}
+
+function pageOf<T>(items: T[], query: URLSearchParams, fallback: number): Page<T> {
+  const page = Number(query.get("page") ?? 1);
+  const size = Number(query.get("page_size") ?? fallback);
+  return { items: items.slice((page - 1) * size, page * size), total: items.length, page, page_size: size, total_pages: Math.max(1, Math.ceil(items.length / size)) };
+}
+const slice = <T,>(items: T[], query: URLSearchParams): T[] => {
+  const offset = Number(query.get("offset") ?? 0);
+  return items.slice(offset, offset + Number(query.get("limit") ?? 100));
+};
+
+/** The usual five routes of a list kept in `name`. `create` turns the form into a full record; `log` names it in the audit log. */
+function crud<K extends ListName>(path: string, name: K, create?: (body: never) => Records[K][number], log?: string): Route[] {
+  const all = new RegExp(`^${path}$`);
+  const single = new RegExp(`^${path}/([^/]+)$`);
+  const note = (verb: string, id: string, before: unknown, after: unknown): void => {
+    if (log) record(`${log}.${verb}`, id, before as AdminAuditLogEntry["before"], after as AdminAuditLogEntry["after"]);
+  };
+  const update = ({ ids: [id], body }: Call): unknown => {
+    const next = edit(name, id, body as Partial<Records[K][number]>);
+    note("updated", id, null, body);
+    return next;
+  };
+  return [
+    ["GET", all, () => list(name)],
+    ["GET", single, ({ ids: [id] }) => one(name, id)],
+    ...(create
+      ? ([["POST", all, ({ body }) => {
+          const item = add(name, create(body as never));
+          note("created", item.id, null, body);
+          return item;
+        }]] as Route[])
+      : []),
+    ["PATCH", single, update],
+    ["PUT", single, update],
+    ["DELETE", single, ({ ids: [id] }) => {
+      note("deleted", id, null, null);
+      return remove(name, id);
+    }],
+  ];
+}
+
+// ── Analytics ────────────────────────────────────────────────────────────────
+
+const names = (): Names => ({
+  users: new Map(db.users.map((u) => [u.id, u.email])),
+  teams: new Map(db.teams.map((t) => [t.id, t.name])),
+  keys: new Map(db.apiKeys.map((k) => [k.id, k])),
+});
+const days = (query: URLSearchParams): number => Number(query.get("period_days") ?? 30);
+
+function findLogs(query: URLSearchParams): Row[] {
+  const wants = (name: string, of: (r: Row) => string | null): ((r: Row) => boolean) => {
+    const value = query.get(name);
+    return (r) => !value || of(r) === value;
+  };
+  const day = (r: Row): string => r.at.toISOString().slice(0, 10);
+  const from = query.get("start_date")?.slice(0, 10) ?? "";
+  const to = query.get("end_date")?.slice(0, 10) || "9999";
+  const checks = [
+    wants("status", (r) => (r.outcome === "ok" || r.outcome === "flagged" ? "success" : "error")),
+    wants("policy_action", (r) => (r.outcome === "refused" ? "block" : r.outcome === "flagged" ? "flag" : "allow")),
+    wants("policy_reason", (r) => r.reason), wants("team_id", (r) => r.teamId), wants("user_id", (r) => r.userId), wants("session_id", (r) => r.sessionId),
+  ];
+  return traffic.filter((r) => checks.every((check) => check(r)) && day(r) >= from && day(r) <= to);
+}
+
+function csv(rows: Row[]): Reply {
+  const logs = rows.map(toLog);
+  const columns = ["created_at", "model", "status", "policy_action", "policy_reason", "total_tokens", "cost_usd"] as const;
+  const text = [columns.join(","), ...logs.map((l) => columns.map((c) => l[c] ?? "").join(","))].join("\n");
+  return new Reply(new Response(text, { headers: { "Content-Type": "text/csv" } }));
+}
+
+const requestLines = (): Line[] =>
+  traffic.map((r) => ({
+    model: r.model, provider: r.provider, status: toLog(r).status, policy_reason: r.reason, data_class: r.dataClass, cost_usd: r.cost, latency_ms: r.latency,
+    total_tokens: r.promptTokens + r.completionTokens, created_at: r.at.toISOString(), day: r.at.toISOString().slice(0, 10),
+  }));
+
+/** Ratings people gave to answers: about one in eight, and better for the larger models. */
+const scores = (() => {
+  const roll = dice(11);
+  return traffic.flatMap((r) => {
+    if (r.outcome !== "ok" || roll() > 0.12) return [];
+    const good = roll() < (r.model.endsWith("mini") ? 0.82 : r.model.startsWith("ollama") ? 0.7 : 0.9);
+    return [{ id: `score-${r.id}`, request_id: r.id, score_name: "thumbs", value: good ? 1 : 0, source: "api", comment: good ? null : "Not what I asked", model: r.model, created_at: r.at.toISOString() }];
+  });
+})();
+const scoreLines = (): Line[] => scores.map((s) => ({ score_name: s.score_name, value: s.value, model: s.model, day: s.created_at.slice(0, 10), created_at: s.created_at }));
+
+function scoreSummary(query: URLSearchParams): unknown {
+  const by = query.get("group_by") ?? "score_name";
+  const wanted = query.get("score_name");
+  const lines = scoreLines().filter((l) => !wanted || l.score_name === wanted);
+  const select = [by, { agg: "count" }, ...["avg", "min", "max"].map((agg) => ({ agg, column: "value" }))];
+  const { rows } = runQuery(lines, { view: "scores", select, group_by: [by], limit: 100 });
+  return { group_by: by, groups: rows.map(([group, count, mean, min, max]) => ({ group, count, mean: Math.round(Number(mean) * 1000) / 1000, min, max })) };
+}
+
+const CATALOG = {
+  views: [
+    { name: "requests", columns: { model: "text", provider: "text", status: "text", policy_reason: "text", data_class: "text", cost_usd: "number", latency_ms: "int", total_tokens: "int", created_at: "time", day: "time" } },
+    { name: "scores", columns: { score_name: "text", value: "number", model: "text", created_at: "time", day: "time" } },
+  ],
+  aggregates: ["count", "sum", "avg", "min", "max", "p50", "p95"],
+  operators: ["=", "!=", ">", ">=", "<", "<=", "in"],
+};
+
+// ── Answers: the demo has no model, and says so ──────────────────────────────
+
+const ANSWER = "This is the demo, so no AI model was called. On a real gateway, the answer would appear here, after the same checks you just saw: data class, policy, routing and cost.";
+const tokensIn = (text: string): number => Math.max(1, Math.round(text.length / 4));
+
+function compare({ models, messages }: PlaygroundCompareRequest): unknown {
+  return {
+    results: models.map((model, i) => {
+      const refused = refusal(preview({ model, messages: messages.map((m) => ({ role: "user", content: m.content })) }, policy(), db.models));
+      const prompt = tokensIn(messages.map((m) => m.content).join(" "));
+      const completion = refused ? 0 : tokensIn(ANSWER);
+      return {
+        model, content: refused ? "" : ANSWER, prompt_tokens: prompt, completion_tokens: completion, cost_usd: refused ? 0 : costOf(model, prompt, completion),
+        latency_ms: refused ? 9 : 640 + i * 210, ttft_ms: refused ? null : 180 + i * 40, error: refused,
+      };
+    }),
+  };
+}
+
+function sendTurn({ ids: [id], body, signal }: Call): Reply {
+  const { content, model, data_class } = body as TurnRequest;
+  const conversation = one("conversations", id);
+  const checked = preview({ model, messages: [{ role: "user", content }], data_class }, policy(), db.models);
+  const refused = refusal(checked);
+  if (refused) throw new Refused(403, refused);
+
+  const earlier = db.turns.filter((t) => t.conversation_id === id);
+  const target = db.models.find((m) => m.model_id === model);
+  const withheld = earlier.filter((t) => target && !cleared(target, t.data_class as never));
+  const turn = (role: Turn["role"], text: string, seq: number): Turn & { conversation_id: string } => ({
+    id: newId(), conversation_id: id, seq, role, content: text, data_class: checked.data_class.class, model: role === "assistant" ? model : null, created_at: now(),
+  });
+  const asked = turn("user", content, earlier.length + 1);
+  const answered = turn("assistant", ANSWER, earlier.length + 2);
+  const context = {
+    package_id: newId(), model, data_class: checked.data_class.class, routing_mode: policy().routing_mode ?? "off",
+    included_turn_ids: earlier.filter((t) => !withheld.includes(t)).map((t) => t.id), withheld: withheld.map((t) => ({ turn_id: t.id, seq: t.seq, reason: "above_clearance" as const })),
+    estimated_tokens: tokensIn(content), payload_sha256: "7d20e4b1".repeat(8), outcome: "ok" as const, created_at: now(),
+  };
+  const exchange = { user_turn: asked, assistant_turn: answered, context, prompt_tokens: tokensIn(content), completion_tokens: tokensIn(ANSWER), cost_usd: "0" };
+
+  const encoder = new TextEncoder();
+  const event = (name: string, data: unknown): Uint8Array => encoder.encode(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`);
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      controller.enqueue(event("context", context));
+      for (const word of ANSWER.split(/(?<= )/)) {
+        if (signal?.aborted) return controller.error(new DOMException("Stopped", "AbortError"));
+        controller.enqueue(event("delta", { text: word }));
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+      change({ turns: [...db.turns, asked, answered], contexts: { ...db.contexts, [answered.id]: context } });
+      edit("conversations", id, { turn_count: conversation.turn_count + 2, updated_at: now() });
+      controller.enqueue(event("done", exchange));
+      controller.close();
+    },
+  });
+  return new Reply(new Response(stream, { headers: { "Content-Type": "text/event-stream" } }));
+}
+
+// ── The rest, one small function per screen ──────────────────────────────────
+
+const TEMPLATES: Array<PolicyTemplate & { policy: PolicyConfigRequest }> = [
+  { name: "healthcare_hipaa", description: "PII and PHI guardrails for healthcare workloads.", configures: ["PII detection on", "Answers redacted"], policy: { pii_detection_enabled: true, response_guardrails_enabled: true, response_pii_redact: true } },
+  { name: "finance_pci", description: "Card and account data stay out of prompts.", configures: ["PII detection on", "Prompt injection detection on"], policy: { pii_detection_enabled: true, prompt_injection_detection_enabled: true } },
+  { name: "government_fedramp", description: "Strict defaults for public bodies.", configures: ["Policy enforced", "Routing enforced"], policy: { enforcement_mode: "enforce", routing_mode: "enforce" } },
+];
+
+function changePolicy(patch: PolicyConfigRequest): unknown {
+  const before = policy();
+  const next = { ...before, ...patch, updated_at: now() };
+  change({ org: { ...db.org, settings: { ...db.org.settings, policy: next } } });
+  record("policy.updated", null, Object.fromEntries(Object.keys(patch).map((key) => [key, before[key as keyof PolicyConfigRequest]])), patch);
+  return next;
+}
+
+function visibleConversations(query: URLSearchParams): Conversation[] {
+  const scope = query.get("scope");
+  const text = query.get("q")?.toLowerCase();
+  return db.conversations.filter(
+    (c) =>
+      (scope !== "shared" || !c.is_owner) && (!query.get("tag") || c.tags.includes(query.get("tag")!)) && (!query.get("space_id") || c.space_id === query.get("space_id")) &&
+      (!text || c.title.toLowerCase().includes(text) || db.turns.some((t) => t.conversation_id === c.id && t.content.toLowerCase().includes(text))),
+  );
+}
+const inSpace = (space: string | null | undefined): Pick<Conversation, "space_id" | "space_name"> => ({ space_id: space ?? null, space_name: db.spaces.find((s) => s.id === space)?.name ?? null });
+
+function promotion(id: string): PromotionStatus {
+  const template = one("templates", id);
+  const requirements = { min_pass_rate: policy().prompt_gate_min_pass_rate ?? 0.8, min_items: policy().prompt_gate_min_items ?? 10 };
+  const gate = policy().prompt_promotion_gate ?? false;
+  return {
+    template_id: id, name: template.name, version: template.version, status: template.status ?? "active", gate_enabled: gate, requirements, passes_gate: !gate, qualifying_run: null, best_run: null,
+    reasons: gate ? ["No evaluation run has tested this version yet."] : [],
+  };
+}
+function promote({ ids: [id], body }: Call): unknown {
+  const override = Boolean((body as { override?: boolean } | undefined)?.override);
+  if (!promotion(id).passes_gate && !override) throw new Refused(409, "This version has no passing evaluation run.");
+  const target = one("templates", id);
+  const previous = db.templates.find((t) => t.name === target.name && t.is_active);
+  if (previous) edit("templates", previous.id, { is_active: false, status: "retired" });
+  edit("templates", id, { is_active: true, status: "active" });
+  record(override ? "prompt_template.promoted_with_override" : "prompt_template.promoted", id, null, { version: target.version });
+  return { template_id: id, name: target.name, version: target.version, status: "active", previous_version: previous?.version ?? null, run_id: null, overridden: override };
+}
+function editTemplate({ ids: [id], body }: Call): PromptTemplate {
+  const old = one("templates", id);
+  const version = Math.max(...db.templates.filter((t) => t.name === old.name).map((t) => t.version)) + 1;
+  return add("templates", { ...old, ...(body as Partial<PromptTemplate>), id: newId(), version, is_active: false, status: "draft", created_at: now(), updated_at: now() });
+}
+
+const variantsOf = (id: string, variants: CreateExperimentRequest["variants"]): ExperimentResponse["variants"] => variants.map((v) => ({ ...v, id: newId(), experiment_id: id }));
+function results(id: string): unknown {
+  const experiment = one("experiments", id);
+  const adaptive = experiment.mode === "adaptive";
+  const variants = experiment.variants.map((v) => {
+    const rows = id === "x1" ? traffic.filter((r) => r.model === v.model).slice(0, v.traffic_weight * 5) : [];
+    const rated = scores.filter((s) => rows.some((r) => r.id === s.request_id));
+    const total = (of: (r: Row) => number): number => rows.reduce((sum, r) => sum + of(r), 0);
+    return {
+      variant_id: v.id, model: v.model, traffic_weight: v.traffic_weight, probability_best: adaptive ? v.traffic_weight / 100 : null, request_count: rows.length,
+      avg_latency_ms: rows.length ? total((r) => r.latency) / rows.length : null, total_cost_usd: total((r) => r.cost), total_prompt_tokens: total((r) => r.promptTokens),
+      total_completion_tokens: total((r) => r.completionTokens), policy_violations: rows.filter((r) => r.outcome === "refused").length,
+      scores: rated.length ? [{ name: "thumbs", avg: rated.reduce((sum, s) => sum + s.value, 0) / rated.length, count: rated.length }] : [],
+    };
+  });
+  const samples = Object.fromEntries(variants.map((v) => [v.variant_id, v.scores[0]?.count ?? 0]));
+  const minimum = experiment.min_samples_per_variant ?? 30;
+  return {
+    variants,
+    adaptive: adaptive
+      ? { metric: experiment.metric ?? "thumbs", ready: Object.values(samples).every((n) => n >= minimum), min_samples_per_variant: minimum, delta: experiment.delta ?? 0.01, samples, winner_variant_id: null, stopped_reason: null, error: null }
+      : null,
+  };
+}
+
+const teamDetail = (id: string): unknown => {
+  const team = one("teams", id);
+  return { ...team, member_count: team.members.length, members: db.users.filter((u) => team.members.includes(u.id)).map(({ id: user, email, name }) => ({ id: user, email, name })) };
+};
+const scimStatus = (): unknown => ({ ...db.scim, scim_base_url: "https://gateway.northwind.example/scim/v2" });
+const refuse = (): never => {
+  throw new Refused(403, NEEDS_GATEWAY);
+};
+
+const API = "/api/v1";
+const ROUTES: Route[] = [
+  ["GET", /^\/api\/v1\/auth\/me$/, () => ME],
+  ["POST", /^\/api\/v1\/auth\/logout$/, () => undefined],
+
+  ["GET", /^\/api\/v1\/analytics\/overview$/, ({ query }) => overview(findLogs(new URLSearchParams({ team_id: query.get("team_id") ?? "" })), days(query), new Date(), names())],
+  ["GET", /^\/api\/v1\/analytics\/cache$/, ({ query }) => cacheReport(traffic, days(query), new Date())],
+  ["GET", /^\/api\/v1\/analytics\/policy$/, ({ query }) => policyReport(traffic, days(query), new Date())],
+  ["GET", /^\/api\/v1\/analytics\/policy\/export$/, ({ query }) => csv(findLogs(query).filter((r) => r.reason))],
+  ["GET", /^\/api\/v1\/analytics\/compliance\/export$/, () => csv(traffic.filter((r) => r.reason))],
+  ["GET", /^\/api\/v1\/analytics\/logs$/, ({ query }) => {
+    const page = pageOf(findLogs(query), query, 20);
+    return { ...page, items: page.items.map(toLog) };
+  }],
+  ["GET", /^\/api\/v1\/analytics\/logs\/([^/]+)$/, ({ ids: [id] }) => {
+    const found = traffic.find((r) => r.id === id);
+    if (!found) throw new Refused(404, "Request not found");
+    return toLog(found);
+  }],
+  ["GET", /^\/api\/v1\/analytics\/query\/catalog$/, () => CATALOG],
+  ["POST", /^\/api\/v1\/analytics\/query$/, ({ body }) => runQuery((body as QuerySpec).view === "scores" ? scoreLines() : requestLines(), body as QuerySpec)],
+  ["GET", /^\/api\/v1\/scores$/, ({ query }) => slice(scores.filter((s) => !query.get("score_name") || s.score_name === query.get("score_name")), query)],
+  ["GET", /^\/api\/v1\/scores\/summary$/, ({ query }) => scoreSummary(query)],
+  ["GET", /^\/api\/v1\/admin\/audit-log$/, ({ query }) =>
+    pageOf(db.audit.filter((a) => (!query.get("action") || a.action === query.get("action")) && (!query.get("resource_type") || a.resource_type === query.get("resource_type"))), query, 50)],
+
+  ["GET", /^\/api\/v1\/organizations\/current$/, () => db.org],
+  ["PATCH", /^\/api\/v1\/organizations\/current$/, ({ body }) => {
+    change({ org: { ...db.org, ...(body as Partial<Records["org"]>) } });
+    record("organization.updated", db.org.id, null, body as Record<string, unknown>);
+    return db.org;
+  }],
+  ["PATCH", /^\/api\/v1\/organizations\/current\/policy$/, ({ body }) => changePolicy(body as PolicyConfigRequest)],
+  ["GET", /^\/api\/v1\/organizations\/current\/policy\/templates$/, () => TEMPLATES.map(({ name, description, configures }) => ({ name, description, configures }))],
+  ["POST", /^\/api\/v1\/organizations\/current\/policy\/apply-template$/, ({ body }) => changePolicy(TEMPLATES.find((t) => t.name === (body as ApplyTemplateRequest).template)!.policy)],
+  ["POST", /^\/api\/v1\/policy\/preview$/, ({ body }) => preview(body as PolicyPreviewRequest, policy(), db.models)],
+  ["POST", /^\/api\/v1\/playground\/compare$/, ({ body }) => compare(body as PlaygroundCompareRequest)],
+
+  ["GET", /^\/api\/v1\/scim\/token$/, scimStatus],
+  ["POST", /^\/api\/v1\/scim\/token$/, () => {
+    const rotated = db.scim.configured;
+    change({ scim: { configured: true, token_prefix: "scim_demo", created_at: now(), last_used_at: null } });
+    return { ...(scimStatus() as object), token: "scim_demo_not_a_real_token", rotated };
+  }],
+  ["DELETE", /^\/api\/v1\/scim\/token$/, () => change({ scim: { configured: false, token_prefix: null, created_at: null, last_used_at: null } })],
+
+  ...crud(`${API}/api-keys`, "apiKeys", (body: { name: string; permissions: string[]; expires_at: string | null; team_id?: string | null }) => {
+    const key = { ...body, id: newId(), key_prefix: "opai_demo_0000", is_active: true, created_at: now(), team_id: body.team_id ?? null };
+    return { ...key, key: "opai_demo_not_a_real_key", warning: "This key belongs to the demo and opens nothing." };
+  }),
+  ...crud(`${API}/provider-keys`, "providerKeys", (body: Partial<Records["providerKeys"][number]> & { provider: string }) => ({
+    alias: null, key_alias: "new", weight: 1, region: "us", model_patterns: null, ...body, id: newId(), key_prefix: "demo", is_active: true, created_at: now(), health_status: "unknown", secret_source: "local" as const,
+  }), "provider_key"),
+  ...crud(`${API}/model-registry`, "models", (body: Partial<Records["models"][number]> & { model_id: string; regions: string[] }) => ({
+    provider_key_id: null, max_data_class: "internal" as const, risk_rating: "medium" as const, retention_days: null, trains_on_data: false, capabilities: [], cost_tier: null, owner: null, enabled: true,
+    ...body, id: newId(), provider: body.model_id.split("/")[0], created_at: now(), updated_at: now(),
+  }), "model_registry"),
+  ...crud(`${API}/users`, "users"),
+
+  ["GET", /^\/api\/v1\/teams\/?$/, () => db.teams.map((t) => ({ ...t, member_count: t.members.length }))],
+  ["GET", /^\/api\/v1\/teams\/([^/]+)$/, ({ ids: [id] }) => teamDetail(id)],
+  ["POST", /^\/api\/v1\/teams\/([^/]+)\/members\/([^/]+)$/, ({ ids: [id, member] }) => {
+    edit("teams", id, { members: [...one("teams", id).members, member] });
+    return teamDetail(id);
+  }],
+  ["DELETE", /^\/api\/v1\/teams\/([^/]+)\/members\/([^/]+)$/, ({ ids: [id, member] }) => {
+    edit("teams", id, { members: one("teams", id).members.filter((m) => m !== member) });
+  }],
+  ...crud(`${API}/teams`, "teams", (body: { name: string; budget_monthly_usd?: number | null }) => ({
+    id: newId(), org_id: ME.org_id, name: body.name, budget_monthly_usd: body.budget_monthly_usd == null ? null : String(body.budget_monthly_usd), created_at: now(), members: [],
+  }), "team"),
+  ...crud(`${API}/invites`, "invites", (body: { email: string; role: string }) => ({
+    ...body, id: newId(), org_id: ME.org_id, invited_by: ME.id, expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString(), accepted_at: null, created_at: now(),
+    invite_url: "https://gateway.northwind.example/accept-invite?token=demo",
+  })),
+
+  ["GET", /^\/api\/v1\/mcp-servers\/([^/]+)\/tools$/, ({ ids: [id] }) => db.tools.filter((t) => t.server_id === id)],
+  ["POST", /^\/api\/v1\/mcp-servers\/([^/]+)\/sync$/, ({ ids: [id] }) => db.tools.filter((t) => t.server_id === id)],
+  ["POST", /^\/api\/v1\/mcp-servers\/[^/]+\/tools\/([^/]+)\/approve$/, ({ ids: [id] }) => {
+    const { definition, current_hash } = one("tools", id);
+    return edit("tools", id, { status: "approved", approved_snapshot: definition, approved_hash: current_hash, approved_at: now() });
+  }],
+  ["POST", /^\/api\/v1\/mcp-servers\/[^/]+\/tools\/([^/]+)\/block$/, ({ ids: [id] }) => edit("tools", id, { status: "blocked" })],
+  ...crud(`${API}/mcp-servers`, "servers", ({ auth_header, ...body }: CreateMcpServerRequest) => ({ ...body, id: newId(), is_active: true, has_auth: Boolean(auth_header), created_at: now() }), "mcp_server"),
+
+  ["GET", /^\/api\/v1\/datasets\/([^/]+)\/items$/, ({ ids: [id], query }) => slice(db.items.filter((i) => i.dataset_id === id), query)],
+  ["POST", /^\/api\/v1\/datasets\/([^/]+)\/items$/, ({ ids: [id], body }) => {
+    edit("datasets", id, { item_count: one("datasets", id).item_count + 1 });
+    return add("items", { request_id: null, output: null, expected: null, ...(body as object), messages: (body as { messages: [] }).messages, id: newId(), dataset_id: id, created_at: now() });
+  }],
+  ["DELETE", /^\/api\/v1\/datasets\/([^/]+)\/items\/([^/]+)$/, ({ ids: [id, item] }) => {
+    edit("datasets", id, { item_count: one("datasets", id).item_count - 1 });
+    return remove("items", item);
+  }],
+  ["POST", /^\/api\/v1\/datasets\/[^/]+\/import$/, refuse],
+  ...crud(`${API}/datasets`, "datasets", (body: { name: string; description?: string }) => ({ description: null, ...body, id: newId(), item_count: 0, created_at: now() })),
+  ...crud(`${API}/evaluators`, "evaluators", (body: { name: string; type: EvaluatorType; config: Record<string, unknown> }) => ({ ...body, id: newId(), created_at: now() }), "evaluator"),
+  ["GET", /^\/api\/v1\/eval-runs\/([^/]+)\/items$/, ({ ids: [id], query }) => {
+    const outcome = query.get("outcome");
+    return slice(db.runItems.filter((i) => i.run_id === id && (!outcome || (outcome === "error" ? i.error : outcome === "passed" ? i.passed : i.passed === false))), query);
+  }],
+  ["POST", /^\/api\/v1\/eval-runs\/([^/]+)\/cancel$/, ({ ids: [id] }) => edit("runs", id, { status: "cancelled", finished_at: now() })],
+  ...crud(`${API}/eval-runs`, "runs", (body: CreateEvalRunRequest): EvalRun => {
+    const { name, type, config } = one("evaluators", body.evaluator_id);
+    const total = one("datasets", body.dataset_id).item_count;
+    return {
+      id: newId(), dataset_id: body.dataset_id, evaluator_id: body.evaluator_id, evaluator: { name, type, config }, prompt_template_id: body.prompt_template_id ?? null, candidate_model: body.candidate_model,
+      status: "failed", total_items: total, completed_items: 0, scored_items: 0, failed_items: 0, passed_items: 0, mean_score: null, pass_rate: null, cost_usd: 0, max_cost_usd: body.max_cost_usd ?? 1,
+      error: NEEDS_GATEWAY, created_at: now(), started_at: now(), finished_at: now(),
+    };
+  }, "eval_run"),
+
+  ["GET", /^\/api\/v1\/prompt-templates\/([^/]+)\/promotion$/, ({ ids: [id] }) => promotion(id)],
+  ["POST", /^\/api\/v1\/prompt-templates\/([^/]+)\/promote$/, promote],
+  ["PUT", /^\/api\/v1\/prompt-templates\/([^/]+)$/, editTemplate],
+  ...crud(`${API}/prompt-templates`, "templates", (body: Partial<PromptTemplate> & { name: string; user_template: string }): PromptTemplate => ({
+    description: null, system_message: null, variables_schema: [], ...body, id: newId(), org_id: ME.org_id, version: 1, is_active: true, status: "active", created_by: ME.id, created_at: now(), updated_at: now(),
+  })),
+
+  ["GET", /^\/api\/v1\/experiments\/([^/]+)\/results$/, ({ ids: [id] }) => results(id)],
+  ["POST", /^\/api\/v1\/experiments\/([^/]+)\/(start|stop)$/, ({ ids: [id, verb] }) => edit("experiments", id, { is_active: verb === "start", stopped_reason: verb === "stop" ? "manual" : null })],
+  ["PATCH", /^\/api\/v1\/experiments\/([^/]+)$/, ({ ids: [id], body }) => {
+    const { variants, ...rest } = body as UpdateExperimentRequest;
+    return edit("experiments", id, { ...rest, ...(variants ? { variants: variantsOf(id, variants) } : {}) });
+  }],
+  ...crud(`${API}/experiments`, "experiments", (body: CreateExperimentRequest): ExperimentResponse => {
+    const id = newId();
+    return { ...body, id, org_id: ME.org_id, is_active: false, variants: variantsOf(id, body.variants), created_at: now() };
+  }, "experiment"),
+
+  ["POST", /^\/api\/v1\/policy-plugins$/, refuse],
+  ...crud(`${API}/policy-plugins`, "plugins"),
+  ["POST", /^\/api\/v1\/batch-jobs\/([^/]+)\/cancel$/, ({ ids: [id] }) => edit("jobs", id, { status: "cancelled", finished_at: now() })],
+  ...crud(`${API}/batch-jobs`, "jobs"),
+
+  ["GET", /^\/api\/v1\/conversations$/, ({ query }) => visibleConversations(query)],
+  ["GET", /^\/api\/v1\/conversations\/models$/, () => db.models.filter((m) => m.enabled).map(({ model_id, max_data_class }) => ({ model_id, max_data_class }))],
+  ["GET", /^\/api\/v1\/conversations\/teams$/, () => db.teams.map(({ id, name }) => ({ id, name }))],
+  ["GET", /^\/api\/v1\/conversations\/([^/]+)\/turns$/, ({ ids: [id] }) => db.turns.filter((t) => t.conversation_id === id)],
+  ["POST", /^\/api\/v1\/conversations\/([^/]+)\/turns$/, sendTurn],
+  ["GET", /^\/api\/v1\/conversations\/[^/]+\/turns\/([^/]+)\/context$/, ({ ids: [id] }) => {
+    if (!db.contexts[id]) throw new Refused(404, "Not found");
+    return db.contexts[id];
+  }],
+  ["PATCH", /^\/api\/v1\/conversations\/([^/]+)$/, ({ ids: [id], body }) => {
+    const patch = body as Partial<ConversationCreate>;
+    return edit("conversations", id, { ...patch, ...("space_id" in patch ? inSpace(patch.space_id) : {}), updated_at: now() });
+  }],
+  ...crud(`${API}/conversations`, "conversations", (body: ConversationCreate): Conversation => ({
+    visibility: "private", team_id: null, tags: [], system_prompt: null, ...body, ...inSpace(body.space_id), id: newId(), owner_id: ME.id, owner_email: ME.email, is_owner: true, turn_count: 0, created_at: now(), updated_at: now(),
+  })),
+  ["GET", /^\/api\/v1\/spaces$/, () => db.spaces.map((s) => ({ ...s, conversation_count: db.conversations.filter((c) => c.space_id === s.id).length }))],
+  ...crud(`${API}/spaces`, "spaces", (body: SpaceCreate): Space => ({ team_id: null, ...body, id: newId(), owner_id: ME.id, is_owner: true, conversation_count: 0, created_at: now() })),
+];
+
+const json = (body: unknown, status = 200): Response => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+export async function answer(path: string, init: RequestInit): Promise<Response> {
+  const { pathname, searchParams } = new URL(path, "https://demo.invalid");
+  const method = init.method ?? "GET";
+  const route = ROUTES.find(([verb, pattern]) => verb === method && pattern.test(pathname));
+  if (!route) return json({ detail: NEEDS_GATEWAY }, 403);
+  try {
+    const ids = [...pathname.match(route[1])!].slice(1);
+    const result = route[2]({ ids, query: searchParams, body: typeof init.body === "string" ? JSON.parse(init.body) : undefined, signal: init.signal });
+    if (result instanceof Reply) return result.response;
+    return result === undefined ? new Response(null, { status: 204 }) : json(result);
+  } catch (error) {
+    if (error instanceof Refused) return json({ detail: error.message }, error.status);
+    throw error;
+  }
+}

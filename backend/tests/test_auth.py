@@ -91,6 +91,15 @@ def test_register_is_limited_to_the_allowed_emails(client, fake_redis, monkeypat
 	assert response.status_code == expected
 
 
+@pytest.mark.parametrize(("allowed", "is_open"), [("owner@example.com", False), (" , ", True), ("", True)])
+def test_registration_says_whether_anyone_may_sign_up(client, monkeypatch, allowed, is_open):
+	monkeypatch.setattr(auth_routes.settings, "REGISTER_ALLOWED_EMAILS", allowed)
+
+	response = client.get("/api/v1/auth/registration")
+
+	assert response.json() == {"open": is_open}
+
+
 def test_register_returns_tokens(client, fake_redis, monkeypatch):
 	test_user = SimpleNamespace(id=uuid4(), org_id=uuid4(), role="admin")
 

@@ -10,10 +10,11 @@ import {
 } from "react";
 
 import { apiClient } from "../api/client";
+import { endDemo, isDemo, sessionStore } from "../demo/mode";
 import { decodeJwtExp } from "../lib/jwt";
 import type { LoginRequest, RegisterRequest, TokenResponse, UserMeResponse } from "../api/types";
 
-const ACCESS_KEY = "openproxy_access_token";
+export const ACCESS_KEY = "openproxy_access_token";
 const REFRESH_KEY = "openproxy_refresh_token";
 
 /** Fire a proactive refresh this many seconds before access token expiry. */
@@ -58,7 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const doRefresh = useCallback(async () => {
-    const refreshToken = localStorage.getItem(REFRESH_KEY);
+    const refreshToken = sessionStore().getItem(REFRESH_KEY);
     if (!refreshToken) {
       clearScheduledRefresh();
       setToken(null);
@@ -71,9 +72,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         undefined,
         refreshToken,
       );
-      localStorage.setItem(ACCESS_KEY, tokens.access_token);
+      sessionStore().setItem(ACCESS_KEY, tokens.access_token);
       if (tokens.refresh_token) {
-        localStorage.setItem(REFRESH_KEY, tokens.refresh_token);
+        sessionStore().setItem(REFRESH_KEY, tokens.refresh_token);
       }
       setToken(tokens.access_token);
       scheduleRefreshRef.current?.(tokens.access_token);
@@ -82,8 +83,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       clearScheduledRefresh();
       setToken(null);
       setUser(null);
-      localStorage.removeItem(ACCESS_KEY);
-      localStorage.removeItem(REFRESH_KEY);
+      sessionStore().removeItem(ACCESS_KEY);
+      sessionStore().removeItem(REFRESH_KEY);
     }
   }, [clearScheduledRefresh]);
 
@@ -117,10 +118,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => clearScheduledRefresh();
   }, [clearScheduledRefresh]);
 
-  // Restore session from localStorage on mount.
+  // Restore the kept session on mount.
   useEffect(() => {
     async function restore() {
-      const stored = localStorage.getItem(ACCESS_KEY);
+      const stored = sessionStore().getItem(ACCESS_KEY);
       if (!stored) {
         setIsRestoring(false);
         return;
@@ -132,7 +133,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         scheduleRefreshRef.current?.(stored);
       } catch {
         // Access token expired — try silent refresh with the refresh token.
-        const refreshToken = localStorage.getItem(REFRESH_KEY);
+        const refreshToken = sessionStore().getItem(REFRESH_KEY);
         if (refreshToken) {
           try {
             const tokens = await apiClient.post<TokenResponse>(
@@ -140,9 +141,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               undefined,
               refreshToken,
             );
-            localStorage.setItem(ACCESS_KEY, tokens.access_token);
+            sessionStore().setItem(ACCESS_KEY, tokens.access_token);
             if (tokens.refresh_token) {
-              localStorage.setItem(REFRESH_KEY, tokens.refresh_token);
+              sessionStore().setItem(REFRESH_KEY, tokens.refresh_token);
             }
             const me = await apiClient.get<UserMeResponse>(
               "/api/v1/auth/me",
@@ -152,11 +153,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setUser(me);
             scheduleRefreshRef.current?.(tokens.access_token);
           } catch {
-            localStorage.removeItem(ACCESS_KEY);
-            localStorage.removeItem(REFRESH_KEY);
+            sessionStore().removeItem(ACCESS_KEY);
+            sessionStore().removeItem(REFRESH_KEY);
           }
         } else {
-          localStorage.removeItem(ACCESS_KEY);
+          sessionStore().removeItem(ACCESS_KEY);
         }
       } finally {
         setIsRestoring(false);
@@ -171,9 +172,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setError(null);
     try {
       const tokens = await tokensFrom();
-      localStorage.setItem(ACCESS_KEY, tokens.access_token);
+      sessionStore().setItem(ACCESS_KEY, tokens.access_token);
       if (tokens.refresh_token) {
-        localStorage.setItem(REFRESH_KEY, tokens.refresh_token);
+        sessionStore().setItem(REFRESH_KEY, tokens.refresh_token);
       }
       const me = await apiClient.get<UserMeResponse>("/api/v1/auth/me", tokens.access_token);
       setToken(tokens.access_token);
@@ -214,8 +215,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setToken(null);
     setUser(null);
     setError(null);
-    localStorage.removeItem(ACCESS_KEY);
-    localStorage.removeItem(REFRESH_KEY);
+    sessionStore().removeItem(ACCESS_KEY);
+    sessionStore().removeItem(REFRESH_KEY);
+    if (isDemo()) {
+      // A fresh page, so nothing made up is left in memory for a real session.
+      endDemo();
+      window.location.assign("/login");
+      return;
+    }
     if (t) {
       try {
         await apiClient.post("/api/v1/auth/logout", {}, t);

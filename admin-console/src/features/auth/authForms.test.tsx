@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AcceptInvitePage } from "./AcceptInvitePage";
 import { LoginPage } from "./LoginPage";
-import { SignupPage } from "./SignupPage";
+import { SignupForm } from "./SignupPage";
 
 const refused = () => Promise.reject(new Error("refused"));
 const auth = vi.hoisted(() => ({
@@ -33,7 +33,7 @@ afterEach(() => {
 describe("a refused form says why, and throws nothing", () => {
   const cases: [string, ReactNode, () => ReturnType<typeof vi.fn>][] = [
     ["sign in", <LoginPage />, () => auth.login],
-    ["sign up", <SignupPage />, () => auth.signup],
+    ["sign up", <SignupForm />, () => auth.signup],
     ["invitation", <AcceptInvitePage />, () => auth.acceptInvite],
   ];
 

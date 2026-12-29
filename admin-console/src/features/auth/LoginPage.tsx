@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
 
+import { DEMO_PATH } from "../../demo/mode";
 import { useAuth } from "../../state/AuthContext";
 
 export function LoginPage() {
@@ -51,8 +52,10 @@ export function LoginPage() {
         </form>
 
         <p className="auth-footer">
-          Don't have an account?{" "}
-          <Link to="/signup">Create one free</Link>
+          <a href={DEMO_PATH}>Try the demo</a>, no account needed
+        </p>
+        <p className="auth-footer">
+          Don't have an account? <Link to="/signup">Create one</Link>
         </p>
       </section>
     </main>

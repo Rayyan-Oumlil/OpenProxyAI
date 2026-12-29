@@ -58,6 +58,17 @@ async def _enforce_ip_limit(redis: Redis, scope: str, ip: str, limit: int) -> No
 		)
 
 
+def _allowed_to_register() -> set[str]:
+	"""The only addresses that may sign up; empty means anyone may."""
+	return {e.strip().lower() for e in settings.REGISTER_ALLOWED_EMAILS.split(",") if e.strip()}
+
+
+@router.get("/registration")
+async def registration() -> dict[str, bool]:
+	"""Whether anyone may sign up, so the console does not offer a form that refuses everyone."""
+	return {"open": not _allowed_to_register()}
+
+
 @router.post("/register", response_model=TokenResponse)
 async def register(
 	payload: RegisterRequest,
@@ -70,7 +81,7 @@ async def register(
 	rate_key = f"register:{payload.email.lower()}:{client_ip}"
 	await enforce_auth_rate_limit(redis, rate_key)
 
-	allowed = {e.strip().lower() for e in settings.REGISTER_ALLOWED_EMAILS.split(",") if e.strip()}
+	allowed = _allowed_to_register()
 	if allowed and payload.email.lower() not in allowed:
 		raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Sign-up is closed on this instance")
 

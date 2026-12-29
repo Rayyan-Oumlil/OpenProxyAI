@@ -1,4 +1,4 @@
-import { API_BASE_URL } from "../api/client";
+import { apiFetch } from "../api/transport";
 import type {
   ContextSummary,
   TurnExchange,
@@ -63,8 +63,8 @@ export async function streamTurn(
   handlers: StreamHandlers,
   signal?: AbortSignal,
 ): Promise<TurnExchange> {
-  const response = await fetch(
-    `${API_BASE_URL}/api/v1/conversations/${conversationId}/turns`,
+  const response = await apiFetch(
+    `/api/v1/conversations/${conversationId}/turns`,
     {
       method: "POST",
       headers: {
