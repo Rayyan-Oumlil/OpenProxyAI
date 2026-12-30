@@ -1,3 +1,4 @@
+# ruff: noqa: F811  (imported fixtures are meant to be shadowed by test parameters)
 """SCIM Groups: a group is a team, membership is all it can change.
 
 Requires DATABASE_URL, like the SCIM user tests.

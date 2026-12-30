@@ -6,7 +6,6 @@ from uuid import uuid4
 
 from app.dependencies import get_current_user_from_api_key, get_db, get_redis
 from app.main import app
-from app.routes import proxy as proxy_routes
 from app.services import model_listing
 
 
@@ -197,8 +196,6 @@ def test_models_deduplication_when_multiple_keys_cover_same_provider(client, fak
 
 
 def test_price_table_entries_for_image_sizes_are_not_listed_as_models(monkeypatch):
-	from app.routes import proxy
-
 	names = ["gpt-image-1", "1024-x-1024/dall-e-2", "low/1024-x-1536/gpt-image-1", "ft:gpt-4o"]
 	monkeypatch.setitem(model_listing.litellm.models_by_provider, "openai", names)
 

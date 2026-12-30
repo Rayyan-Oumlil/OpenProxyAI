@@ -1,3 +1,4 @@
+# ruff: noqa: F811  (imported fixtures are meant to be shadowed by test parameters)
 """Context reuse inside a project space. The question every test asks: could someone read, through a model's answer,
 a conversation they cannot read themselves? Requires DATABASE_URL.
 """
