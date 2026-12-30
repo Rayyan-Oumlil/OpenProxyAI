@@ -6,8 +6,8 @@ python-multipart>=0.0.9
 wasmtime==50.0.1  # sandbox for org policy plugins (Bytecode Alliance); no WASI, fuel and memory limits, see services/wasm_runtime.py
 
 # LLM
-# Pinned to the minor line the suite is verified against; bump deliberately (see tests/test_litellm_contract.py).
-litellm>=1.106,<1.107
+# Exact pin, so no release is installed without someone choosing it (see tests/test_litellm_contract.py).
+litellm==1.106.12
 claude-agent-sdk>=0.2.205
 # Evaluator patterns run with a timeout (the stdlib re cannot be interrupted); also a dependency of tiktoken.
 regex>=2024.0
