@@ -53,7 +53,8 @@ apscheduler>=3.10.0
 
 # ML prompt injection detection
 transformers>=4.30.0
-torch>=2.0.0
+# Below 2.10: newer builds leave the injection model unloadable and detection falls back to regex
+torch>=2.0.0,<2.10
 
 # ClickHouse analytics dual-write (optional — off when CLICKHOUSE_URL not set)
 clickhouse-connect>=0.7
