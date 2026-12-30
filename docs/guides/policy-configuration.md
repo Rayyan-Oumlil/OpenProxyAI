@@ -25,7 +25,7 @@ Each policy can operate in one of three modes:
 Retrieve the organization's current policy configuration:
 
 ```bash
-curl -X GET https://api.openproxy.ai/api/v1/organizations/current/policy \
+curl -X GET http://localhost:8000/api/v1/organizations/current/policy \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
 ```
 
@@ -56,7 +56,7 @@ curl -X GET https://api.openproxy.ai/api/v1/organizations/current/policy \
 Update policy settings with a PATCH request. Only provided fields are changed; omitted fields retain their current values.
 
 ```bash
-curl -X PATCH https://api.openproxy.ai/api/v1/organizations/current/policy \
+curl -X PATCH http://localhost:8000/api/v1/organizations/current/policy \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -406,14 +406,14 @@ Pre-built policy configurations for regulated industries. Templates apply on top
 ### Listing Templates
 
 ```bash
-curl https://api.openproxy.ai/api/v1/organizations/current/policy/templates \
+curl http://localhost:8000/api/v1/organizations/current/policy/templates \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
 ```
 
 ### Applying a Template
 
 ```bash
-curl -X POST https://api.openproxy.ai/api/v1/organizations/current/policy/apply-template \
+curl -X POST http://localhost:8000/api/v1/organizations/current/policy/apply-template \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"template_id": "healthcare_hipaa"}'

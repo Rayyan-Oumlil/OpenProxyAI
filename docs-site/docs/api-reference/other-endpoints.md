@@ -27,7 +27,7 @@ An error from the gateway has the shape `{"error": "<code>", "detail": "<text>"}
 ## List models
 
 ```bash
-curl https://api.openproxy.ai/v1/models \
+curl http://localhost:8000/v1/models \
   -H "Authorization: Bearer $OPENPROXY_API_KEY"
 ```
 
@@ -56,7 +56,7 @@ POST /v1/embeddings
 | `encoding_format` | string | Default `float`. |
 
 ```bash
-curl https://api.openproxy.ai/v1/embeddings \
+curl http://localhost:8000/v1/embeddings \
   -H "Authorization: Bearer $OPENPROXY_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"model": "openai/text-embedding-3-small", "input": ["first text", "second text"]}'
@@ -116,7 +116,7 @@ POST /v1/audio/transcriptions
 ```
 
 ```bash
-curl https://api.openproxy.ai/v1/audio/transcriptions \
+curl http://localhost:8000/v1/audio/transcriptions \
   -H "Authorization: Bearer $OPENPROXY_API_KEY" \
   -F model=openai/whisper-1 \
   -F file=@meeting.mp3 \

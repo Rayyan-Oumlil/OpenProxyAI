@@ -237,7 +237,7 @@ INDEX idx_user_invites_org_pending (org_id, accepted_at, expires_at)
 **Workflow:**
 1. Admin calls `POST /api/v1/invites` with email
 2. Backend generates random token, hashes it, stores `token_hash` in DB
-3. Email sent to recipient with secret link: `https://app.openproxy.ai/accept?token={plaintext_token}`
+3. Email sent to recipient with secret link: `https://<your-console>/accept?token={plaintext_token}`
 4. Recipient clicks link, sends `POST /api/v1/auth/accept-invite` with token
 5. Backend hashes received token, queries by `token_hash`, checks expiry
 6. If valid, creates User and sets `accepted_at`

@@ -35,7 +35,7 @@ API keys are bearer tokens prefixed with `opai-` that you use to authenticate re
 Create a new API key using `POST /api/v1/api-keys`:
 
 ```bash
-curl -X POST https://api.openproxy.ai/api/v1/api-keys \
+curl -X POST http://localhost:8000/api/v1/api-keys \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -137,7 +137,7 @@ After expiration, the key becomes invalid for authentication. The key record rem
 To list all keys (including expired ones):
 
 ```bash
-curl -X GET https://api.openproxy.ai/api/v1/api-keys \
+curl -X GET http://localhost:8000/api/v1/api-keys \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
 ```
 
@@ -148,7 +148,7 @@ Response includes all keys created by the current user in their organization, so
 Revoke a key to immediately invalidate it:
 
 ```bash
-curl -X DELETE https://api.openproxy.ai/api/v1/api-keys/{key_id} \
+curl -X DELETE http://localhost:8000/api/v1/api-keys/{key_id} \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
 ```
 
@@ -161,7 +161,7 @@ Revoked keys set `is_active = false` and are no longer usable, but the record re
 Once created, pass your API key in the `Authorization` header of proxy requests:
 
 ```bash
-curl -X POST https://api.openproxy.ai/v1/chat/completions \
+curl -X POST http://localhost:8000/v1/chat/completions \
   -H "Authorization: Bearer opai-abc1def2ghi3jkl4mno5pqr6stu7vwx8" \
   -H "Content-Type: application/json" \
   -d '{
@@ -191,7 +191,7 @@ For organizations needing federated authentication, OpenProxyAI supports OpenID 
 Update organization OIDC settings:
 
 ```bash
-curl -X PATCH https://api.openproxy.ai/api/v1/organizations/current \
+curl -X PATCH http://localhost:8000/api/v1/organizations/current \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{

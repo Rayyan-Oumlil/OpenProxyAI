@@ -49,7 +49,7 @@ All steps are synchronous except the final logging step, which fires in the back
 API requests must include a Bearer token:
 
 ```bash
-curl https://api.openproxy.ai/v1/chat/completions \
+curl http://localhost:8000/v1/chat/completions \
   -H "Authorization: Bearer opai_xxxxxxxxxxxxxx"
 ```
 

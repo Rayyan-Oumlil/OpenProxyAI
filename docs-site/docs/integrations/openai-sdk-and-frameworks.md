@@ -13,7 +13,7 @@ Two things differ from calling OpenAI directly, and they are the cause of most f
 
 | Setting | Value |
 |---|---|
-| Base URL | `https://api.openproxy.ai/v1` (or `https://<your-gateway>/v1` when self-hosted) |
+| Base URL | `http://localhost:8000/v1` for a local gateway, `https://<your-gateway>/v1` once deployed |
 | API key | A gateway API key, sent as `Authorization: Bearer <key>`. See [Authentication](/getting-started/authentication) |
 | Model | `provider/model`, for example `openai/gpt-4o` |
 
@@ -22,7 +22,7 @@ Two things differ from calling OpenAI directly, and they are the cause of most f
 The gateway reads the provider from the part before the first slash. A bare name such as `gpt-4o` is refused with HTTP 400 `invalid_model` ("Model must be provider/model"). Use `GET /v1/models` to list the exact ids your organization can call; they are built from the provider keys you registered.
 
 ```bash
-curl https://api.openproxy.ai/v1/models -H "Authorization: Bearer $OPENPROXY_KEY"
+curl http://localhost:8000/v1/models -H "Authorization: Bearer $OPENPROXY_KEY"
 ```
 
 The same OpenAI-shaped request works for every provider behind the gateway: change `model` to, say, `anthropic/<model-name>` and the gateway routes it to that provider. See [Provider routing](/core-concepts/provider-routing).
@@ -34,7 +34,7 @@ import os
 from openai import OpenAI
 
 client = OpenAI(
-    base_url="https://api.openproxy.ai/v1",
+    base_url="http://localhost:8000/v1",
     api_key=os.environ["OPENPROXY_KEY"],
 )
 
@@ -53,7 +53,7 @@ Pass optional gateway headers with `default_headers` (for every call) or `extra_
 
 ```python
 client = OpenAI(
-    base_url="https://api.openproxy.ai/v1",
+    base_url="http://localhost:8000/v1",
     api_key=os.environ["OPENPROXY_KEY"],
     default_headers={
         "x-openproxy-team-id": "00000000-0000-0000-0000-000000000000",  # your team's UUID
@@ -91,7 +91,7 @@ completion = raw.parse()
 import OpenAI from "openai";
 
 const client = new OpenAI({
-  baseURL: "https://api.openproxy.ai/v1",
+  baseURL: "http://localhost:8000/v1",
   apiKey: process.env.OPENPROXY_KEY,
   defaultHeaders: {
     "x-openproxy-team-id": "00000000-0000-0000-0000-000000000000",
@@ -118,7 +118,7 @@ from langchain_openai import ChatOpenAI
 
 llm = ChatOpenAI(
     model="openai/gpt-4o",
-    base_url="https://api.openproxy.ai/v1",
+    base_url="http://localhost:8000/v1",
     api_key=os.environ["OPENPROXY_KEY"],
     default_headers={
         "x-openproxy-team-id": "00000000-0000-0000-0000-000000000000",  # your team's UUID
@@ -140,7 +140,7 @@ const llm = new ChatOpenAI({
   model: "openai/gpt-4o",
   apiKey: process.env.OPENPROXY_KEY,
   configuration: {
-    baseURL: "https://api.openproxy.ai/v1",
+    baseURL: "http://localhost:8000/v1",
     defaultHeaders: { "x-openproxy-team-id": "00000000-0000-0000-0000-000000000000" },
   },
 });

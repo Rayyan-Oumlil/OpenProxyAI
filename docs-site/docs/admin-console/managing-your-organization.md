@@ -134,7 +134,7 @@ A template **replaces** the guardrail fields: enforcement mode, blocked keywords
 
 ## Billing
 
-The Billing screen, under Admin, shows your **Current plan**, **Subscription status** and a **Manage Billing** button, followed by a card for each plan: Community, Team, Business, Metered and Enterprise. See [pricing](https://openproxy.ai/pricing) for what each tier includes. Only admins can start checkout or open the portal.
+The Billing screen, under Admin, shows your **Current plan**, **Subscription status** and a **Manage Billing** button, followed by a card for each plan: Community, Team, Business, Metered and Enterprise. See [pricing](https://openproxyai.com/pricing) for what each tier includes. Only admins can start checkout or open the portal.
 
 ### Change your plan
 

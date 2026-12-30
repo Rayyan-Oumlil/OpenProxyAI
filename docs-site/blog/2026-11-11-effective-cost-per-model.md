@@ -46,7 +46,7 @@ From there you have three ways to read the data.
 **The structured query.** Admins can ask a custom question of the request records: for each model, how many requests, how much spend, how many tokens and what tail latency.
 
 ```bash
-curl -X POST https://api.openproxy.ai/api/v1/analytics/query \
+curl -X POST http://localhost:8000/api/v1/analytics/query \
   -H "Authorization: Bearer $OPENPROXY_SESSION_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{

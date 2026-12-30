@@ -31,7 +31,7 @@ GET /api/v1/analytics/overview
 | `session_id` | none | Limit to one session (up to 64 characters). |
 
 ```bash
-curl "https://api.openproxy.ai/api/v1/analytics/overview?period_days=7" \
+curl "http://localhost:8000/api/v1/analytics/overview?period_days=7" \
   -H "Authorization: Bearer $OPENPROXY_SESSION_TOKEN"
 ```
 
@@ -142,7 +142,7 @@ Admins only. A read-only way to answer your own questions without exporting the 
 ### A query
 
 ```bash
-curl -X POST https://api.openproxy.ai/api/v1/analytics/query \
+curl -X POST http://localhost:8000/api/v1/analytics/query \
   -H "Authorization: Bearer $OPENPROXY_SESSION_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{

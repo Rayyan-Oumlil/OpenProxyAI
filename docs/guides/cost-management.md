@@ -32,7 +32,7 @@ Currently implemented:
 Set the organization's monthly budget:
 
 ```bash
-curl -X PATCH https://api.openproxy.ai/api/v1/organizations/current \
+curl -X PATCH http://localhost:8000/api/v1/organizations/current \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -47,7 +47,7 @@ This budget applies to all users in the organization. Users can have individual 
 Set a per-user daily budget (requires admin role):
 
 ```bash
-curl -X PATCH https://api.openproxy.ai/api/v1/users/{user_id} \
+curl -X PATCH http://localhost:8000/api/v1/users/{user_id} \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -78,7 +78,7 @@ Set `Team.budget_monthly_usd` when creating or updating a team. Requests with th
 Configure policy `per_team_limits` to apply requests-per-minute and tokens-per-minute limits to all team-attributed traffic:
 
 ```bash
-curl -X PATCH https://api.openproxy.ai/api/v1/organizations/current/policy \
+curl -X PATCH http://localhost:8000/api/v1/organizations/current/policy \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -123,7 +123,7 @@ These keys expire daily at midnight UTC.
 Use the analytics API to retrieve current spending:
 
 ```bash
-curl -X GET https://api.openproxy.ai/api/v1/analytics/overview \
+curl -X GET http://localhost:8000/api/v1/analytics/overview \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
 ```
 
@@ -320,7 +320,7 @@ export COST_ANOMALY_MIN_BASELINE_DAYS=3
 Enable webhooks to receive budget and anomaly alerts:
 
 ```bash
-curl -X PATCH https://api.openproxy.ai/api/v1/organizations/current/webhooks \
+curl -X PATCH http://localhost:8000/api/v1/organizations/current/webhooks \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -451,7 +451,7 @@ Prices are updated when LiteLLM releases new versions. Check the LiteLLM documen
 Organizations on paid plans can retrieve usage for invoicing:
 
 ```bash
-curl -X GET "https://api.openproxy.ai/api/v1/analytics/overview?period_days=30" \
+curl -X GET "http://localhost:8000/api/v1/analytics/overview?period_days=30" \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
 ```
 

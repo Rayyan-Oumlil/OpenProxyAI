@@ -10,16 +10,19 @@ Get from zero to your first proxied request in a few minutes.
 ## 1. Deploy OpenProxyAI
 
 ```bash
-curl -sSL openproxy.ai/install.sh | sh
-cd openproxy && docker compose up -d
+git clone https://github.com/Rayyan-Oumlil/OpenProxyAI.git
+cd OpenProxyAI
+docker compose -f docker-compose.demo.yml up --build
 ```
 
-This starts the proxy, Postgres (with pgvector for semantic caching), and Redis. See [Deploying with Docker Compose](/guides/deployment) for a full walkthrough, or [Deploying with Helm](/guides/deployment) for a production Kubernetes setup.
+This starts a try-out stack on your machine: the API on `http://localhost:8000`, the admin console on `http://localhost:5173`, Postgres, Redis and a stand-in model provider, so no provider key is needed. Its credentials are public, so never deploy it: for a real installation follow [Deploying OpenProxyAI](/guides/deployment).
 
-## 2. Register an organization
+## 2. Get an organization
+
+The try-out stack already has one, with a provider key and some traffic: sign in at `http://localhost:5173` as `admin@example.com` / `DemoPass123!` and go to step 3. On your own installation, register one:
 
 ```bash
-curl -X POST https://api.openproxy.ai/api/v1/auth/register \
+curl -X POST http://localhost:8000/api/v1/auth/register \
   -H "Content-Type: application/json" \
   -d '{
     "email": "you@company.com",
@@ -33,6 +36,8 @@ The response includes an `access_token` — use it to sign in to the admin conso
 
 ## 3. Create an API key
 
+On your own installation, add your provider's key first, on the console's Provider Keys screen. Then:
+
 From the admin console (or `POST /api/v1/api-keys`), create a key scoped to `proxy:llm`. Keys are shown once at creation — store them in a secret manager, not in source control. See [Authentication](/getting-started/authentication) for the full key lifecycle.
 
 ## 4. Send your first request
@@ -43,7 +48,7 @@ OpenProxyAI is OpenAI-API-compatible. Point any existing OpenAI SDK at it:
 from openai import OpenAI
 
 client = OpenAI(
-    base_url="https://api.openproxy.ai/v1",
+    base_url="http://localhost:8000/v1",
     api_key=os.environ["OPENPROXY_KEY"],
 )
 

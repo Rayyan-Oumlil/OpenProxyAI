@@ -9,11 +9,13 @@ The OpenProxyAI API has two surfaces: OpenAI-compatible **proxy endpoints** that
 
 ## Base URL
 
+There is no hosted API: you run the gateway, so the base URL is your own host. The examples use a local one:
+
 ```
-https://api.openproxy.ai
+http://localhost:8000
 ```
 
-For a self-hosted deployment, use your own host; paths are identical. See [Deployment](/guides/deployment).
+See [Deployment](/guides/deployment).
 
 ## Two API surfaces
 
@@ -46,11 +48,11 @@ Both surfaces use `Authorization: Bearer <token>`, but the tokens are different 
 
 ```bash
 # Proxy call with an API key
-curl https://api.openproxy.ai/v1/models \
+curl http://localhost:8000/v1/models \
   -H "Authorization: Bearer $OPENPROXY_API_KEY"
 
 # Management call with a session token
-curl https://api.openproxy.ai/api/v1/organizations/current \
+curl http://localhost:8000/api/v1/organizations/current \
   -H "Authorization: Bearer $OPENPROXY_SESSION_TOKEN"
 ```
 
@@ -141,7 +143,7 @@ Neither endpoint needs authentication, and neither is under `/api/v1`.
 | `GET /ready` | Readiness probe | Postgres and Redis both answer. |
 
 ```bash
-curl -i https://api.openproxy.ai/ready
+curl -i http://localhost:8000/ready
 ```
 
 ```json

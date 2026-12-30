@@ -18,7 +18,7 @@ Keys are created from the admin console or via `POST /api/v1/api-keys`, and are 
 ## Creating a key
 
 ```bash
-curl -X POST https://api.openproxy.ai/api/v1/api-keys \
+curl -X POST http://localhost:8000/api/v1/api-keys \
   -H "Authorization: Bearer <your-session-token>" \
   -H "Content-Type: application/json" \
   -d '{
@@ -51,6 +51,8 @@ There is no rotate call for application keys. Create a new key, switch your appl
 ## Session auth (admin console)
 
 The admin console itself uses short-lived access tokens plus a refresh token, issued by `POST /api/v1/auth/login` and renewed via `POST /api/v1/auth/refresh`. This is separate from the proxy API keys used by your applications — session tokens are for managing your org, API keys are for sending traffic through the proxy.
+
+Who may register is set by `REGISTER_ALLOWED_EMAILS`: empty means anyone, otherwise only the listed addresses. `GET /api/v1/auth/registration` answers `{"open": true}` or `{"open": false}` without signing in, and the console's sign-up page uses it to say when sign-up is closed.
 
 ## SSO
 

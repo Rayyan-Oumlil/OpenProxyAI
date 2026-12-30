@@ -13,7 +13,7 @@ Every endpoint here is a management endpoint. Authenticate with a session token 
 
 ```bash
 export TOKEN="<session token>"
-curl https://api.openproxy.ai/api/v1/organizations/current \
+curl http://localhost:8000/api/v1/organizations/current \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -46,7 +46,7 @@ The `GET` returns your plan, data region, monthly budget, settings and billing s
 `PATCH` (admin) takes any of `name` (1 to 255 characters), `budget_monthly_usd` (zero or more), `data_region` (`us`, `eu`, `ap`), `settings` and `plan`:
 
 ```bash
-curl -X PATCH https://api.openproxy.ai/api/v1/organizations/current \
+curl -X PATCH http://localhost:8000/api/v1/organizations/current \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{"name": "Acme AI Platform", "budget_monthly_usd": "5000.00", "data_region": "eu"}'
 ```
@@ -115,7 +115,7 @@ DELETE /api/v1/teams/{team_id}/members/{user_id}
 ### Create and change a team
 
 ```bash
-curl -X POST https://api.openproxy.ai/api/v1/teams \
+curl -X POST http://localhost:8000/api/v1/teams \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{"name": "Platform Engineering", "budget_monthly_usd": "1500.00"}'
 ```
@@ -150,7 +150,7 @@ DELETE /api/v1/invites/{invite_id}
 ```
 
 ```bash
-curl -X POST https://api.openproxy.ai/api/v1/invites/ \
+curl -X POST http://localhost:8000/api/v1/invites/ \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{"email": "dana@example.com", "role": "developer"}'
 ```
@@ -200,7 +200,7 @@ Any member can read; only admins can change. A user looks like this:
 | `is_active` | `false` stops the person signing in |
 
 ```bash
-curl -X PATCH https://api.openproxy.ai/api/v1/users/$USER_ID \
+curl -X PATCH http://localhost:8000/api/v1/users/$USER_ID \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{"role": "viewer", "budget_daily_usd": "10.00"}'
 ```

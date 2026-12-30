@@ -27,7 +27,7 @@ A provider key is a credential (API key) for an LLM provider (OpenAI, Anthropic,
 Create a new provider key via `POST /api/v1/provider-keys`:
 
 ```bash
-curl -X POST https://api.openproxy.ai/api/v1/provider-keys \
+curl -X POST http://localhost:8000/api/v1/provider-keys \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -69,7 +69,7 @@ Note: The raw API key is encrypted and never returned. The response includes onl
 List all provider keys for the organization:
 
 ```bash
-curl -X GET https://api.openproxy.ai/api/v1/provider-keys \
+curl -X GET http://localhost:8000/api/v1/provider-keys \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
 ```
 
@@ -167,7 +167,7 @@ ROUTER_STRATEGY=round_robin
 To adjust distribution, update the weight:
 
 ```bash
-curl -X PATCH https://api.openproxy.ai/api/v1/provider-keys/{key_id} \
+curl -X PATCH http://localhost:8000/api/v1/provider-keys/{key_id} \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -200,7 +200,7 @@ Uses standard fnmatch glob syntax:
 When creating or updating a provider key, include `model_patterns`:
 
 ```bash
-curl -X POST https://api.openproxy.ai/api/v1/provider-keys \
+curl -X POST http://localhost:8000/api/v1/provider-keys \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -239,7 +239,7 @@ Routing: 100% chance to use Key A (only match) instead of falling back to all ke
 Update provider key metadata (alias, weight, active status):
 
 ```bash
-curl -X PATCH https://api.openproxy.ai/api/v1/provider-keys/{key_id} \
+curl -X PATCH http://localhost:8000/api/v1/provider-keys/{key_id} \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -266,7 +266,7 @@ Note: You cannot update the raw API key via PATCH. Use key rotation instead.
 Rotate a provider key to re-encrypt it with a fresh Fernet token (zero-downtime):
 
 ```bash
-curl -X POST https://api.openproxy.ai/api/v1/provider-keys/{key_id}/rotate \
+curl -X POST http://localhost:8000/api/v1/provider-keys/{key_id}/rotate \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
 ```
 
@@ -299,7 +299,7 @@ curl -X POST https://api.openproxy.ai/api/v1/provider-keys/{key_id}/rotate \
 Prevent a key from being used without deleting it:
 
 ```bash
-curl -X PATCH https://api.openproxy.ai/api/v1/provider-keys/{key_id} \
+curl -X PATCH http://localhost:8000/api/v1/provider-keys/{key_id} \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -314,7 +314,7 @@ The key record remains in the database (for audit) but is excluded from routing 
 Permanently remove a provider key:
 
 ```bash
-curl -X DELETE https://api.openproxy.ai/api/v1/provider-keys/{key_id} \
+curl -X DELETE http://localhost:8000/api/v1/provider-keys/{key_id} \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
 ```
 
@@ -386,7 +386,7 @@ Provider keys can be tagged with a `region` to enforce data residency. When an o
 
 ```bash
 # Create an EU-only key
-curl -X POST https://api.openproxy.ai/api/v1/provider-keys \
+curl -X POST http://localhost:8000/api/v1/provider-keys \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{

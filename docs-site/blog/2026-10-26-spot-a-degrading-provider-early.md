@@ -39,7 +39,7 @@ Every request passes through the gateway, so every request is recorded with its 
 **Request logs and queries.** Logs filter by model, status and date, and each entry shows the provider, latency and cost. For a custom cut, admins can use the analytics query endpoint. For example, errors and tail latency per model per day:
 
 ```bash
-curl -X POST https://api.openproxy.ai/api/v1/analytics/query \
+curl -X POST http://localhost:8000/api/v1/analytics/query \
   -H "Authorization: Bearer $OPENPROXY_SESSION_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{

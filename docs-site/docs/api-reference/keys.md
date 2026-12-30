@@ -27,7 +27,7 @@ DELETE /api/v1/api-keys/{key_id}
 ### Create a key
 
 ```bash
-curl -X POST https://api.openproxy.ai/api/v1/api-keys \
+curl -X POST http://localhost:8000/api/v1/api-keys \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{
     "name": "prod-eng-platform",
@@ -92,7 +92,7 @@ Deactivating the owner (see [users](/api-reference/organizations-teams-users)) a
 
 ```bash
 # Replace a key: create the new one, switch the app, then revoke the old
-curl -X DELETE https://api.openproxy.ai/api/v1/api-keys/$OLD_KEY_ID \
+curl -X DELETE http://localhost:8000/api/v1/api-keys/$OLD_KEY_ID \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -111,7 +111,7 @@ All provider-key endpoints need the `admin` role (`403` otherwise).
 ### Register a provider key
 
 ```bash
-curl -X POST https://api.openproxy.ai/api/v1/provider-keys \
+curl -X POST http://localhost:8000/api/v1/provider-keys \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{
     "provider": "openai",
