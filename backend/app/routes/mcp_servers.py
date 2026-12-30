@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
 from app.dependencies import CurrentUser, get_db
 from app.models.mcp_server import McpServer
 from app.models.mcp_tool import McpTool
@@ -24,11 +25,22 @@ from app.services.mcp_client import McpUpstreamError, call_upstream
 from app.services.mcp_content import list_definitions
 from app.services.mcp_gateway import UpstreamServer
 from app.services.mcp_pinning import PIN_OFF, DbPinStore, approve_tool, block_tool
-from app.utils.ssrf import is_safe_https_url
+from app.utils.ssrf import is_safe_https_url, resolve_safe_url
 
 router = APIRouter(prefix="/api/v1/mcp-servers", tags=["MCP Gateway"])
 
 _ADMIN_ONLY = "Only organization admins can manage MCP servers"
+
+
+def _url_refusal(url: str) -> str | None:
+	"""Why this server URL may not be registered, or None. The connection is checked again on every call."""
+	if settings.ALLOW_INTERNAL_MCP_SERVERS:
+		if resolve_safe_url(url, internal=True)[0]:
+			return None
+		return "URL must be http(s), resolve, and not point at a link-local, multicast, unspecified or cloud metadata address"
+	if is_safe_https_url(url):
+		return None
+	return "URL must be HTTPS and resolve to a public address (internal servers need the operator setting ALLOW_INTERNAL_MCP_SERVERS)"
 
 
 def _require_admin(user) -> None:
@@ -59,11 +71,8 @@ async def create_mcp_server(
 	db: AsyncSession = Depends(get_db),
 ) -> McpServerResponse:
 	_require_admin(current_user)
-	if not is_safe_https_url(payload.url):
-		raise HTTPException(
-			status_code=status.HTTP_400_BAD_REQUEST,
-			detail="URL must be HTTPS and resolve to a public address",
-		)
+	if reason := _url_refusal(payload.url):
+		raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=reason)
 	server = McpServer(
 		org_id=current_user.org_id,
 		name=payload.name,

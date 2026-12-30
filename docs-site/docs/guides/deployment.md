@@ -182,7 +182,7 @@ Uninstalling does not delete PersistentVolumeClaims; remove them yourself if you
 - [ ] `/ready` used for readiness; `podDisruptionBudget.minAvailable` is lower than the minimum replica count.
 - [ ] If `/metrics` is scraped, set `METRICS_BEARER_TOKEN`: the labels include organization ids and models.
 - [ ] `DEBUG` is `"false"`.
-- [ ] Optional sidecars (ClickHouse, Langfuse) are off unless you run them; `ALLOW_INTERNAL_PROVIDER_ENDPOINTS` is left off on shared deployments.
+- [ ] Optional sidecars (ClickHouse, Langfuse) are off unless you run them; `ALLOW_INTERNAL_PROVIDER_ENDPOINTS` and `ALLOW_INTERNAL_MCP_SERVERS` are left off on shared deployments.
 - [ ] Docker Compose files are not used for production: the main one reloads code from disk, and the demo one has public credentials.
 
 ## Troubleshooting

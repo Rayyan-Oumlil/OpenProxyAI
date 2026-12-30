@@ -13,7 +13,7 @@ Agents that use the [Model Context Protocol](https://modelcontextprotocol.io) us
 
 ## 1. Register your tool servers
 
-Only admins can register servers. The server's URL must use HTTPS and resolve to a public address. The optional `auth_header` is the credential the gateway sends to that server. It is stored encrypted and is never returned by the API.
+Only admins can register servers. By default the server's URL must use HTTPS and resolve to a public address ([internal servers](#internal-tool-servers) need an operator setting). The optional `auth_header` is the credential the gateway sends to that server. It is stored encrypted and is never returned by the API.
 
 ```bash
 curl -X POST https://gateway.your-company.com/api/v1/mcp-servers \
@@ -29,6 +29,20 @@ curl -X POST https://gateway.your-company.com/api/v1/mcp-servers \
 | `DELETE` | `/api/v1/mcp-servers/{id}` | admin |
 
 Server names may only use lowercase letters, digits and single hyphens. That rule keeps the tool names below unambiguous. Every create, update and delete is recorded in the admin audit log.
+
+### Internal tool servers
+
+Tool servers inside your own network (private addresses, or plain `http`) are refused until the operator of the gateway sets `ALLOW_INTERNAL_MCP_SERVERS=true`. It applies to every organization on the deployment, so leave it off on a multi-tenant one: it lets an org admin aim the gateway at the operator's private network.
+
+With the setting on:
+
+- `http://` and `https://` URLs are accepted, on private, loopback or public addresses.
+- Link-local, multicast, unspecified and cloud-metadata addresses are still refused.
+- The gateway still resolves the name once per call, checks every address and connects to the one it checked. Redirects are still rejected, and HTTPS certificates are still verified against the hostname. For a private certificate authority, set `SSL_CERT_FILE` to its CA bundle.
+- Plain `http` sends the `auth_header` and tool data unencrypted. Use HTTPS wherever the server offers it.
+- If the gateway runs behind an `HTTP_PROXY` or `HTTPS_PROXY`, add your internal servers' IP addresses to `NO_PROXY`; the gateway connects by IP, so hostnames there do not match.
+
+The setting is checked on every call, so switching it off also cuts off internal servers that are already registered.
 
 ## 2. Point your agent at the gateway
 

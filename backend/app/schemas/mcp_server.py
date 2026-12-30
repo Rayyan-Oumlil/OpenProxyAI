@@ -16,7 +16,7 @@ ServerName = Annotated[str, StringConstraints(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$
 
 class McpServerCreateRequest(BaseModel):
 	name: ServerName
-	url: str = Field(min_length=9, max_length=2048, description="Streamable HTTP endpoint (HTTPS, public address).")
+	url: str = Field(min_length=9, max_length=2048, description="Streamable HTTP endpoint. HTTPS and public, unless the operator allows internal servers.")
 	auth_header: str | None = Field(
 		default=None, min_length=1, max_length=4096,
 		description="Authorization header value sent upstream. Stored encrypted, never returned.",
