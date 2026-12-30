@@ -1,5 +1,6 @@
 """Pydantic Settings — all configuration loaded from environment variables."""
 
+import os
 import re
 from typing import Any
 
@@ -328,6 +329,8 @@ class Settings(BaseSettings):
                     "AIRGAP_MODE=true requires a valid LICENSE_KEY (min 16 characters). "
                     "Set LICENSE_KEY environment variable."
                 )
+            # LiteLLM otherwise downloads its price list from GitHub when imported.
+            os.environ["LITELLM_LOCAL_MODEL_COST_MAP"] = "True"
         return self
 
     @field_validator("POLICY_ALLOWED_MODELS", "POLICY_BLOCKED_KEYWORDS", mode="before")
