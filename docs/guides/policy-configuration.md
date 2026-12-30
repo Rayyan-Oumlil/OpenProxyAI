@@ -37,7 +37,7 @@ curl -X GET http://localhost:8000/api/v1/organizations/current/policy \
   "allowed_models": ["openai/gpt-4o", "anthropic/claude-3-sonnet"],
   "blocked_keywords": ["password", "secret"],
   "pii_detection_enabled": true,
-  "pii_entities": ["PERSON", "EMAIL", "PHONE_NUMBER", "CREDIT_CARD"],
+  "pii_entities": ["EMAIL_ADDRESS", "US_SSN", "CREDIT_CARD"],
   "model_rate_limits": {
     "openai/gpt-4o": {
       "rpm": 60,
@@ -64,7 +64,7 @@ curl -X PATCH http://localhost:8000/api/v1/organizations/current/policy \
     "allowed_models": ["openai/gpt-4o", "anthropic/claude-3-sonnet"],
     "blocked_keywords": ["password", "api_key"],
     "pii_detection_enabled": true,
-    "pii_entities": ["EMAIL", "CREDIT_CARD"],
+    "pii_entities": ["US_SSN", "CREDIT_CARD"],
     "prompt_injection_detection_enabled": true,
     "response_guardrails_enabled": true,
     "response_pii_redact": true
@@ -80,13 +80,13 @@ curl -X PATCH http://localhost:8000/api/v1/organizations/current/policy \
 | `enforcement_mode` | `"off" \| "log_only" \| "enforce"` | `"off"` | How violations are handled |
 | `allowed_models` | array[string] | `[]` | Allowlist of model names; empty = allow all |
 | `blocked_keywords` | array[string] | `[]` | Words/phrases that trigger a violation (case-insensitive substring match) |
-| `pii_detection_enabled` | boolean | `true` | Enable PII detection (requires Presidio service) |
+| `pii_detection_enabled` | boolean | `true` | Enable PII detection (built in; no extra service needed) |
 | `default_data_class` | string | `internal` | Class of a request with no sign of being more sensitive: `public`, `internal`, `confidential` or `secret` |
 | `data_class_map` | object | `{}` | Entity kind to class, e.g. `{"ssn": "secret"}`; overrides the built-in defaults (SSN and payment card are `confidential`). A name only has an effect if the detector can report it: `email`, `ssn` and `payment_card` out of the box, or Presidio's entity types (`US_SSN`, `PERSON`, ...) when Presidio is installed. Any other name is stored but never matches |
 | `routing_mode` | string | `off` | `off`: nothing changes. `log_only`: decide and record which registry models are authorized, never refuse. `enforce`: only models in the model registry that are cleared for the request's class may serve it (see Model registry). Turning on `enforce` needs at least one enabled model with an active provider key |
 | `max_risk_rating` | string | `high` | Registry models rated above this (`low`, `medium`, `high`) are never authorized |
 | `routing_quality_signal` | string | `off` | `off`: a `cap:NAME` request gets the cheapest, then lowest-risk, authorized model with that capability. `feedback`: among those same authorized models, prefer the one with the better `thumbs` feedback from the last 30 days (see below). Never adds a model to the authorized set |
-| `pii_entities` | array[string] | `[]` | Entity types to detect (e.g., `["EMAIL", "CREDIT_CARD", "PERSON"]`) |
+| `pii_entities` | array[string] | `[]` | Kinds of PII to detect, e.g. `["US_SSN", "CREDIT_CARD"]`; empty = all. See [PII Detection](#pii-detection) |
 | `model_rate_limits` | object | `{}` | Per-model rate limits (see below) |
 | `prompt_injection_detection_enabled` | boolean | `false` | Detect prompt injection patterns |
 | `response_guardrails_enabled` | boolean | `false` | Check LLM responses for violations |
@@ -161,36 +161,36 @@ Regex-based PII detection is active by default — no additional setup required.
 
 Presidio NLP is available but disabled by default due to image size (+800MB) — uncomment `presidio-analyzer` in `requirements.txt` to enable.
 
-### Configuration
+### Choosing what is detected
+
+`pii_entities` narrows detection to the kinds you list. It applies to blocking (requests, MCP tool arguments and responses), response redaction and data classification. An empty list means all.
+
+| Value | Kind reported |
+|-------|---------------|
+| `EMAIL_ADDRESS` | `email` |
+| `US_SSN` | `ssn` |
+| `CREDIT_CARD` | `payment_card` |
+
+The reported names (`email`, `ssn`, `payment_card`) and `EMAIL` are accepted too.
+
+For example, to let tools receive email addresses while still blocking SSNs and card numbers:
 
 ```json
 {
   "pii_detection_enabled": true,
-  "pii_entities": [
-    "EMAIL",
-    "PHONE_NUMBER",
-    "CREDIT_CARD",
-    "PERSON",
-    "DATE_TIME",
-    "DOMAIN_NAME",
-    "LOCATION",
-    "IP_ADDRESS"
-  ]
+  "pii_entities": ["US_SSN", "CREDIT_CARD"]
 }
 ```
 
-**Supported Entities (Presidio NLP, when enabled):**
+With the built-in detector:
 
-| Entity | Description |
-|--------|-------------|
-| `EMAIL` | Email addresses |
-| `PHONE_NUMBER` | Phone numbers (international) |
-| `CREDIT_CARD` | Credit card numbers |
-| `PERSON` | Person names |
-| `DATE_TIME` | Dates, times, timestamps |
-| `DOMAIN_NAME` | Domain names and URLs |
-| `LOCATION` | Geographic locations |
-| `IP_ADDRESS` | IPv4/IPv6 addresses |
+- Saving a new name it cannot find (a typo, or `PERSON`) is refused with HTTP 422, as is a list with none of the names above.
+- Names already stored, such as those a compliance template adds, may stay. They have no effect until Presidio is installed.
+- A stored list with none of the names above checks all three kinds, so detection is never switched off by accident.
+- A kind you leave out is also not classified: leaving out `US_SSN` means an SSN no longer raises a request to `confidential`.
+- Stored copies are not affected: captured payloads and feedback comments are always redacted for all three kinds.
+
+**With Presidio installed**, use Presidio's entity types (`EMAIL_ADDRESS`, `PHONE_NUMBER`, `CREDIT_CARD`, `US_SSN`, `PERSON`, `LOCATION`, `IP_ADDRESS`, ...). Presidio receives the list as written.
 
 When PII is detected:
 
