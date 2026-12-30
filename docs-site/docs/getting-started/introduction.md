@@ -44,6 +44,7 @@ See [Request Pipeline](/core-concepts/request-pipeline) for the full detail on e
 
 ## Where to go next
 
+- **[Live demo](https://admin-console-ecru.vercel.app/demo)** — the admin console with made-up data, one click, nothing to install
 - **[Quickstart](/getting-started/quickstart)** — install, get a key, send your first request
 - **[Authentication](/getting-started/authentication)** — API keys, headers, and permissions
 - **[Policies & Guardrails](/core-concepts/policies-and-guardrails)** — configure what gets blocked or logged

@@ -6,7 +6,7 @@ An LLM gateway for organizations that must prove what their AI did. It sits betw
 
 It is OpenAI-compatible: change the `base_url`, keep your SDK.
 
-Site: [openproxyai.com](https://openproxyai.com) (the home page has a request console that runs a browser port of the PII detector and shows the resulting audit record). Docs and blog: [docs.openproxyai.com](https://docs.openproxyai.com).
+Site: [openproxyai.com](https://openproxyai.com) (the home page has a request console that runs a browser port of the PII detector and shows the resulting audit record). Docs and blog: [docs.openproxyai.com](https://docs.openproxyai.com). [Live demo of the console](https://admin-console-ecru.vercel.app/demo): made-up data, nothing to install. The site is also [in French](https://openproxyai.com/fr).
 
 ## What it does
 
