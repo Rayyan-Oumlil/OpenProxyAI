@@ -27,7 +27,9 @@ class TimingMiddleware:
             if message["type"] == "http.response.start":
                 elapsed_ms = int((time.perf_counter() - start) * 1000)
                 headers: list[Any] = list(message.get("headers", []))
-                headers.append((b"x-openproxyai-latency-ms", str(elapsed_ms).encode()))
+                # A route that measured its own latency keeps it: a second value makes the header unreadable to clients
+                if not any(name.lower() == b"x-openproxyai-latency-ms" for name, _ in headers):
+                    headers.append((b"x-openproxyai-latency-ms", str(elapsed_ms).encode()))
                 message["headers"] = headers
             await send(message)
 
