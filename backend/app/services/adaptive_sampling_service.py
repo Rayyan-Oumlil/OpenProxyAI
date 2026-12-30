@@ -34,7 +34,8 @@ async def run_adaptive_sampling(redis: Redis, db: AsyncSession) -> int:
     Returns count of keys updated.
     """
     minutes = getattr(settings, "ADAPTIVE_LB_SAMPLE_MINUTES", 10)
-    cutoff = datetime.now(UTC) - timedelta(minutes=minutes)
+    # request_logs.created_at has no time zone and holds UTC
+    cutoff = datetime.now(UTC).replace(tzinfo=None) - timedelta(minutes=minutes)
 
     stmt = text("""
         SELECT
