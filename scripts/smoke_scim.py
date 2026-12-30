@@ -53,11 +53,11 @@ def main():
         status, _, config = scim("GET", "/ServiceProviderConfig")
         check("ServiceProviderConfig: patch yes, bulk no, filter yes", status == 200 and config["patch"]["supported"] and not config["bulk"]["supported"] and config["filter"]["supported"], config)
         status, _, types = scim("GET", "/ResourceTypes")
-        check("ResourceTypes lists User only", status == 200 and [r["id"] for r in types["Resources"]] == ["User"], types)
+        check("ResourceTypes lists User and Group", status == 200 and [r["id"] for r in types["Resources"]] == ["User", "Group"], types)
         status, _, schemas = scim("GET", "/Schemas")
-        check("Schemas describes User", status == 200 and schemas["Resources"][0]["id"] == USER, schemas)
+        check("Schemas describes User and Group", status == 200 and schemas["Resources"][0]["id"] == USER, schemas)
         status, _, groups = scim("GET", "/Groups")
-        check("Groups: honest 404 in the SCIM shape", status == 404 and groups.get("schemas") == [ERROR], (status, groups))
+        check("Groups: listed", status == 200 and groups.get("totalResults") == 0, (status, groups))
 
         address = f"scim-smoke-{uuid.uuid4().hex[:8]}@example.com"
         status, hdr, user = scim("POST", "/Users", {"schemas": [USER], "userName": address.upper(), "name": {"givenName": "Smoke", "familyName": "User"}, "externalId": "smoke-ext", "active": True})

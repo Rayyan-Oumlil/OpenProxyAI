@@ -5,12 +5,17 @@ Lazy-init singleton — safe to import always.
 All operations are fire-and-forget; exceptions never propagate to caller.
 """
 from __future__ import annotations
+import asyncio
 import logging
+from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 
 logger = logging.getLogger(__name__)
 
 _client = None
 _initialized = False
+# One thread: the client is not safe for concurrent queries, and a slow server must not fill the shared pool
+_writer = ThreadPoolExecutor(max_workers=1, thread_name_prefix="clickhouse")
 
 
 def _get_client():
@@ -71,7 +76,8 @@ async def write_log(log_data: dict) -> None:
             str(log_data.get("policy_action", "")),
             log_data.get("created_at"),
         ]
-        client.insert(
+        insert = partial(
+            client.insert,
             f"{settings.CLICKHOUSE_DATABASE}.request_logs_ch",
             [row],
             column_names=[
@@ -81,5 +87,6 @@ async def write_log(log_data: dict) -> None:
                 "status_code", "policy_action", "created_at",
             ],
         )
+        await asyncio.get_running_loop().run_in_executor(_writer, insert)
     except Exception as exc:
         logger.warning("ClickHouse write_log failed: %s", exc)

@@ -44,6 +44,7 @@ from app.schemas.conversation import (
 	TurnResponse,
 )
 from app.services import behavior as behavior_mod
+from app.services.context_reuse import blocks_sharing
 from app.services.admin_audit_service import get_ip, log_admin_action
 from app.services.request_gate import behavior_headers
 from app.services.data_class import DATA_CLASSES
@@ -183,6 +184,19 @@ async def _responses(db: AsyncSession, user, rows: list[Conversation]) -> list[C
 	]
 
 
+async def _check_wider_share(db: AsyncSession, redis, row: Conversation) -> None:
+	"""Answers written from other conversations of the space may quote them, so sharing this one shares that too."""
+	if await redis.get(f"conversation-turn:{row.id}"):  # an answer in flight is not recorded yet, so it cannot be checked
+		raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"error": "turn_in_progress", "detail": "Wait for the current answer, then share."})
+	with db.no_autoflush:
+		blocked = await blocks_sharing(db, row, visibility=row.visibility, team_id=row.team_id)
+	if blocked:
+		raise HTTPException(
+			status_code=status.HTTP_409_CONFLICT,
+			detail={"error": "reused_context", "detail": "An answer here used another conversation that these readers cannot see. Share that one first, or start a new conversation."},
+		)
+
+
 @router.post("", response_model=ConversationResponse, status_code=status.HTTP_201_CREATED)
 async def create_conversation(
 	payload: ConversationCreate, current_user: CurrentUser, db: AsyncSession = Depends(get_db), redis=Depends(get_redis)
@@ -277,10 +291,11 @@ async def list_turns(conversation_id: UUID, current_user: CurrentUser, db: Async
 
 @router.patch("/{conversation_id}", response_model=ConversationResponse)
 async def update_conversation(
-	conversation_id: UUID, payload: ConversationUpdate, current_user: CurrentUser, db: AsyncSession = Depends(get_db)
+	conversation_id: UUID, payload: ConversationUpdate, current_user: CurrentUser, db: AsyncSession = Depends(get_db), redis=Depends(get_redis)
 ) -> ConversationResponse:
 	row = await load_owned(db, current_user, conversation_id)
 	changes = payload.model_fields_set
+	before = (row.visibility, row.team_id)
 	if "title" in changes:
 		row.title = payload.title
 	if "tags" in changes:
@@ -310,6 +325,8 @@ async def update_conversation(
 		else:
 			await _validate_team(db, current_user, team_id)
 		row.visibility, row.team_id = visibility, team_id
+	if (row.visibility, row.team_id) != before and row.visibility != PRIVATE:
+		await _check_wider_share(db, redis, row)
 	row.updated_at = func.now()
 	await db.commit()
 	await db.refresh(row)

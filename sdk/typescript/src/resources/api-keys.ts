@@ -27,6 +27,7 @@ export class APIKeysResource {
   async list(): Promise<APIKeyResponse[]> {
     const { data } = await this.client.request<APIKeyResponse[]>({
       method: 'GET',
+      admin: true,
       path: '/api/v1/api-keys',
     });
     return data;
@@ -35,6 +36,7 @@ export class APIKeysResource {
   async create(params: APIKeyCreateParams = {}): Promise<APIKeyCreatedResponse> {
     const { data } = await this.client.request<APIKeyCreatedResponse>({
       method: 'POST',
+      admin: true,
       path: '/api/v1/api-keys',
       body: params,
     });
@@ -44,6 +46,7 @@ export class APIKeysResource {
   async delete(keyId: string): Promise<void> {
     await this.client.request<void>({
       method: 'DELETE',
+      admin: true,
       path: `/api/v1/api-keys/${keyId}`,
     });
   }

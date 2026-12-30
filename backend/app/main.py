@@ -40,6 +40,7 @@ from app.routes.model_registry import router as model_registry_router
 from app.routes.policy_preview import router as policy_preview_router
 from app.routes.scim import router as scim_router
 from app.routes.scim_admin import router as scim_admin_router
+from app.routes.scim_groups import router as scim_groups_router
 from app.routes.provider_keys import router as provider_keys_router
 from app.routes.experiments import router as experiments_router
 from app.routes.datasets import router as datasets_router
@@ -487,6 +488,7 @@ app.include_router(model_registry_router)
 app.include_router(policy_preview_router)
 app.include_router(scim_admin_router)
 app.include_router(scim_router)
+app.include_router(scim_groups_router)
 
 if settings.PROMETHEUS_ENABLED:
     app.include_router(metrics_router)

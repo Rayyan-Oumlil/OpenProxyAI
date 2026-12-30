@@ -1,11 +1,11 @@
 ---
 title: Single sign-on and SCIM
-description: "Connect an OpenID Connect identity provider for console sign-in and let Okta or Microsoft Entra ID provision users through SCIM 2.0."
+description: "Connect an OpenID Connect or SAML 2.0 identity provider for console sign-in and let Okta or Microsoft Entra ID provision users through SCIM 2.0."
 ---
 
 # Single sign-on and SCIM
 
-Single sign-on (SSO) lets your team sign in to the admin console through your own identity provider (IdP) instead of a password. SCIM (System for Cross-domain Identity Management) lets the same IdP create, update and deactivate OpenProxyAI users automatically. Both are available on plans that include SSO (Enterprise) and are set up by an organization admin. SSO uses OpenID Connect (OIDC); SAML is not supported.
+Single sign-on (SSO) lets your team sign in to the admin console through your own identity provider (IdP) instead of a password. SCIM (System for Cross-domain Identity Management) lets the same IdP create, update and deactivate OpenProxyAI users automatically. Both are available on plans that include SSO (Enterprise) and are set up by an organization admin. SSO uses OpenID Connect (OIDC) or SAML 2.0.
 
 All `/api/v1/...` calls below are authenticated as an admin, as described in [Authentication](/getting-started/authentication). The SCIM endpoints under `/scim/v2` use a separate SCIM token.
 
@@ -54,9 +54,47 @@ Other connection endpoints: `GET /api/v1/sso/connections` lists the organization
 
 The gateway matches the IdP's `email` claim to a user in your organization. A user who is not found is created on first sign-in with the **developer** role and no password; an existing user keeps their role. Change roles in the console; see [Managing your organization](/admin-console/managing-your-organization).
 
+## Single sign-on (SAML 2.0)
+
+Sign-in starts at the gateway (service-provider initiated). Sign-in started from the IdP's app dashboard is not supported.
+
+### Create a connection
+
+```bash
+curl -X POST https://gateway.example.com/api/v1/sso/connections \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "protocol": "saml",
+    "provider_name": "Okta",
+    "idp_entity_id": "http://www.okta.com/exk1a2b3c4",
+    "idp_sso_url": "https://acme.okta.com/app/acme/exk1a2b3c4/sso/saml",
+    "idp_x509_cert": "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----"
+  }'
+```
+
+All three `idp_*` values come from your IdP. Then register the gateway there. With the `id` from the response:
+
+| At the IdP | Value |
+|---|---|
+| Audience / SP entity ID | `{APP_BASE_URL}/api/v1/auth/saml/{id}/metadata` (this URL also serves the SP metadata) |
+| ACS / single sign-on URL | `{APP_BASE_URL}/api/v1/auth/saml/{id}/acs` |
+| Name ID | The user's email address |
+
+Users sign in at `{APP_BASE_URL}/api/v1/auth/saml/{id}/login` and land in the console like OIDC users.
+
+### What is checked
+
+- The **assertion** must be signed with the certificate you registered (SHA-256 or stronger). Encrypted assertions and signed requests are not supported.
+- Issuer, audience, destination, recipient and validity window must match, and the answer must be to a request the gateway sent in the last 10 minutes.
+- Each request is answered once and each assertion is accepted once.
+- The email is taken from an `email` or `mail` attribute, otherwise from the Name ID. An address that already belongs to another organization is refused (`403`).
+
+When the IdP rotates its certificate, delete the connection and create it again; the new `id` changes the URLs registered at the IdP.
+
 ## SCIM provisioning
 
-SCIM 2.0 lets your IdP (Okta, Microsoft Entra ID, or anything that speaks SCIM) manage users for you: a new hire appears in OpenProxyAI and a leaver is deactivated without anyone opening the console.
+SCIM 2.0 lets your IdP (Okta, Microsoft Entra ID, or anything that speaks SCIM) manage users and teams for you: a new hire appears in OpenProxyAI and a leaver is deactivated without anyone opening the console.
 
 | | |
 |---|---|
@@ -64,7 +102,7 @@ SCIM 2.0 lets your IdP (Okta, Microsoft Entra ID, or anything that speaks SCIM) 
 | Updates name, email, `active` | Yes (PATCH and PUT). |
 | Deactivates users | Yes. `DELETE` and `active: false` both deactivate; the user's request history stays. |
 | Sets roles | **Never.** A request that carries `roles` is refused (`400`), so provisioning can never grant admin. |
-| Groups | Not supported (`404`). Manage teams in OpenProxyAI. |
+| Groups | Yes. A group is a team and its members are the team's members; see [Groups](#groups). |
 | Bulk, sort, ETags, password changes | Not supported (advertised as such in `ServiceProviderConfig`). |
 
 ### Ownership rules
@@ -111,9 +149,18 @@ The `token` is shown once (the response is sent with `Cache-Control: no-store`);
 | SCIM base URL | `https://<your-gateway>/scim/v2` |
 | Authentication | HTTP header, bearer token: `Authorization: Bearer scim_...` |
 | Unique identifier | `userName` (the user's email) |
-| Supported actions | Create, update, deactivate users. Leave **Push groups** off. |
+| Supported actions | Create, update, deactivate users. **Push groups** is optional. |
 
 Okta: add a SCIM 2.0 app, choose "HTTP Header" authentication, and enable Create Users, Update User Attributes and Deactivate Users. Entra ID: Enterprise application, Provisioning, Automatic; paste the base URL as Tenant URL and the token as Secret Token, then run Test Connection.
+
+### Groups
+
+`/scim/v2/Groups` supports create, read, filter by `displayName`, `externalId` or `id`, replace, patch (add and remove members, rename) and delete.
+
+- SCIM sees only the teams it created. Pushing a group with the name of a team made in the console returns `409`; rename one of the two.
+- Members must be users of your organization. Membership gives access to what is shared with that team: conversations, project spaces, team analytics and team tool grants. It never changes a role.
+- Deleting a group removes all its members and stops SCIM managing the team. The team stays, so budgets on its API keys are not lifted. Pushing the same group again picks the team back up.
+- Team budgets are set in the console.
 
 ### How users map
 

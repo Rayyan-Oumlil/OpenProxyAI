@@ -192,6 +192,7 @@ class SpaceCreate(BaseModel):
 
 	name: SpaceName
 	team_id: uuid.UUID | None = None
+	reuse_context: bool = False
 
 
 class SpaceUpdate(BaseModel):
@@ -201,6 +202,7 @@ class SpaceUpdate(BaseModel):
 
 	name: SpaceName | None = None
 	team_id: uuid.UUID | None = None
+	reuse_context: bool | None = None
 
 	@field_validator("name", mode="before")
 	@classmethod
@@ -216,6 +218,7 @@ class SpaceResponse(BaseModel):
 	team_id: uuid.UUID | None
 	owner_id: uuid.UUID
 	is_owner: bool
+	reuse_context: bool
 	# Only conversations the caller could already read: a space never reveals that a private conversation exists.
 	conversation_count: int
 	created_at: datetime

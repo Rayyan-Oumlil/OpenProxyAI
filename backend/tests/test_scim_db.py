@@ -219,11 +219,9 @@ async def test_discovery_documents_describe_what_is_supported(scim):
     assert config["patch"]["supported"] is True and config["bulk"]["supported"] is False and config["sort"]["supported"] is False
     assert config["authenticationSchemes"][0]["type"] == "oauthbearertoken"
     types = (await scim.a("GET", "/ResourceTypes")).json()
-    assert [r["id"] for r in types["Resources"]] == ["User"]  # no Group resource
+    assert [r["id"] for r in types["Resources"]] == ["User", "Group"]
     schemas = (await scim.a("GET", "/Schemas")).json()
     assert schemas["Resources"][0]["id"] == ADMIN_USER
-    scim_error(await scim.a("GET", "/Groups"), 404)
-    scim_error(await scim.a("POST", "/Groups", {"displayName": "x"}), 404)
     scim_error(await scim.a("GET", "/Nope"), 404)
 
 

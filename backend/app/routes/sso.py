@@ -1,12 +1,13 @@
-"""SSO management and OIDC callback endpoints."""
+"""SSO management, OIDC callback and SAML endpoints."""
 
 from __future__ import annotations
 
 import json
 import time
+import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Query, status
-from fastapi.responses import RedirectResponse
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, Query, status
+from fastapi.responses import RedirectResponse, Response
 from pydantic import BaseModel
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,7 +16,7 @@ from app.config import settings
 from app.dependencies import CurrentUser, get_db, get_redis, get_real_ip
 from app.models.organization import Organization
 from app.schemas.sso import SSOConnectionCreateRequest, SSOConnectionResponse
-from app.services import sso_service
+from app.services import saml_service, sso_service
 from app.services.plan_service import assert_plan_allows
 
 router = APIRouter(tags=["SSO"])
@@ -57,12 +58,16 @@ async def create_sso_connection(
     current_user: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ) -> SSOConnectionResponse:
-    """Create a new SSO/OIDC connection for the current org (admin only, enterprise plan)."""
+    """Create a new OIDC or SAML connection for the current org (admin only, enterprise plan)."""
     _require_admin(current_user)
     org = await db.get(Organization, current_user.org_id)
     if org is None:
         raise HTTPException(status_code=404, detail="Organization not found")
     assert_plan_allows(org, "sso_enabled")
+
+    if payload.protocol == "saml":
+        conn = await sso_service.create_saml_connection(db, str(current_user.org_id), payload)
+        return SSOConnectionResponse.model_validate(conn)
 
     conn = await sso_service.create_sso_connection(
         db=db,
@@ -188,3 +193,32 @@ async def sso_exchange_code(
         access_token=access_token,
         refresh_token=refresh_token,
     )
+
+
+@router.get("/api/v1/auth/saml/{connection_id}/metadata")
+async def saml_metadata(connection_id: uuid.UUID, db: AsyncSession = Depends(get_db)) -> Response:
+    """Service-provider metadata to register with the identity provider."""
+    conn = await saml_service.load_connection(db, connection_id)
+    return Response(content=saml_service.metadata(conn), media_type="application/samlmetadata+xml")
+
+
+@router.get("/api/v1/auth/saml/{connection_id}/login")
+async def saml_login(connection_id: uuid.UUID, db: AsyncSession = Depends(get_db), redis: Redis = Depends(get_redis)) -> RedirectResponse:
+    """Start a sign-in: redirects to the identity provider."""
+    conn = await saml_service.load_connection(db, connection_id)
+    return RedirectResponse(url=await saml_service.login_url(redis, conn), status_code=302)
+
+
+@router.post("/api/v1/auth/saml/{connection_id}/acs")
+async def saml_acs(
+    connection_id: uuid.UUID,
+    saml_response: str = Form(..., alias="SAMLResponse", max_length=200_000),
+    relay_state: str = Form(..., alias="RelayState", max_length=80),
+    db: AsyncSession = Depends(get_db),
+    redis: Redis = Depends(get_redis),
+) -> RedirectResponse:
+    """The identity provider posts its signed answer here."""
+    conn = await saml_service.load_connection(db, connection_id)
+    access_token, refresh_token = await saml_service.complete(db, redis, conn, saml_response, relay_state)
+    code = await sso_service.create_sso_code(redis=redis, access_token=access_token, refresh_token=refresh_token)
+    return RedirectResponse(url=f"{_get_frontend_base_url()}/sso-callback?code={code}", status_code=303)

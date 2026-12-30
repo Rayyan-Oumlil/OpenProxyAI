@@ -8,7 +8,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
-ToolPattern = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_*?.\-]{1,200}$")]
+ToolPattern = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_*?.\-]+(:[A-Za-z0-9_*?.\-:/%#=&~+@]*)?$", max_length=200)]
 
 
 class TrustRuleCreateRequest(BaseModel):

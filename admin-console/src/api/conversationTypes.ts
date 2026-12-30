@@ -89,9 +89,11 @@ export type Space = {
   team_id: string | null;
   owner_id: string;
   is_owner: boolean;
+  /** Answers may draw on the other conversations of the space that every reader can open. */
+  reuse_context: boolean;
   /** Only conversations the caller could already read. */
   conversation_count: number;
   created_at: string;
 };
 export type SpaceCreate = { name: string; team_id?: string | null };
-export type SpaceUpdate = Partial<SpaceCreate>;
+export type SpaceUpdate = Partial<SpaceCreate> & { reuse_context?: boolean };

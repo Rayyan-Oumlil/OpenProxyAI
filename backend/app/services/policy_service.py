@@ -581,8 +581,8 @@ class PolicyService:
 				return keyword
 		return None
 
-	def _pii_hit(self, text: str, config: PolicyConfig) -> str | None:
-		if not config.pii_detection_enabled:
+	def _pii_hit(self, text: str, config: PolicyConfig, *, redaction_requested: bool = False) -> str | None:
+		if not (config.pii_detection_enabled or redaction_requested):
 			return None
 		if presidio_service.is_enabled():
 			entities = config.pii_entities or settings.PRESIDIO_ENTITIES
@@ -636,7 +636,8 @@ class PolicyService:
 					)
 
 		# Check PII in response
-		pii_entity = self._pii_hit(response_text, config)
+		# Asking for redaction is asking for detection, whatever the request-side PII setting says
+		pii_entity = self._pii_hit(response_text, config, redaction_requested=config.response_pii_redact)
 		if pii_entity:
 			if config.response_pii_redact:
 				redacted = self._redact_pii(response_text, config)

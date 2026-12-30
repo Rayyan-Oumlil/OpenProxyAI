@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.services.scim_groups import GROUP_SCHEMA
 from app.services.scim_resources import MAX_PAGE, USER_SCHEMA
 
 _LIST = "urn:ietf:params:scim:api:messages:2.0:ListResponse"
@@ -20,6 +21,10 @@ def _attr(name: str, type_: str = "string", **extra: Any) -> dict[str, Any]:
         "uniqueness": "none",
         **extra,
     }
+
+
+def _listing(resources: list[dict[str, Any]]) -> dict[str, Any]:
+    return {"schemas": [_LIST], "totalResults": len(resources), "startIndex": 1, "itemsPerPage": len(resources), "Resources": resources}
 
 
 def service_provider_config(base_url: str) -> dict[str, Any]:
@@ -50,11 +55,20 @@ def resource_types(base_url: str) -> dict[str, Any]:
         "id": "User",
         "name": "User",
         "endpoint": "/Users",
-        "description": "A person who can sign in to the admin console. Groups are not supported.",
+        "description": "A person who can sign in to the admin console.",
         "schema": USER_SCHEMA,
         "meta": {"resourceType": "ResourceType", "location": f"{base_url}/scim/v2/ResourceTypes/User"},
     }
-    return {"schemas": [_LIST], "totalResults": 1, "startIndex": 1, "itemsPerPage": 1, "Resources": [user]}
+    group = {
+        "schemas": ["urn:ietf:params:scim:schemas:core:2.0:ResourceType"],
+        "id": "Group",
+        "name": "Group",
+        "endpoint": "/Groups",
+        "description": "A team and its members. Roles are not provisioned through SCIM.",
+        "schema": GROUP_SCHEMA,
+        "meta": {"resourceType": "ResourceType", "location": f"{base_url}/scim/v2/ResourceTypes/Group"},
+    }
+    return _listing([user, group])
 
 
 def user_schema(base_url: str) -> dict[str, Any]:
@@ -84,5 +98,20 @@ def user_schema(base_url: str) -> dict[str, Any]:
     }
 
 
+def group_schema(base_url: str) -> dict[str, Any]:
+    return {
+        "schemas": ["urn:ietf:params:scim:schemas:core:2.0:Schema"],
+        "id": GROUP_SCHEMA,
+        "name": "Group",
+        "description": "A team. displayName is unique among the organization's teams.",
+        "attributes": [
+            _attr("displayName", required=True, uniqueness="server", caseExact=False),
+            _attr("externalId", caseExact=True),
+            _attr("members", "complex", multiValued=True, subAttributes=[_attr("value")]),
+        ],
+        "meta": {"resourceType": "Schema", "location": f"{base_url}/scim/v2/Schemas/{GROUP_SCHEMA}"},
+    }
+
+
 def schemas(base_url: str) -> dict[str, Any]:
-    return {"schemas": [_LIST], "totalResults": 1, "startIndex": 1, "itemsPerPage": 1, "Resources": [user_schema(base_url)]}
+    return _listing([user_schema(base_url), group_schema(base_url)])

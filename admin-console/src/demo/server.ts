@@ -466,6 +466,7 @@ const ROUTES: Route[] = [
   ...crud(`${API}/batch-jobs`, "jobs"),
 
   ["GET", /^\/api\/v1\/conversations$/, ({ query }) => visibleConversations(query)],
+  ["GET", /^\/api\/v1\/playground\/models$/, () => ({ models: db.models.filter((m) => m.enabled).map((m) => m.model_id) })],
   ["GET", /^\/api\/v1\/conversations\/models$/, () => db.models.filter((m) => m.enabled).map(({ model_id, max_data_class }) => ({ model_id, max_data_class }))],
   ["GET", /^\/api\/v1\/conversations\/teams$/, () => db.teams.map(({ id, name }) => ({ id, name }))],
   ["GET", /^\/api\/v1\/conversations\/([^/]+)\/turns$/, ({ ids: [id] }) => db.turns.filter((t) => t.conversation_id === id)],
@@ -482,7 +483,7 @@ const ROUTES: Route[] = [
     visibility: "private", team_id: null, tags: [], system_prompt: null, ...body, ...inSpace(body.space_id), id: newId(), owner_id: ME.id, owner_email: ME.email, is_owner: true, turn_count: 0, created_at: now(), updated_at: now(),
   })),
   ["GET", /^\/api\/v1\/spaces$/, () => db.spaces.map((s) => ({ ...s, conversation_count: db.conversations.filter((c) => c.space_id === s.id).length }))],
-  ...crud(`${API}/spaces`, "spaces", (body: SpaceCreate): Space => ({ team_id: null, ...body, id: newId(), owner_id: ME.id, is_owner: true, conversation_count: 0, created_at: now() })),
+  ...crud(`${API}/spaces`, "spaces", (body: SpaceCreate): Space => ({ team_id: null, reuse_context: false, ...body, id: newId(), owner_id: ME.id, is_owner: true, conversation_count: 0, created_at: now() })),
 ];
 
 const json = (body: unknown, status = 200): Response => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });

@@ -22,6 +22,7 @@ from app.models.sso_connection import SSOConnection
 from app.models.user import User
 from app.services.auth_service import create_access_token, create_refresh_token
 from app.services.crypto_service import decrypt, encrypt
+from sqlalchemy.exc import IntegrityError
 from app.services.provider_client import guarded_http_client
 from app.utils.ssrf import resolve_safe_url
 
@@ -56,6 +57,23 @@ async def create_sso_connection(
         client_id=client_id,
         client_secret_encrypted=encrypted,
         domain_hint=domain_hint,
+    )
+    db.add(connection)
+    await db.commit()
+    await db.refresh(connection)
+    return connection
+
+
+async def create_saml_connection(db: AsyncSession, org_id: str, payload) -> SSOConnection:
+    """Nothing here is fetched by the server: the browser is redirected to the sign-in URL, and the certificate only verifies."""
+    connection = SSOConnection(
+        org_id=org_id,
+        protocol="saml",
+        provider_name=payload.provider_name,
+        idp_entity_id=payload.idp_entity_id,
+        idp_sso_url=payload.idp_sso_url,
+        idp_x509_cert=payload.idp_x509_cert.strip(),
+        domain_hint=payload.domain_hint,
     )
     db.add(connection)
     await db.commit()
@@ -142,6 +160,7 @@ async def initiate_sso(
         select(SSOConnection).where(
             SSOConnection.id == connection_id,
             SSOConnection.is_active == True,  # noqa: E712
+            SSOConnection.protocol == "oidc",
         )
     )
     conn = result.scalar_one_or_none()
@@ -370,6 +389,10 @@ async def _find_or_provision_user(
         sso_connection_id=conn.id,
     )
     db.add(provisioned)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError as exc:  # the address is already an account of another org: never sign into it
+        await db.rollback()
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This email address cannot sign in through this connection") from exc
     await db.refresh(provisioned)
     return provisioned

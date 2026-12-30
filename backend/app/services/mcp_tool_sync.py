@@ -9,7 +9,8 @@ from app.database import SystemSessionLocal, org_scoped_session
 from app.models.mcp_server import McpServer
 from app.services.crypto_service import decrypt
 from app.services.mcp_client import McpUpstreamError, call_upstream
-from app.services.mcp_gateway import UpstreamServer, list_server_tools
+from app.services.mcp_content import list_definitions
+from app.services.mcp_gateway import UpstreamServer
 from app.services.mcp_pinning import PIN_OFF, DbPinStore
 
 logger = logging.getLogger(__name__)
@@ -21,7 +22,7 @@ async def sync_server(server: McpServer) -> None:
         id=server.id, name=server.name, url=server.url, pin_mode=server.pin_mode,
         auth_header=decrypt(server.auth_header_encrypted) if server.auth_header_encrypted else None,
     )
-    live = await list_server_tools(upstream, call_upstream)
+    live = await list_definitions(upstream, call_upstream)
     async with org_scoped_session(server.org_id) as db:
         await DbPinStore(db, server.org_id).reconcile(upstream, live)
         await db.commit()

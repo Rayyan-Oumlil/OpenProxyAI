@@ -29,19 +29,6 @@ import type { BehaviorSettings } from "../../lib/behavior";
 import { PromotionDialog } from "./PromotionDialog";
 import { formatCost, formatLatency, cn } from "../../lib/utils";
 
-const COMMON_MODELS = [
-  "openai/gpt-4o",
-  "openai/gpt-4o-mini",
-  "anthropic/claude-sonnet-4-6",
-  "anthropic/claude-haiku-4-5-20251001",
-  "anthropic/claude-3-5-sonnet-20241022",
-  "anthropic/claude-3-5-haiku-20241022",
-  "google/gemini-1.5-pro",
-  "google/gemini-1.5-flash",
-  "mistral/mistral-large-latest",
-  "mistral/mistral-small-latest",
-];
-
 type TabId = "compare" | "templates";
 
 function CompareTab({
@@ -54,9 +41,11 @@ function CompareTab({
   onClearTemplate: () => void;
 }) {
   const fieldId = useId();
-  const [models, setModels] = useState<string[]>([
-    "anthropic/claude-haiku-4-5-20251001",
-  ]);
+  const [models, setModels] = useState<string[]>([]);
+  const available = useQuery({
+    queryKey: ["playground-models"],
+    queryFn: () => apiClient.getPlaygroundModels(token),
+  });
   const [systemMessage, setSystemMessage] = useState("");
   const [userMessage, setUserMessage] = useState("");
 
@@ -86,15 +75,9 @@ function CompareTab({
     },
   });
 
-  function toggleModel(model: string) {
-    setModels((prev) => {
-      if (prev.includes(model)) {
-        const next = prev.filter((m) => m !== model);
-        return next.length >= 2 ? next : prev;
-      }
-      if (prev.length >= 4) return prev;
-      return [...prev, model];
-    });
+  function addModel(model: string) {
+    if (!model) return;
+    setModels((prev) => (prev.includes(model) || prev.length >= 4 ? prev : [...prev, model]));
   }
 
   function handleRun() {
@@ -109,6 +92,11 @@ function CompareTab({
             { role: "user", content: userMessage.trim() },
           ]
         : [{ role: "user", content: userMessage.trim() }];
+
+    if (models.length < 2) {
+      toast.error("Add at least two models to compare");
+      return;
+    }
 
     compareMutation.mutate({
       models,
@@ -126,24 +114,37 @@ function CompareTab({
         <label className="block text-sm font-medium mb-2" style={{ color: "var(--muted)" }}>
           Models (select 2–4)
         </label>
-        <div className="flex flex-wrap gap-2">
-          {COMMON_MODELS.map((m) => (
+        <div className="flex flex-wrap items-center gap-2">
+          {models.map((m) => (
             <button
               key={m}
               type="button"
-              onClick={() => toggleModel(m)}
-              aria-pressed={models.includes(m)}
-              className={cn(
-                "px-3 py-1.5 rounded-lg text-sm transition-colors border",
-                models.includes(m)
-                  ? "bg-[var(--accent-sky)] text-[var(--accent-ink)] border-[var(--accent-sky)]"
-                  : "bg-transparent text-[var(--text-2)] border-[var(--line)] hover:bg-[var(--bg-hover)]"
-              )}
+              aria-label={`Remove ${m}`}
+              onClick={() => setModels((prev) => prev.filter((other) => other !== m))}
+              className="px-3 py-1.5 rounded-lg text-sm border bg-[var(--accent-sky)] text-[var(--accent-ink)] border-[var(--accent-sky)]"
             >
-              {m.split("/")[1]}
+              {m} ×
             </button>
           ))}
+          {available.data && available.data.models.length > 0 && models.length < 4 && (
+            <select
+              aria-label="Add a model"
+              value=""
+              onChange={(e) => addModel(e.target.value)}
+              className="rounded-lg border px-3 py-1.5 text-sm"
+              style={{ borderColor: "var(--line)", background: "var(--bg)" }}
+            >
+              <option value="">Add a model…</option>
+              {available.data.models.filter((m) => !models.includes(m)).map((m) => (
+                <option key={m} value={m}>{m}</option>
+              ))}
+            </select>
+          )}
         </div>
+        {available.isError && <p className="text-sm mt-2">Could not load the models: {available.error.message}</p>}
+        {available.data?.models.length === 0 && (
+          <p className="text-sm mt-2" style={{ color: "var(--muted)" }}>No model is available yet. Add a provider key first.</p>
+        )}
       </div>
 
       <div className="surface-panel" style={{ padding: "1rem" }}>

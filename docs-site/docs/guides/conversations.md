@@ -61,6 +61,8 @@ An admin can delete any conversation, which is written to the admin audit log wi
 
 **Spaces** are folders. Put the conversations of one project in a space and filter the list by it. A space can belong to a team, so teammates see the same folder. It is a way to find things, not a way to share them: a teammate sees a conversation in a team space only if it was already shared with them. A private conversation in a team space stays invisible to everyone else, and the space's conversation count does not include it.
 
+**Reusing context across a space.** Off by default. The space owner can let its conversations use each other, so a new chat can answer from what was said in the others. An answer can quote whatever the model saw, so another conversation is used only if the sender can read it and everyone who can read this conversation can read it too: a shared conversation never draws on a private one. The reused turns follow the same classification and token budget rules as the conversation's own, older context is dropped first, and the context record lists them. Sharing a conversation more widely is refused (`409 reused_context`) if an earlier answer used a source the new readers cannot open, or one that was deleted. Unsharing a source later does not rewrite answers already written.
+
 **Keep private.** Tick it (or add the tag `private`) and the conversation can never be shared: the share options are refused until you remove the tag. Adding it to a conversation that is already shared stops the sharing.
 
 The gateway does not reuse one person's conversations as context for another's. That is a separate, deliberate step.

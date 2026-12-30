@@ -44,6 +44,7 @@
 | Feature | Details |
 |---|---|
 | Endpoint | `POST /v1/mcp` — MCP 2025-11-25 Streamable HTTP, JSON-RPC 2.0, authenticated with an OpenProxyAI API key |
+| Prompts and resources | `prompts/list`, `prompts/get`, `resources/list`, `resources/read` under the same policy, grants (`<server>__prompt:<name>`, `<server>__resource:<uri>`), pinning, scanning, taint and audit as tools. No resource templates or subscriptions |
 | Aggregation | `tools/list` merges every active upstream server of the org; tools are namespaced `<server>__<tool>`; unreachable servers reported in `_meta` |
 | Tool policy | `mcp_allowed_tools` / `mcp_blocked_tools` (fnmatch) plus keyword/PII guardrails on tool arguments; follows `off` / `log_only` / `enforce` |
 | Blocking | Refused calls never reach the upstream; JSON-RPC error `-32001` with `reason_code` |
@@ -107,7 +108,7 @@
 | Feature | Details |
 |---|---|
 | Tags | Validated, normalized tags on a conversation. Filter the list by `tag`, search `q` (titles and tags only, never message text), or `space_id`. A `private` tag forces private visibility and blocks sharing |
-| Project spaces | `/api/v1/spaces`: an org-scoped (RLS forced) grouping of conversations. A space never widens who can read a conversation; its list and counts include only what the caller could already read. Cross-conversation context reuse is not implemented |
+| Project spaces | `/api/v1/spaces`: an org-scoped (RLS forced) grouping of conversations. A space never widens who can read a conversation; its list and counts include only what the caller could already read. A space may opt in (`reuse_context`) to let its conversations use each other's turns: only sources every reader of the conversation can already open, under the same clearance and budget rules; sharing wider is refused if an answer used a source the new readers cannot open |
 
 ---
 
@@ -141,8 +142,8 @@
 | API key auth | SHA-256 hashed keys — plaintext never stored |
 | Email/password auth | Registration, login, JWT access + refresh tokens |
 | RBAC | Three roles: `admin`, `developer`, `viewer` — enforced on all management endpoints |
-| OIDC/SSO | Per-org generic OIDC connector with auth-code flow and JIT user provisioning |
-| SCIM 2.0 provisioning | `/scim/v2` Users create/read/update/deactivate for Okta and Entra ID. Per-org hashed bearer token (create, rotate, revoke in the console). New users are viewers; roles are never settable through SCIM. Manages only users it created. Audited |
+| OIDC and SAML SSO | Per-org generic OIDC connector (auth-code flow) or SAML 2.0 (SP-initiated, signed assertions, single use), with JIT user provisioning |
+| SCIM 2.0 provisioning | `/scim/v2` Users create/read/update/deactivate and Groups (a group is a team; only teams SCIM created) for Okta and Entra ID. Per-org hashed bearer token (create, rotate, revoke in the console). New users are viewers; roles are never settable through SCIM. Manages only users it created. Audited |
 | Invite system | SHA-256 token-secured invitations with 7-day TTL and role pre-assignment |
 | Brute-force protection | Redis-backed fixed-window counter per IP+email, 429 after threshold |
 | JWT silent refresh | Proactive token renewal 5 min before expiry, transparent to clients |

@@ -21,3 +21,7 @@ console.log(response.choices[0].message.content, response.gateway.costUsd);
 A policy block throws `PolicyViolationError`; its `.explanation` is one plain sentence you can show the person who asked.
 
 Streaming, errors and every endpoint: [documentation](https://docs.openproxyai.com/integrations/typescript-sdk).
+
+## Admin calls
+
+`client.apiKeys` manages your organization, so the gateway does not accept an API key for it. Pass a console login token: `new OpenProxy({ apiKey, accessToken })`.

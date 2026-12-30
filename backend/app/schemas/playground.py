@@ -72,3 +72,7 @@ class PlaygroundCompareResult(BaseModel):
 
 class PlaygroundCompareResponse(BaseModel):
     results: list[PlaygroundCompareResult]
+
+
+class PlaygroundModelsResponse(BaseModel):
+    models: list[str]

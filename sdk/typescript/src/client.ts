@@ -15,6 +15,8 @@ import {
 
 export interface OpenProxyClientOptions {
   apiKey: string;
+  /** A console login token, needed for `apiKeys`: the gateway's admin endpoints refuse API keys. */
+  accessToken?: string;
   /** The address of your gateway. Without it, the OPENPROXY_BASE_URL environment variable is used. */
   baseUrl?: string;
 }
@@ -44,7 +46,7 @@ export class OpenProxy {
   private readonly _client: APIClient;
 
   constructor(options: OpenProxyClientOptions) {
-    this._client = new APIClient(gatewayAddress(options.baseUrl), options.apiKey);
+    this._client = new APIClient(gatewayAddress(options.baseUrl), options.apiKey, options.accessToken);
     this.chat = new ChatResource(this._client);
     this.embeddings = new EmbeddingsResource(this._client);
     this.apiKeys = new APIKeysResource(this._client);

@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from app.dependencies import get_current_user_from_api_key, get_db, get_redis
 from app.main import app
-from app.routes import proxy as proxy_routes
+from app.services import model_listing
 
 
 class _AllResult:
@@ -61,7 +61,7 @@ def test_models_200_with_valid_api_key_returns_model_list(client, fake_redis, mo
 		"openai": ["gpt-4o", "gpt-4o-mini", "gpt-3.5-turbo"],
 		"anthropic": ["claude-3-5-sonnet", "claude-3-haiku"],
 	}
-	monkeypatch.setattr(proxy_routes.litellm, "models_by_provider", fake_registry)
+	monkeypatch.setattr(model_listing.litellm, "models_by_provider", fake_registry)
 
 	app.dependency_overrides[get_current_user_from_api_key] = fake_proxy_auth_dep
 	app.dependency_overrides[get_db] = fake_get_db
@@ -138,7 +138,7 @@ def test_models_model_patterns_filter_models(client, fake_redis, monkeypatch):
 	fake_registry = {
 		"openai": ["gpt-4o", "gpt-4o-mini", "gpt-3.5-turbo", "gpt-4-turbo"],
 	}
-	monkeypatch.setattr(proxy_routes.litellm, "models_by_provider", fake_registry)
+	monkeypatch.setattr(model_listing.litellm, "models_by_provider", fake_registry)
 
 	app.dependency_overrides[get_current_user_from_api_key] = fake_proxy_auth_dep
 	app.dependency_overrides[get_db] = fake_get_db
@@ -177,7 +177,7 @@ def test_models_deduplication_when_multiple_keys_cover_same_provider(client, fak
 	fake_registry = {
 		"openai": ["gpt-4o", "gpt-4o-mini"],
 	}
-	monkeypatch.setattr(proxy_routes.litellm, "models_by_provider", fake_registry)
+	monkeypatch.setattr(model_listing.litellm, "models_by_provider", fake_registry)
 
 	app.dependency_overrides[get_current_user_from_api_key] = fake_proxy_auth_dep
 	app.dependency_overrides[get_db] = fake_get_db
@@ -196,9 +196,7 @@ def test_models_deduplication_when_multiple_keys_cover_same_provider(client, fak
 
 
 def test_price_table_entries_for_image_sizes_are_not_listed_as_models(monkeypatch):
-	from app.routes import proxy
-
 	names = ["gpt-image-1", "1024-x-1024/dall-e-2", "low/1024-x-1536/gpt-image-1", "ft:gpt-4o"]
-	monkeypatch.setitem(proxy.litellm.models_by_provider, "openai", names)
+	monkeypatch.setitem(model_listing.litellm.models_by_provider, "openai", names)
 
-	assert proxy._expand_models_for_provider_key("openai", None) == {"openai/gpt-image-1", "openai/ft:gpt-4o"}
+	assert model_listing.expand_models_for_provider_key("openai", None) == {"openai/gpt-image-1", "openai/ft:gpt-4o"}
