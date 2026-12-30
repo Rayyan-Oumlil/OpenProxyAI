@@ -20,7 +20,8 @@ from urllib.parse import urlparse
 
 import httpx
 
-from app.utils.ssrf import resolve_public_ip
+from app.config import settings
+from app.utils.ssrf import resolve_internal_ip, resolve_public_ip
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +49,7 @@ class McpUpstreamError(Exception):
 
 @dataclass(frozen=True)
 class _PinnedTarget:
-    url: str  # https://<validated ip>[:port]/path
+    url: str  # <scheme>://<validated ip>[:port]/path
     host_header: str  # original authority, so virtual hosting still works
     sni: str  # original hostname, so the certificate is verified against the name, not the IP
 
@@ -66,11 +67,13 @@ def _make_client() -> httpx.AsyncClient:
 def _pin(url: str, ip: str) -> _PinnedTarget:
     parsed = urlparse(url)
     port = f":{parsed.port}" if parsed.port else ""
+    name = parsed.hostname or ""
+    name_host = f"[{name}]" if ":" in name else name
     ip_host = f"[{ip}]" if ":" in ip else ip
     return _PinnedTarget(
         url=parsed._replace(netloc=f"{ip_host}{port}").geturl(),
-        host_header=f"{parsed.hostname}{port}",
-        sni=parsed.hostname or "",
+        host_header=f"{name_host}{port}",
+        sni=name,
     )
 
 
@@ -175,9 +178,11 @@ async def call_upstream(url: str, auth_header: str | None, method: str, params: 
     async with _make_client() as client:
         try:
             async with asyncio.timeout(TOTAL_TIMEOUT_SECONDS):
-                ip = await resolve_public_ip(url)  # inside the deadline: a slow resolver must not hang the call
+                # Read on every call, so switching internal servers off also cuts off registered ones.
+                resolve = resolve_internal_ip if settings.ALLOW_INTERNAL_MCP_SERVERS else resolve_public_ip
+                ip = await resolve(url)  # inside the deadline: a slow resolver must not hang the call
                 if ip is None:
-                    raise McpUpstreamError("upstream URL rejected: must be HTTPS and resolve to a public address")
+                    raise McpUpstreamError("upstream URL rejected: its scheme or address is not allowed on this gateway")
                 target = _pin(url, ip)
                 init_result, init_headers = await _request(
                     client, target, headers, 1, "initialize",

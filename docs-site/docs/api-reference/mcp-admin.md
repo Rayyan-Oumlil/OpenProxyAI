@@ -23,7 +23,7 @@ Create body:
 | Field | Type | Notes |
 |---|---|---|
 | `name` | string | Required. Becomes the prefix of every tool name. |
-| `url` | string | Required. Streamable HTTP endpoint, HTTPS, public address. |
+| `url` | string | Required. Streamable HTTP endpoint, HTTPS, public address. With the operator setting `ALLOW_INTERNAL_MCP_SERVERS`, [internal servers](/guides/mcp-gateway#internal-tool-servers) may be private or plain http. |
 | `auth_header` | string | Optional. Sent to this server only. Stored encrypted, never returned. |
 | `pin_mode` | `off` / `warn` / `enforce` | Default `warn`. |
 | `scan_mode` | `off` / `log` / `redact` / `block` | Default `log`. |

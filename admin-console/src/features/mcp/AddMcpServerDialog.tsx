@@ -68,7 +68,7 @@ export function AddMcpServerDialog({ open, onClose, onSave, isSaving }: Props) {
             />
           </label>
           <p id="mcp-url-help" className={urlError ? "mcp-field-error" : "text-muted-sm"}>
-            HTTPS only, public address.
+            HTTPS and a public address, unless your gateway operator allows internal servers.
           </p>
           <label className="inline-control">
             Authorization header (optional)

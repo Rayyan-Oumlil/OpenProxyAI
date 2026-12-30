@@ -48,6 +48,9 @@ class Settings(BaseSettings):
     # (vLLM, Ollama, an internal gateway). Leave it off on a multi-tenant deployment: an org admin could
     # otherwise aim the gateway at the operator's private network.
     ALLOW_INTERNAL_PROVIDER_ENDPOINTS: bool = False
+    # The same switch for MCP tool servers: lets an org admin register a private or plain-http server. Same
+    # multi-tenant warning. Link-local, multicast, unspecified and cloud metadata addresses stay refused.
+    ALLOW_INTERNAL_MCP_SERVERS: bool = False
 
     # ── Redis ────────────────────────────────────────────────────────
     REDIS_URL: str = "redis://redis:6379/0"
