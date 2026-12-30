@@ -96,11 +96,13 @@ async def _call_llm_judge(prompt_text: str, response_text: str) -> list[tuple[st
 	try:
 		from litellm import acompletion
 
+		from app.services.claude_subscription import with_subscription
+
 		judge_prompt = (
 			f"Rate the following LLM response on quality from 1 (poor) to 5 (excellent). "
 			f"Reply with only a single number.\n\nPrompt:\n{prompt_text[:2000]}\n\nResponse:\n{response_text[:2000]}"
 		)
-		resp = await acompletion(
+		resp = await with_subscription(acompletion)(
 			model=model,
 			messages=[{"role": "user", "content": judge_prompt}],
 			timeout=15,

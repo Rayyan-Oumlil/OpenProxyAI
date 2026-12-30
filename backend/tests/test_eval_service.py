@@ -103,3 +103,22 @@ async def test_run_eval_hook_http_called_when_url_set(monkeypatch):
 	assert post_calls[0]["json"]["prompt"] == "prompt"
 	assert post_calls[0]["json"]["response"] == "response"
 	assert post_calls[0]["json"]["request_id"] == str(req_id)
+
+
+@pytest.mark.asyncio
+async def test_llm_judge_uses_the_owner_subscription_like_every_other_claude_call(monkeypatch):
+	from app.services import claude_subscription
+	from app.services.eval_service import _call_llm_judge
+
+	asked = []
+
+	async def ask(model, messages):
+		asked.append(model)
+		return "4", {"input_tokens": 1, "output_tokens": 1}
+
+	monkeypatch.setattr(claude_subscription, "enabled", lambda: True)
+	monkeypatch.setattr(claude_subscription, "_ask", ask)
+	monkeypatch.setattr("app.services.eval_service.settings", SimpleNamespace(EVAL_LLM_MODEL="anthropic/claude-haiku-4-5"))
+
+	assert await _call_llm_judge("prompt", "response") == [("quality", 4.0)]
+	assert asked == ["claude-haiku-4-5"]
