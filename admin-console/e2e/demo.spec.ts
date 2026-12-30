@@ -4,13 +4,16 @@ import { expect, test } from "@playwright/test";
 test("the demo opens the console with sample data and asks nothing from a gateway", async ({ page }) => {
   const outside: string[] = [];
   page.on("request", (request) => {
-    if (/\/(api|v1)\//.test(new URL(request.url()).pathname)) outside.push(request.url());
+    // Anchored: the dev server itself serves source files from /src/api/.
+    if (/^\/(api|v1)\//.test(new URL(request.url()).pathname)) outside.push(request.url());
   });
 
   await page.goto("/demo");
   await expect(page.getByRole("heading", { name: "Gateway dashboard" })).toBeVisible();
   await expect(page.getByText("A made-up company")).toBeVisible();
 
+  const menu = page.getByRole("button", { name: "Open navigation" });
+  if (await menu.isVisible()) await menu.click(); // phones keep the pages behind a button
   await page.getByRole("link", { name: "Request logs", exact: true }).click();
   await expect(page.getByRole("cell", { name: "Success" }).first()).toBeVisible();
 
