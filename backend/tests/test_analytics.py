@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
+from pydantic import ValidationError
 
 from app.dependencies import get_current_user_from_jwt, get_db, get_redis
 from app.main import app
@@ -1222,3 +1223,24 @@ def test_only_admins_can_filter_logs_to_another_user(client, monkeypatch, role, 
 	response = client.get(f"/api/v1/analytics/logs?user_id={target}", headers={"Authorization": "Bearer test"})
 
 	assert response.status_code == expected
+
+
+@pytest.mark.asyncio
+async def test_reconcile_gives_the_driver_dates_not_text():
+	seen: dict = {}
+
+	class _DB(FakeDB):
+		async def execute(self, stmt, params=None):
+			seen.update(params or {})
+			return SimpleNamespace(mappings=lambda: SimpleNamespace(all=lambda: []))
+
+	records = [ProviderRecord(date="2026-12-30", model="m", requests=2), ProviderRecord(date="2026-12-29", model="m", requests=1)]
+	report = await AnalyticsService().reconcile_with_provider(_DB(), uuid4(), "openai", records)
+
+	assert (seen["period_start"], seen["period_end"]) == (date(2026, 12, 29), date(2026, 12, 30))
+	assert [row.date for row in report.rows] == ["2026-12-29", "2026-12-30"]
+
+
+def test_reconcile_refuses_a_date_that_is_not_one():
+	with pytest.raises(ValidationError):
+		ProviderRecord(date="yesterday", model="m")

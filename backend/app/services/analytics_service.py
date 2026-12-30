@@ -960,7 +960,7 @@ class AnalyticsService:
 		# Build provider lookup: (date_str, model) -> stats dict
 		prov: dict[tuple[str, str], dict[str, Any]] = {}
 		for r in records:
-			key = (r.date, r.model)
+			key = (r.date.isoformat(), r.model)
 			if key in prov:
 				existing = prov[key]
 				prov[key] = {
@@ -1075,8 +1075,8 @@ class AnalyticsService:
 
 		return ReconcileReport(
 			provider=provider,
-			period_start=period_start,
-			period_end=period_end,
+			period_start=period_start.isoformat(),
+			period_end=period_end.isoformat(),
 			total_rows=len(delta_rows),
 			mismatch_rows=mismatch_count,
 			rows=delta_rows,

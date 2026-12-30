@@ -1,5 +1,6 @@
 """Schemas for provider usage reconciliation — compare gateway aggregates against provider exports."""
 
+from datetime import date as Date
 from datetime import datetime
 
 from pydantic import BaseModel, Field
@@ -8,7 +9,7 @@ from pydantic import BaseModel, Field
 class ProviderRecord(BaseModel):
 	"""Single row from a provider usage export (one model per day)."""
 
-	date: str = Field(..., description="ISO date string YYYY-MM-DD")
+	date: Date = Field(..., description="ISO date string YYYY-MM-DD")
 	model: str
 	requests: int = 0
 	input_tokens: int = 0
