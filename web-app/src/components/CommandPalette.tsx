@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DOCS_URL, GITHUB_URL } from '../lib/links';
+import { useT } from '../i18n/language';
 
 interface PaletteItem {
   label: string;
@@ -20,13 +21,14 @@ const ITEMS: PaletteItem[] = [
 ];
 
 export default function CommandPalette() {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
 
-  const filtered = ITEMS.filter(i => i.label.includes(query.toLowerCase()));
+  const filtered = ITEMS.filter(i => t(i.label).toLowerCase().includes(query.toLowerCase()));
 
   function openPalette() {
     setQuery('');
@@ -78,7 +80,7 @@ export default function CommandPalette() {
     <>
       <button
         onClick={openPalette}
-        aria-label="Open command palette"
+        aria-label={t('Open command palette')}
         style={{
           display: 'flex', alignItems: 'center', gap: 6, background: 'var(--panel)',
           border: '1px solid var(--line-2)', borderRadius: 6, padding: '5px 9px',
@@ -88,7 +90,7 @@ export default function CommandPalette() {
         onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--accent)'; e.currentTarget.style.color = 'var(--accent)'; }}
         onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--line-2)'; e.currentTarget.style.color = 'var(--ink-3)'; }}
       >
-        <span>search</span>
+        <span>{t('search')}</span>
         <kbd style={{ fontFamily: 'var(--mono)', fontSize: 10.5, opacity: 0.8 }}>⌘K</kbd>
       </button>
 
@@ -114,7 +116,7 @@ export default function CommandPalette() {
                 value={query}
                 onChange={e => onQueryChange(e.target.value)}
                 onKeyDown={onInputKeyDown}
-                placeholder="jump to…"
+                placeholder={t('jump to…')}
                 style={{
                   flex: 1, background: 'transparent', border: 'none', outline: 'none',
                   color: 'var(--ink)', fontFamily: 'var(--mono)', fontSize: 14,
@@ -125,7 +127,7 @@ export default function CommandPalette() {
 
             <div style={{ maxHeight: 320, overflow: 'auto', padding: 6 }}>
               {filtered.length === 0 && (
-                <div style={{ padding: '18px 12px', color: 'var(--ink-3)', fontSize: 13 }}>no matches</div>
+                <div style={{ padding: '18px 12px', color: 'var(--ink-3)', fontSize: 13 }}>{t('no matches')}</div>
               )}
               {filtered.map((item, i) => (
                 <div
@@ -139,8 +141,8 @@ export default function CommandPalette() {
                     borderLeft: selected === i ? '2px solid var(--accent)' : '2px solid transparent',
                   }}
                 >
-                  <span style={{ color: 'var(--ink)', fontSize: 13.5 }}>{item.label}</span>
-                  <span style={{ color: 'var(--ink-3)', fontSize: 11.5, fontFamily: 'var(--mono)' }}>{item.hint}</span>
+                  <span style={{ color: 'var(--ink)', fontSize: 13.5 }}>{t(item.label)}</span>
+                  <span style={{ color: 'var(--ink-3)', fontSize: 11.5, fontFamily: 'var(--mono)' }}>{t(item.hint)}</span>
                 </div>
               ))}
             </div>

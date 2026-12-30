@@ -1,5 +1,6 @@
 import Section from '../components/Section';
 import { docsPage } from '../lib/links';
+import { useT } from '../i18n/language';
 
 interface Qa {
   q: string;
@@ -19,19 +20,20 @@ const FAQS: Qa[] = [
 ];
 
 export default function FaqSection() {
+  const t = useT();
   return (
-    <Section id="faq" label="Questions" title={<>Questions leaders <em>ask first.</em></>}>
+    <Section id="faq" label="Questions" title={<>{t('Questions leaders ')}<em>{t('ask first.')}</em></>}>
       <div className="faq">
         {FAQS.map(item => (
           <details key={item.q}>
-            <summary>{item.q}</summary>
-            <p>{item.a}</p>
+            <summary>{t(item.q)}</summary>
+            <p>{t(item.a)}</p>
           </details>
         ))}
       </div>
       <p className="note">
-        More answers in the{' '}
-        <a href={docsPage('/resources/faq')} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--ink)' }}>documentation FAQ →</a>
+        {t('More answers in the')}{' '}
+        <a href={docsPage('/resources/faq')} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--ink)' }}>{t('documentation FAQ →')}</a>
       </p>
     </Section>
   );

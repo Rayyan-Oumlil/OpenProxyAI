@@ -1,3 +1,4 @@
+import { useT } from '../i18n/language';
 const ITEMS: Array<[string, string]> = [
   ['Chat assistants', 'M3 4.5h10v6.5H7.5L5 13.5V11H3z'],
   ['Coding assistants', 'M5.5 5L2.5 8l3 3M10.5 5l3 3-3 3'],
@@ -10,17 +11,18 @@ const ITEMS: Array<[string, string]> = [
 const pill = { display: 'flex', alignItems: 'center', gap: 10, padding: '11px 20px', border: '1px solid var(--line-2)', borderRadius: 14, background: 'var(--bg-2)' } as const;
 
 export default function MarqueeSection() {
+  const t = useT();
   const copies = [0, 1];
   return (
     <div className="marqwrap" aria-hidden="true" style={{ borderTop: '1px solid var(--line)', borderBottom: '1px solid var(--line)', background: '#fff', overflow: 'hidden', padding: '26px 0' }}>
       <div className="marq rev" data-marq="rev" style={{ fontSize: 15, fontWeight: 500, whiteSpace: 'nowrap' }}>
         {copies.map(c => (
           <div key={c} style={{ display: 'flex', alignItems: 'center', gap: 14, paddingRight: 14 }}>
-            <span style={{ fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--ink-3)', padding: '0 18px' }}>Sits in front of</span>
+            <span style={{ fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--ink-3)', padding: '0 18px' }}>{t('Sits in front of')}</span>
             {ITEMS.map(([label, d]) => (
               <span key={label} style={pill}>
                 <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="var(--ink)" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
-                {label}
+                {t(label)}
               </span>
             ))}
           </div>

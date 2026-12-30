@@ -4,6 +4,7 @@ import PageCta from '../components/PageCta';
 import Section from '../components/Section';
 import { CardGrid, Shot, Steps } from '../components/blocks';
 import ConsoleSection from '../sections/ConsoleSection';
+import { useT } from '../i18n/language';
 
 const STAGES = [
   { title: 'Off', body: 'Requests go through and are listed in the request log, but no rule is checked. Use it while you connect your first application.' },
@@ -39,13 +40,14 @@ const MORE = [
 ];
 
 export default function ProductPage() {
-  useEffect(() => { document.title = 'Product | OpenProxyAI'; }, []);
+  const t = useT();
+  useEffect(() => { document.title = t('Product | OpenProxyAI'); }, [t]);
 
   return (
     <>
       <PageHeader
         eyebrow="Product"
-        title={<>One checkpoint for every <span style={{ color: 'var(--soft)' }}>AI request you make.</span></>}
+        title={<>{t('One checkpoint for every ')}<span style={{ color: 'var(--soft)' }}>{t('AI request you make.')}</span></>}
         description="OpenProxyAI sits between your people, apps and AI agents and the AI models and tools they use. It applies your rules to every request and keeps a record of each decision. It runs in your own environment."
         secondary={{ label: 'See the rules', href: '#rules' }}
         visual={<Shot src="/images/console/dashboard.webp" alt="OpenProxyAI console dashboard: requests, cost, how many requests were stopped or flagged by policy, and the budget for the month." />}

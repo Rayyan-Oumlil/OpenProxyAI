@@ -1,5 +1,6 @@
 import Section from '../components/Section';
 import { docsPage } from '../lib/links';
+import { useT } from '../i18n/language';
 
 const TOPICS = [
   { title: 'EU AI Act', text: 'Article 12 asks high-risk systems to record events automatically. The record OpenProxyAI keeps helps you document what your AI did. It does not by itself make a system compliant.', href: docsPage('/blog/eu-ai-act-for-engineers'), label: 'EU AI Act for engineers' },
@@ -8,14 +9,15 @@ const TOPICS = [
 ];
 
 export default function RegulationSection() {
+  const t = useT();
   return (
-    <Section id="regulation" label="Regulation" title={<>Rules you may face, <em>and what helps.</em></>} aside="general information, not legal advice">
+    <Section id="regulation" label="Regulation" title={<>{t('Rules you may face, ')}<em>{t('and what helps.')}</em></>} aside="general information, not legal advice">
       <div className="grid-3">
-        {TOPICS.map(t => (
-          <div key={t.title} className="opa-card" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ color: 'var(--ink)', fontSize: 13.5, fontWeight: 500 }}>{t.title}</div>
-            <p style={{ margin: 0, fontFamily: 'var(--sans)', fontSize: 14, lineHeight: 1.6, color: 'var(--ink-2)', flex: 1 }}>{t.text}</p>
-            <a href={t.href} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--ink)', fontSize: 12.5, textDecoration: 'none' }}>{t.label} →</a>
+        {TOPICS.map(item => (
+          <div key={item.title} className="opa-card" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ color: 'var(--ink)', fontSize: 13.5, fontWeight: 500 }}>{t(item.title)}</div>
+            <p style={{ margin: 0, fontFamily: 'var(--sans)', fontSize: 14, lineHeight: 1.6, color: 'var(--ink-2)', flex: 1 }}>{t(item.text)}</p>
+            <a href={item.href} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--ink)', fontSize: 12.5, textDecoration: 'none' }}>{t(item.label)} →</a>
           </div>
         ))}
       </div>

@@ -80,10 +80,10 @@ async function createEngine(root: HTMLElement, isDisposed: () => boolean): Promi
     gsap.set(tile, { fill: INK });
   };
 
-  const play: PlayFlow = ({ blocked, label }, onVerdict) => {
+  const play: PlayFlow = ({ blocked, start, label }, onVerdict) => {
     reset();
     const dest: DestId = blocked ? 'else' : 'models';
-    packet.textContent = 'request';
+    packet.textContent = start;
     const next = gsap.timeline()
       .set(packet, { xPercent: -50, yPercent: -50, backgroundColor: INK, scale: 1 })
       .add(() => hit('people'))

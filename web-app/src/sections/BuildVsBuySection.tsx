@@ -1,5 +1,6 @@
 import Section from '../components/Section';
 import { docsPage } from '../lib/links';
+import { useT } from '../i18n/language';
 
 const ROWS = [
   { item: 'Working with many AI providers', build: 'Each provider’s quirks, keys and outages', have: 'Included, over a hundred providers' },
@@ -11,23 +12,24 @@ const ROWS = [
 ];
 
 export default function BuildVsBuySection() {
+  const t = useT();
   return (
-    <Section id="build-vs-buy" label="Build or adopt" title={<>What this replaces <em>on your roadmap.</em></>}>
+    <Section id="build-vs-buy" label="Build or adopt" title={<>{t('What this replaces ')}<em>{t('on your roadmap.')}</em></>}>
       <div className="tbl-scroll">
         <table className="tbl">
           <thead>
-            <tr><th scope="col">Capability</th><th scope="col">If you build it</th><th scope="col">With OpenProxyAI</th></tr>
+            <tr><th scope="col">{t('Capability')}</th><th scope="col">{t('If you build it')}</th><th scope="col">{t('With OpenProxyAI')}</th></tr>
           </thead>
           <tbody>
             {ROWS.map(r => (
-              <tr key={r.item}><td>{r.item}</td><td>{r.build}</td><td style={{ color: 'var(--ink)' }}>{r.have}</td></tr>
+              <tr key={r.item}><td>{t(r.item)}</td><td>{t(r.build)}</td><td style={{ color: 'var(--ink)' }}>{t(r.have)}</td></tr>
             ))}
           </tbody>
         </table>
       </div>
       <p className="note">
-        For a longer treatment, read{' '}
-        <a href={docsPage('/blog/build-vs-buy-llm-gateway')} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--ink)' }}>Build vs. buy an LLM gateway →</a>
+        {t('For a longer treatment, read')}{' '}
+        <a href={docsPage('/blog/build-vs-buy-llm-gateway')} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--ink)' }}>{t('Build vs. buy an LLM gateway →')}</a>
       </p>
     </Section>
   );

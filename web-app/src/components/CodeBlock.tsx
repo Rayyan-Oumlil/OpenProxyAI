@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { trackEvent } from '../lib/analytics';
+import { useT } from '../i18n/language';
 
 interface CodeBlockProps {
   title: string;
@@ -12,6 +13,7 @@ interface CodeBlockProps {
 }
 
 export default function CodeBlock({ title, tag, copy, children }: CodeBlockProps) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
 
   async function onCopy() {
@@ -29,13 +31,13 @@ export default function CodeBlock({ title, tag, copy, children }: CodeBlockProps
   return (
     <figure className="code" style={{ margin: 0 }}>
       <figcaption className="code-head">
-        <span>{title}</span>
+        <span>{t(title)}</span>
         {copy ? (
-          <button type="button" className="code-copy" onClick={onCopy} aria-label={`Copy ${title}`}>
-            {copied ? 'copied' : 'copy'}
+          <button type="button" className="code-copy" onClick={onCopy} aria-label={`${t('Copy')} ${t(title)}`}>
+            {t(copied ? 'copied' : 'copy')}
           </button>
         ) : (
-          tag && <span>{tag}</span>
+          tag && <span>{t(tag)}</span>
         )}
       </figcaption>
       <pre>{children}</pre>

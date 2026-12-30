@@ -3,6 +3,7 @@ import PageHeader from '../components/PageHeader';
 import PageCta from '../components/PageCta';
 import Section from '../components/Section';
 import { docsPage } from '../lib/links';
+import { useT } from '../i18n/language';
 
 interface Link { label: string; slug: string }
 
@@ -46,13 +47,14 @@ const TOOLS: Link[] = [
 const blog = (slug: string): string => docsPage(`/blog/${slug}`);
 
 export default function ComparePage() {
-  useEffect(() => { document.title = 'Compare LLM gateways | OpenProxyAI'; }, []);
+  const t = useT();
+  useEffect(() => { document.title = t('Compare AI gateways | OpenProxyAI'); }, [t]);
 
   return (
     <>
       <PageHeader
         eyebrow="Compare"
-        title={<>Four ways to handle AI <span style={{ color: 'var(--soft)' }}>at a regulated company.</span></>}
+        title={<>{t('Four ways to handle AI ')}<span style={{ color: 'var(--soft)' }}>{t('at a regulated company.')}</span></>}
         description="Most organizations begin with one of the first three. This page sets them side by side on the questions a regulator is likely to ask, then points to dated comparisons with other gateways."
         secondary={{ label: 'See the comparison', href: '#table' }}
         visual={
@@ -60,8 +62,8 @@ export default function ComparePage() {
             {APPROACHES.map(a => (
               <div key={a.n} style={{ background: '#fff', color: 'var(--ink)', border: '1px solid ' + (a.us ? 'var(--ink)' : 'var(--line-2)'), boxShadow: a.us ? '0 0 0 1px var(--ink)' : 'none', borderRadius: 16, padding: 22, display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <span className="mono" style={{ fontSize: 13, color: 'var(--ink-3)' }}>{a.n}</span>
-                <span style={{ fontSize: 20, fontWeight: 500, letterSpacing: '-0.015em' }}>{a.t}</span>
-                <span style={{ fontSize: 15, color: 'var(--ink-2)' }}>{a.d}</span>
+                <span style={{ fontSize: 20, fontWeight: 500, letterSpacing: '-0.015em' }}>{t(a.t)}</span>
+                <span style={{ fontSize: 15, color: 'var(--ink-2)' }}>{t(a.d)}</span>
               </div>
             ))}
           </div>
@@ -72,15 +74,15 @@ export default function ComparePage() {
           <table className="tbl">
             <thead>
               <tr>
-                <th scope="col">What a regulator will ask</th>
-                {COLUMNS.map((c, i) => <th key={c} scope="col" style={i === 3 ? { background: 'var(--panel-2)', color: 'var(--ink)' } : undefined}>{c}</th>)}
+                <th scope="col">{t('What a regulator will ask')}</th>
+                {COLUMNS.map((c, i) => <th key={c} scope="col" style={i === 3 ? { background: 'var(--panel-2)', color: 'var(--ink)' } : undefined}>{t(c)}</th>)}
               </tr>
             </thead>
             <tbody>
               {ROWS.map(r => (
                 <tr key={r.q}>
-                  <td>{r.q}</td>
-                  {r.cells.map((c, i) => <td key={i} style={i === 3 ? { background: 'var(--panel-2)', color: 'var(--ink)' } : undefined}>{c}</td>)}
+                  <td>{t(r.q)}</td>
+                  {r.cells.map((c, i) => <td key={i} style={i === 3 ? { background: 'var(--panel-2)', color: 'var(--ink)' } : undefined}>{t(c)}</td>)}
                 </tr>
               ))}
             </tbody>
@@ -90,12 +92,12 @@ export default function ComparePage() {
       <Section id="decisions" label="By decision" title="Start from what you need to decide." aside="Articles. Each one is dated and carries its correction notes.">
         <div className="tbl-scroll">
           <table className="tbl">
-            <thead><tr><th scope="col">If you need to…</th><th scope="col">Read</th></tr></thead>
+            <thead><tr><th scope="col">{t('If you need to…')}</th><th scope="col">{t('Read')}</th></tr></thead>
             <tbody>
               {DECISIONS.map(d => (
                 <tr key={d.need}>
-                  <td>{d.need}</td>
-                  <td><a href={blog(d.link.slug)} target="_blank" rel="noopener noreferrer">{d.link.label} →</a></td>
+                  <td>{t(d.need)}</td>
+                  <td><a href={blog(d.link.slug)} target="_blank" rel="noopener noreferrer">{t(d.link.label)} →</a></td>
                 </tr>
               ))}
             </tbody>
@@ -104,17 +106,17 @@ export default function ComparePage() {
       </Section>
       <Section id="tools" label="By tool" title="Side by side, one tool at a time." aside="Competitor products change quickly, so every comparison is dated.">
         <ul style={{ listStyle: 'none', margin: 0, padding: 0 }} className="grid-2">
-          {TOOLS.map(t => (
-            <li key={t.slug}>
-              <a className="opa-card" href={blog(t.slug)} target="_blank" rel="noopener noreferrer" style={{ display: 'block', padding: 22, color: 'var(--ink)', textDecoration: 'none', fontSize: 17, fontWeight: 500 }}>
-                {t.label} →
+          {TOOLS.map(tool => (
+            <li key={tool.slug}>
+              <a className="opa-card" href={blog(tool.slug)} target="_blank" rel="noopener noreferrer" style={{ display: 'block', padding: 22, color: 'var(--ink)', textDecoration: 'none', fontSize: 17, fontWeight: 500 }}>
+                {t(tool.label)} →
               </a>
             </li>
           ))}
         </ul>
         <p className="note">
-          Where we differ is governance you host yourself: sensitive data kept where you allow, controlled AI agents and a permanent record.{' '}
-          <a href={docsPage('/resources/compare')} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--ink)' }}>Full guide →</a>
+          {t('Where we differ is governance you host yourself: sensitive data kept where you allow, controlled AI agents and a permanent record.')}{' '}
+          <a href={docsPage('/resources/compare')} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--ink)' }}>{t('Full guide →')}</a>
         </p>
       </Section>
       <PageCta title="Compare it against what you do today." body="Bring your current AI policy. We will show you how each rule would be applied and recorded." />

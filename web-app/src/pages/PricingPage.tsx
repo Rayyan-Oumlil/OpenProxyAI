@@ -5,16 +5,18 @@ import PricingSection from '../sections/PricingSection';
 import PlansTableSection from '../sections/PlansTableSection';
 import BuildVsBuySection from '../sections/BuildVsBuySection';
 import PricingFaqSection from '../sections/PricingFaqSection';
+import { useT } from '../i18n/language';
 
 export default function PricingPage() {
-  useEffect(() => { document.title = 'Pricing | OpenProxyAI'; }, []);
+  const t = useT();
+  useEffect(() => { document.title = t('Pricing | OpenProxyAI'); }, [t]);
 
   return (
     <>
       <PageHeader
         secondary={{ label: 'Compare the plans', href: '#plans' }}
         eyebrow="Pricing"
-        title={<>Open source first. <span style={{ color: 'var(--soft)' }}>Plans lift limits.</span></>}
+        title={<>{t('Open source first. ')}<span style={{ color: 'var(--soft)' }}>{t('Plans lift limits.')}</span></>}
         description="OpenProxyAI is Apache-2.0 and free to self-host. The plans below change how many users, keys and days of audit history one deployment allows, plus single sign-on and compliance templates. Nothing else is behind a paywall."
       />
       <PricingSection />

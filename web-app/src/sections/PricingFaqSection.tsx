@@ -1,4 +1,5 @@
 import Section from '../components/Section';
+import { useT } from '../i18n/language';
 
 const FAQS = [
   { q: 'Do you charge per token?', a: 'No. OpenProxyAI does not resell tokens. You pay your model providers directly and the gateway does not mark that up. Plan prices are flat.' },
@@ -9,13 +10,14 @@ const FAQS = [
 ];
 
 export default function PricingFaqSection() {
+  const t = useT();
   return (
-    <Section id="faq" label="Billing" title={<>Questions about plans, <em>plainly answered.</em></>}>
+    <Section id="faq" label="Billing" title={<>{t('Questions about plans, ')}<em>{t('plainly answered.')}</em></>}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         {FAQS.map((f, i) => (
           <div key={f.q} style={{ padding: '14px 0', borderBottom: i < FAQS.length - 1 ? '1px solid var(--line)' : 'none' }}>
-            <h3 style={{ margin: '0 0 6px', color: 'var(--ink)', fontSize: 14, fontWeight: 500 }}>{f.q}</h3>
-            <p style={{ margin: 0, color: 'var(--ink-2)', fontFamily: 'var(--sans)', fontSize: 14, lineHeight: 1.6 }}>{f.a}</p>
+            <h3 style={{ margin: '0 0 6px', color: 'var(--ink)', fontSize: 14, fontWeight: 500 }}>{t(f.q)}</h3>
+            <p style={{ margin: 0, color: 'var(--ink-2)', fontFamily: 'var(--sans)', fontSize: 14, lineHeight: 1.6 }}>{t(f.a)}</p>
           </div>
         ))}
       </div>

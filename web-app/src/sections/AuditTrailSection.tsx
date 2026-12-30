@@ -1,9 +1,11 @@
 import Section from '../components/Section';
 import ChecklistCard from '../components/ChecklistCard';
+import { useT } from '../i18n/language';
 
 export default function AuditTrailSection() {
+  const t = useT();
   return (
-    <Section id="audit" label="Audit trail" title={<>Open any request <em>and see why.</em></>} aside="permanent, append-only">
+    <Section id="audit" label="Audit trail" title={<>{t('Open any request ')}<em>{t('and see why.')}</em></>} aside="permanent, append-only">
       <div className="split">
         <ChecklistCard
           title="What each record shows"
@@ -18,10 +20,10 @@ export default function AuditTrailSection() {
         />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <p className="lede">
-            Every request is recorded: not sampled, not summarized afterwards. By default the record keeps metadata, not what people typed. Keeping redacted samples of prompts and answers is an option you turn on yourself.
+            {t('Every request is recorded: not sampled, not summarized afterwards. By default the record keeps metadata, not what people typed. Keeping redacted samples of prompts and answers is an option you turn on yourself.')}
           </p>
           <p className="lede">
-            Records are archived once they pass the retention period of your plan, and security events can be exported to your monitoring tools.
+            {t('Records are archived once they pass the retention period of your plan, and security events can be exported to your monitoring tools.')}
           </p>
         </div>
       </div>

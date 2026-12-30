@@ -9,6 +9,7 @@ import AuditTrailSection from '../sections/AuditTrailSection';
 import AccessControlSection from '../sections/AccessControlSection';
 import RegulationSection from '../sections/RegulationSection';
 import VerifySection from '../sections/VerifySection';
+import { useT } from '../i18n/language';
 
 const QUESTIONS = [
   { q: 'Where does OpenProxyAI run?', a: 'In your own environment. You install and operate it alongside your existing systems.' },
@@ -18,13 +19,14 @@ const QUESTIONS = [
 ];
 
 export default function SecurityPage() {
-  useEffect(() => { document.title = 'Security and compliance | OpenProxyAI'; }, []);
+  const t = useT();
+  useEffect(() => { document.title = t('Security and compliance | OpenProxyAI'); }, [t]);
 
   return (
     <>
       <PageHeader
         eyebrow="Security"
-        title={<>Built to be checked, <span style={{ color: 'var(--soft)' }}>not taken on trust.</span></>}
+        title={<>{t('Built to be checked, ')}<span style={{ color: 'var(--soft)' }}>{t('not taken on trust.')}</span></>}
         description="This page is for the people who review OpenProxyAI before it is approved. Each control is paired with the place where you can confirm it yourself. We link every claim to a document, a test or the code."
         secondary={{ label: 'Go to the controls', href: '#controls' }}
         visual={
@@ -66,8 +68,8 @@ export default function SecurityPage() {
         <div>
           {QUESTIONS.map(x => (
             <div key={x.q} style={{ borderTop: '1px solid var(--line)', padding: '24px 0', display: 'flex', flexWrap: 'wrap', gap: '8px 48px' }}>
-              <h3 style={{ flex: '1 1 300px', margin: 0, fontSize: 20, fontWeight: 500, letterSpacing: '-0.015em' }}>{x.q}</h3>
-              <p style={{ flex: '1.6 1 360px', margin: 0, fontSize: 16, color: 'var(--ink-2)', textWrap: 'pretty' }}>{x.a}</p>
+              <h3 style={{ flex: '1 1 300px', margin: 0, fontSize: 20, fontWeight: 500, letterSpacing: '-0.015em' }}>{t(x.q)}</h3>
+              <p style={{ flex: '1.6 1 360px', margin: 0, fontSize: 16, color: 'var(--ink-2)', textWrap: 'pretty' }}>{t(x.a)}</p>
             </div>
           ))}
         </div>

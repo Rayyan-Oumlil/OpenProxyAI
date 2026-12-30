@@ -1,5 +1,6 @@
 import Section from '../components/Section';
 import { docsPage, repoFile } from '../lib/links';
+import { useT } from '../i18n/language';
 
 interface Row {
   claim: string;
@@ -19,25 +20,26 @@ const EVIDENCE: Row[] = [
 ];
 
 export default function EvidenceSection() {
+  const t = useT();
   return (
-    <Section id="evidence" label="Evidence" title={<>What we claim, and <em>where you can check it.</em></>}>
+    <Section id="evidence" label="Evidence" title={<>{t('What we claim, and ')}<em>{t('where you can check it.')}</em></>}>
       <div className="tbl-scroll">
         <table className="tbl">
           <thead>
-            <tr><th scope="col">Claim</th><th scope="col">Proof</th></tr>
+            <tr><th scope="col">{t('Claim')}</th><th scope="col">{t('Proof')}</th></tr>
           </thead>
           <tbody>
             {EVIDENCE.map(row => (
               <tr key={row.claim}>
-                <td>{row.claim}</td>
-                <td><a href={row.href} target="_blank" rel="noopener noreferrer">{row.proof} →</a></td>
+                <td>{t(row.claim)}</td>
+                <td><a href={row.href} target="_blank" rel="noopener noreferrer">{t(row.proof)} →</a></td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       <p className="note">
-        The compliance templates are configurations that help you document your controls.
+        {t('The compliance templates are configurations that help you document your controls.')}
       </p>
     </Section>
   );

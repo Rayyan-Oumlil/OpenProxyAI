@@ -6,7 +6,8 @@ import { expect, test } from "@playwright/test";
  * and pushed every page to 720 px wide, and several sections used fixed grid columns that cannot fit a phone.
  */
 const SITE = "http://localhost:5199";
-const PAGES = ["/", "/product", "/security", "/providers", "/compare", "/pricing", "/no-such-page"];
+const ENGLISH = ["/", "/product", "/security", "/providers", "/compare", "/pricing", "/no-such-page"];
+const PAGES = [...ENGLISH, ...ENGLISH.map((path) => (path === "/" ? "/fr" : `/fr${path}`))];
 const WIDTHS = [320, 390, 768, 1280];
 
 for (const width of WIDTHS) {
@@ -64,6 +65,20 @@ test("on a phone the demo panel cannot slide sideways and cut itself off", async
   });
   expect(moved).toEqual([]);
   await page.close();
+});
+
+test("the language link opens the same page in the other language, and links stay in that language", async ({ page }) => {
+  await page.goto(SITE + "/pricing");
+  await page.getByRole("link", { name: "Français" }).click();
+  await expect(page).toHaveURL(/\/fr\/pricing$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+  await expect(page).toHaveTitle("Tarifs | OpenProxyAI");
+
+  await page.locator("header").getByRole("link", { name: "Sécurité" }).click();
+  await expect(page).toHaveURL(/\/fr\/security$/);
+  await page.getByRole("link", { name: "English" }).click();
+  await expect(page).toHaveURL(/5199\/security$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Built to be checked");
 });
 
 test("on a desktop the full navigation shows and the menu button does not", async ({ browser }) => {

@@ -8,9 +8,11 @@ import QuickStartSection from '../sections/QuickStartSection';
 import EvidenceSection from '../sections/EvidenceSection';
 import FaqSection from '../sections/FaqSection';
 import FinalCtaSection from '../sections/FinalCtaSection';
+import { useT } from '../i18n/language';
 
 export default function HomePage() {
-  useEffect(() => { document.title = 'OpenProxyAI | Sensitive data and AI agents, under your control'; }, []);
+  const t = useT();
+  useEffect(() => { document.title = t('OpenProxyAI | Sensitive data and AI agents, under your control'); }, [t]);
 
   return (
     <>

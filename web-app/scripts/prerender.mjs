@@ -82,17 +82,32 @@ const jsonLd = {
 }
 
 const template = fs.readFileSync(path.join(dist, 'index.html'), 'utf8')
-const { render } = await import(pathToFileURL(path.join(ssr, 'entry-server.js')).href)
+const { render, translate } = await import(pathToFileURL(path.join(ssr, 'entry-server.js')).href)
+
+/** Every page exists in English at its route and in French under /fr. */
+const address = (route, lang) => SITE + (lang === 'fr' ? '/fr' : '') + (route === '/' ? '' : route)
+const frenchPages = pages.map((p) => ({
+  ...p,
+  lang: 'fr',
+  title: translate('fr', p.title),
+  description: translate('fr', p.description),
+}))
+
+const alternates = (route) =>
+  [['en', 'en'], ['fr', 'fr'], ['x-default', 'en']]
+    .map(([hreflang, lang]) => `<link rel="alternate" hreflang="${hreflang}" href="${address(route, lang)}" />`)
+    .join('\n    ')
 
 function head(p) {
-  const url = SITE + (p.route === '/' ? '' : p.route)
+  const url = address(p.route, p.lang)
   const t = esc(p.title)
   const d = esc(p.description)
   return [
     `<title>${t}</title>`,
     `<meta name="description" content="${d}" />`,
-    p.out ? `<meta name="robots" content="noindex" />` : `<link rel="canonical" href="${url}" />`,
+    p.out ? `<meta name="robots" content="noindex" />` : `<link rel="canonical" href="${url}" />\n    ${alternates(p.route)}`,
     `<meta property="og:type" content="website" />`,
+    `<meta property="og:locale" content="${p.lang === 'fr' ? 'fr_CA' : 'en_US'}" />`,
     `<meta property="og:site_name" content="OpenProxyAI" />`,
     `<meta property="og:title" content="${t}" />`,
     `<meta property="og:description" content="${d}" />`,
@@ -113,19 +128,21 @@ const stripped = template
   .replace(/<title>[\s\S]*?<\/title>\s*/, '')
   .replace(/<meta (name="(description|twitter:[a-z]+)"|property="og:[a-z:]+")[^>]*>\s*/g, '')
 
-for (const p of [...pages, notFound]) {
+for (const p of [...pages, ...frenchPages, notFound]) {
+  const route = p.lang === 'fr' ? `/fr${p.route === '/' ? '' : p.route}` : p.route
   const html = stripped
+    .replace('<html lang="en">', `<html lang="${p.lang ?? 'en'}">`)
     .replace('</head>', () => `    ${head(p)}\n  </head>`)
-    .replace('<div id="root"></div>', () => `<div id="root">${render(p.route)}</div>`)
-  const out = path.join(dist, p.out ?? path.join(p.route, 'index.html'))
+    .replace('<div id="root"></div>', () => `<div id="root">${render(route)}</div>`)
+  const out = path.join(dist, p.out ?? path.join(route, 'index.html'))
   fs.mkdirSync(path.dirname(out), { recursive: true })
   fs.writeFileSync(out, html)
-  console.log('prerendered', p.route, `${(html.length / 1024).toFixed(0)} KB`)
+  console.log('prerendered', route, `${(html.length / 1024).toFixed(0)} KB`)
 }
 
 const today = new Date().toISOString().slice(0, 10)
-const urls = pages
-  .map((p) => `  <url><loc>${SITE}${p.route === '/' ? '/' : p.route}</loc><lastmod>${today}</lastmod></url>`)
+const urls = [...pages, ...frenchPages]
+  .map((p) => `  <url><loc>${p.route === '/' && !p.lang ? `${SITE}/` : address(p.route, p.lang)}</loc><lastmod>${today}</lastmod></url>`)
   .join('\n')
 fs.writeFileSync(
   path.join(dist, 'sitemap.xml'),

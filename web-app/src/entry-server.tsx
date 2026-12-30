@@ -2,13 +2,19 @@ import { StrictMode } from 'react'
 import { renderToString } from 'react-dom/server'
 import { StaticRouter } from 'react-router-dom'
 import App from './App.tsx'
+import { LanguageContext, baseOf, languageOf, translate } from './i18n/language'
+
+export { translate }
 
 export function render(url: string): string {
+  const language = languageOf(url)
   return renderToString(
     <StrictMode>
-      <StaticRouter location={url}>
-        <App />
-      </StaticRouter>
+      <LanguageContext value={language}>
+        <StaticRouter location={url} basename={baseOf(language)}>
+          <App />
+        </StaticRouter>
+      </LanguageContext>
     </StrictMode>,
   )
 }
