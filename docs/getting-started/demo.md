@@ -42,7 +42,8 @@ These credentials are public demo values. Never reuse them anywhere real.
   The server URL is a placeholder, so calling its tools or pressing **Sync now** fails by design: the
   gateway refuses private and unresolvable addresses.
 
-For a guided tour with talking points, see [the 3-minute walkthrough](./walkthrough.md).
+For a guided tour with talking points, see [the 3-minute walkthrough](./walkthrough.md). To show an agent being
+stopped from leaking records, see [the 2-minute agent demo](./agent-demo.md).
 
 ## More data
 

@@ -18,7 +18,7 @@ check() { # check <label> <ok: 0|1>
 }
 
 cleanup() {
-  if [ "${KEEP:-0}" = "1" ]; then echo "KEEP=1: stack left running (down with: $COMPOSE down -v)"; else $COMPOSE down -v >/dev/null 2>&1 || true; fi
+  if [ "${KEEP:-0}" = "1" ]; then echo "KEEP=1: stack left running (down with: $COMPOSE down -v)"; else $COMPOSE down -v --remove-orphans >/dev/null 2>&1 || true; fi
 }
 trap cleanup EXIT
 
@@ -73,6 +73,11 @@ BASE_URL="$API" FAKE_URL="http://localhost:9090" "$PYTHON" scripts/smoke_batches
 
 # SCIM provisioning: the token, discovery, the user lifecycle in both IdP styles, role refusal, isolation and audit.
 BASE_URL="$API" "$PYTHON" scripts/smoke_scim.py; check "scim: token, lifecycle (Okta and Entra style), roles refused, audit, revocation" $?
+
+# The agent demo, last and from an empty database (the checks above change the demo policy): the email tool and the
+# PII prompt are both blocked.
+$COMPOSE down -v >/dev/null 2>&1 || true
+$COMPOSE -f docker-compose.agent-demo.yml run --rm agent; check "agent demo: tainted session cannot email, PII prompt refused" $?
 
 if [ "$failures" -ne 0 ]; then echo "$failures smoke check(s) failed"; exit 1; fi
 echo "smoke passed"
