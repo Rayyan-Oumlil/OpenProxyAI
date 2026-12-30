@@ -1,6 +1,6 @@
 # Publishing the SDKs
 
-Both packages are named `openproxy-ai`. Until they are published, the documentation installs them from GitHub.
+Both packages are named `openproxy-ai`. Until the TypeScript one is on npm, the documentation installs it from GitHub.
 
 ## Python (PyPI), once
 
@@ -30,4 +30,4 @@ Raise the version (`sdk/python/pyproject.toml` and `__version__`, or `sdk/typesc
 
 ## After the first publish
 
-Change the install lines in `docs-site/docs/integrations/` and `sdk/python/README.md` to `pip install openproxy-ai` and `npm install openproxy-ai`.
+Change the TypeScript install lines in `docs-site/docs/integrations/`, `docs/` and `sdk/typescript/README.md` to `npm install openproxy-ai`.

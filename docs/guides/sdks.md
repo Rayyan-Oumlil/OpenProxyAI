@@ -8,13 +8,13 @@ Both Python and TypeScript SDKs provide a simple, OpenAI-compatible interface to
 
 ### Python
 
-> The SDKs are not published to PyPI or npm yet — install them from source as shown.
+> The Python SDK is on PyPI. The TypeScript one is not on npm yet: install it from source.
 
 ```bash
-pip install "git+https://github.com/Rayyan-Oumlil/OpenProxyAI.git#subdirectory=sdk/python"
+pip install openproxy-ai
 ```
 
-Requires Python 3.8+.
+Requires Python 3.9+.
 
 ### TypeScript / JavaScript
 
@@ -398,26 +398,21 @@ cohere/command-light
 
 ### Python
 
-The `OpenProxy` client respects environment variables for convenience:
+Without `base_url`, both clients read the address from `OPENPROXY_BASE_URL`. The API key is always passed in:
 
 ```python
 import os
 
-# Will use these if not passed to the constructor
-os.environ['OPENPROXY_API_KEY'] = 'opai_...'
-os.environ['OPENPROXY_BASE_URL'] = 'https://your-org.openproxyai.com'
+os.environ['OPENPROXY_BASE_URL'] = 'http://localhost:8000'
 
-client = OpenProxy()  # Uses env vars
+client = OpenProxy(api_key=os.environ['OPENPROXY_API_KEY'])
 ```
 
 ### TypeScript
 
-Pass options directly to the constructor. Env var support is not built in:
-
 ```typescript
 const client = new OpenProxy({
-  apiKey: process.env.OPENPROXY_API_KEY || 'opai_...',
-  baseUrl: process.env.OPENPROXY_BASE_URL || 'https://api.openproxyai.com'
+  apiKey: process.env.OPENPROXY_API_KEY! // the address comes from OPENPROXY_BASE_URL
 });
 ```
 

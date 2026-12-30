@@ -58,10 +58,10 @@ Response:
 Install:
 
 ```bash
-pip install "git+https://github.com/Rayyan-Oumlil/OpenProxyAI.git#subdirectory=sdk/python"
+pip install openproxy-ai
 ```
 
-> The SDKs are not published to PyPI or npm yet — install them from source as shown.
+> The Python SDK is on PyPI. The TypeScript one is not on npm yet: install it from source.
 
 Code:
 
