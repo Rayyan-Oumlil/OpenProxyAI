@@ -204,15 +204,15 @@ async def call_tool(
 
     if taint is not None and taint.rules.is_sink(name) and (taint.session is None or taint.session.tainted):
         reason = REASON_SINK_NO_SESSION if taint.session is None else REASON_SINK_TAINTED
+        message = (
+            f"Tool {name} has side effects and cannot run now: this session has handled untrusted content"
+            if taint.session is not None
+            else f"Tool {name} has side effects and requires an MCP session (send Mcp-Session-Id)"
+        )
+        blocked = policy_service.tool_sink_violation(reason, message)
         return ToolCallOutcome(
-            tool=name, server=server.name, status_code=446, decision=decision, pin_status=pin_status,
-            error={
-                "code": ERR_TAINT,
-                "message": f"Tool {name} has side effects and cannot run now: this session has handled untrusted content"
-                if taint.session is not None
-                else f"Tool {name} has side effects and requires an MCP session (send Mcp-Session-Id)",
-                "data": {"reason_code": reason},
-            },
+            tool=name, server=server.name, status_code=446, decision=blocked, pin_status=pin_status,
+            error={"code": ERR_TAINT, "message": message, "data": {"reason_code": reason}},
         )
 
     try:

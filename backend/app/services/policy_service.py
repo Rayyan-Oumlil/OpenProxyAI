@@ -533,6 +533,10 @@ class PolicyService:
 			triggered_rules=["tool_taint"],
 		)
 
+	def tool_sink_violation(self, reason_code: str, detail: str) -> PolicyDecision:
+		"""A side-effect tool refused by taint tracking. A block in every enforcement mode: the trust rule is the switch."""
+		return self._decision_for_violation(mode="enforce", reason_code=reason_code, detail=detail, triggered_rules=["tool_taint"])
+
 	def _decision_for_violation(
 		self,
 		mode: str,

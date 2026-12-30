@@ -29,6 +29,8 @@ _POLICY: Final[dict[str, str]] = {
 	"tool_blocked": "A tool in this request is not allowed by your organization's policy.",
 	"tool_not_allowed": "A tool in this request is not allowed by your organization's policy.",
 	"tool_taint_forced_sink": "A tool with side effects cannot be used right after untrusted tool output.",
+	"sink_blocked_tainted_session": "A tool with side effects cannot run after this agent has read untrusted content.",
+	"sink_requires_session": "A tool with side effects can only run inside an MCP session.",
 	"request_too_complex": "This request is too large or complex to check completely, so it was refused.",
 	"scan_limit_exceeded": "This request is too large or complex to check completely, so it was refused.",
 	"response_keyword_blocked": "The model's answer was withheld by your organization's policy.",
