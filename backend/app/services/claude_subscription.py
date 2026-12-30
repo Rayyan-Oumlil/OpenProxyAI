@@ -5,6 +5,7 @@ never serve accounts other than the owner's.
 """
 
 import tempfile
+from collections.abc import AsyncIterator
 from typing import Any
 
 import litellm
@@ -25,7 +26,7 @@ def _text(content: Any) -> str:
 	raise HTTPException(status_code=400, detail={"error": "unsupported", "detail": "The subscription connection takes text only"})
 
 
-async def _ask(model: str, messages: list[dict]) -> str:
+async def _ask(model: str, messages: list[dict]) -> tuple[str, dict[str, int]]:
 	from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, query
 
 	system = "\n\n".join(_text(m["content"]) for m in messages if m["role"] in ("system", "developer"))
@@ -40,8 +41,24 @@ async def _ask(model: str, messages: list[dict]) -> str:
 		if isinstance(event, ResultMessage):
 			if event.is_error or not event.result:
 				raise HTTPException(status_code=502, detail={"error": "provider_error", "detail": f"Claude: {event.subtype}"})
-			return event.result
+			if not event.usage:
+				raise HTTPException(status_code=502, detail={"error": "provider_error", "detail": "Claude reported no token usage"})
+			return event.result, event.usage
 	raise HTTPException(status_code=502, detail={"error": "provider_error", "detail": "Claude returned no reply"})
+
+
+def _usage(used: dict[str, int]) -> litellm.Usage:
+	# Claude counts cached input apart from input_tokens; the gateway has one prompt figure
+	prompt = sum(used.get(key) or 0 for key in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
+	completion = used.get("output_tokens") or 0
+	return litellm.Usage(prompt_tokens=prompt, completion_tokens=completion, total_tokens=prompt + completion)
+
+
+async def _with_usage(stream: Any, usage: litellm.Usage) -> AsyncIterator[Any]:
+	async for chunk in stream:
+		if getattr(chunk, "usage", None):
+			chunk.usage = usage
+		yield chunk
 
 
 def with_subscription(call):
@@ -53,7 +70,11 @@ def with_subscription(call):
 			return await call(**kwargs)
 		if kwargs.get("tools") or kwargs.get("functions"):
 			raise HTTPException(status_code=400, detail={"error": "unsupported", "detail": "The subscription connection has no tool calling"})
-		reply = await _ask(model, kwargs["messages"])
-		return await litellm.acompletion(**{**kwargs, "mock_response": reply})
+		reply, used = await _ask(model, kwargs["messages"])
+		response = await litellm.acompletion(**{**kwargs, "mock_response": reply})
+		if kwargs.get("stream"):
+			return _with_usage(response, _usage(used))
+		response.usage = _usage(used)
+		return response
 
 	return acompletion
