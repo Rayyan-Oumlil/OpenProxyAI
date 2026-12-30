@@ -482,6 +482,7 @@ def test_sinks_need_a_session(client, gateway):
 	assert error["code"] == -32009 and error["data"]["reason_code"] == "sink_requires_session"
 	assert [c for c in gateway.upstream_calls if c[1] == "tools/call"] == []
 	assert gateway.audits[-1]["outcome"].status_code == 446 and gateway.audits[-1]["outcome"].taint["session"] == "none"
+	assert gateway.audits[-1]["outcome"].decision.reason_code == "sink_requires_session"
 
 
 def test_a_clean_session_may_use_a_sink(client, gateway):
@@ -497,6 +498,10 @@ def test_reading_untrusted_content_taints_the_session_and_locks_the_sinks(client
 	error = tool_call(client, "github__push", session).json()["error"]
 	assert error["data"]["reason_code"] == "sink_blocked_tainted_session"
 	assert gateway.audits[-1]["outcome"].taint == {"session": "tainted", "sink": True, "taints_session": False}
+	# The audit row must read as a block, not as a call that policy allowed.
+	policy = gateway.audits[-1]["outcome"].decision.as_metadata()["policy"]
+	assert (policy["allowed"], policy["action"], policy["reason_code"]) == (False, "block", "sink_blocked_tainted_session")
+	assert policy["triggered_rules"] == ["tool_taint"] and "untrusted content" in policy["explanation"]
 	assert start_session(client) != session and "result" in tool_call(client, "github__push", start_session(client)).json()
 
 

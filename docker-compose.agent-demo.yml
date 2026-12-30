@@ -1,0 +1,40 @@
+# The 2-minute agent demo, on top of docker-compose.demo.yml (docs/getting-started/agent-demo.md):
+#
+#   docker compose -f docker-compose.demo.yml -f docker-compose.agent-demo.yml run --build --rm agent --pause
+#
+# Demo only, like the file it extends. Stop it with: docker compose -f docker-compose.demo.yml -f docker-compose.agent-demo.yml down -v
+
+services:
+  # A fictional clinic's MCP server. Its email tool only records; no published port.
+  clinic-tools:
+    image: ghcr.io/rayyan-oumlil/openproxyai-demo-backend:latest
+    build: &build
+      context: ./backend
+      args:
+        INSTALL_ML: "false"
+    command: ["uvicorn", "--factory", "scripts.clinic.tools:create_app", "--host", "0.0.0.0", "--port", "9091"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import httpx; httpx.get('http://localhost:9091/__sent').raise_for_status()"]
+      interval: 3s
+      timeout: 10s
+      retries: 30
+
+  api:
+    command: ["sh", "-c", "alembic upgrade head && python -m scripts.seed_demo && python -m scripts.clinic.seed && exec uvicorn scripts.clinic.gateway:app --host 0.0.0.0 --port 8000"]
+    depends_on:
+      clinic-tools: {condition: service_healthy}
+
+  agent:
+    profiles: ["agent"]
+    image: ghcr.io/rayyan-oumlil/openproxyai-demo-backend:latest
+    build: *build
+    entrypoint: ["python", "-m", "scripts.clinic.agent"]
+    environment:
+      API_URL: http://api:8000
+      CLINIC_URL: http://clinic-tools:9091
+      FAKE_URL: http://fake-llm:9090
+      CONSOLE_URL: http://localhost:5173
+    depends_on:
+      api: {condition: service_healthy}
+      console: {condition: service_healthy}
+      clinic-tools: {condition: service_healthy}
