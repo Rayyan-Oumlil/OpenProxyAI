@@ -32,7 +32,7 @@ from app.models.tool_grant import ToolGrant
 SCOPE_HEADER = "X-OpenProxy-MCP-Tools"
 SUBJECT_TYPES = ("role", "team", "user", "api_key")
 EFFECTS = ("allow", "deny")
-PATTERN_RE = re.compile(r"^[A-Za-z0-9_*?.\-]{1,200}$")
+PATTERN_RE = re.compile(r"^(?=.{1,200}$)[A-Za-z0-9_*?.\-]+(:[A-Za-z0-9_*?.\-:/%#=&~+@]*)?$")
 MAX_SCOPE_PATTERNS = 50
 MAX_SUMMARY_PATTERNS = 50
 

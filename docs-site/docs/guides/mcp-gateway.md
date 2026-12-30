@@ -76,7 +76,18 @@ In `enforce` mode, tools the policy would refuse are left out of `tools/list`. A
 | `-32001` | Blocked by policy. It is recorded with status `446`, the same code as a model guardrail block. |
 | `-32002` | The upstream server failed or couldn't be reached. It is recorded with status `502`. |
 | `-32602` | Unknown tool, or the arguments are not a JSON object. |
-| `-32601` | Method not supported (resources and prompts are not proxied). |
+| `-32601` | Method not supported. |
+
+### Prompts and resources
+
+`prompts/list`, `prompts/get`, `resources/list` and `resources/read` go through the same checks as tools. Resource templates (`resources/templates/list` returns none) and subscriptions are not supported.
+
+| Item | What the agent sees | What rules match |
+|---|---|---|
+| Prompt `triage` on server `docs` | `docs__triage` | `docs__prompt:triage` |
+| Resource `file:///plan.md` on server `docs` | `docs+file:///plan.md` | `docs__resource:file:///plan.md` |
+
+Organization policy, grants, bundles, the request scope and trust rules use the names in the last column, so `docs__*` covers everything a server offers. An `allow` grant that lists only tools hides prompts and resources. Pinning covers their definitions, and they appear with the tools in the server's review list. What a prompt or resource returns cannot be pinned: it is scanned like a tool result and taints the session.
 
 ## 4. Pin tool definitions so they cannot change under you
 

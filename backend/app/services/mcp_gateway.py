@@ -73,21 +73,30 @@ class ToolCallOutcome:
     pin_status: str | None = None  # pending | approved | drifted | blocked | unpinned; None when pinning is off
 
 
-async def list_server_tools(server: UpstreamServer, call: UpstreamCall) -> list[dict[str, Any]]:
-    tools: list[dict[str, Any]] = []
+# Pin rows of prompts and resources carry these prefixes, so no tool may use them.
+RESERVED_PREFIXES = ("prompt:", "resource:")
+
+
+async def list_upstream(server: UpstreamServer, call: UpstreamCall, kind: str, key: str = "name") -> list[dict[str, Any]]:
+    """Everything the server advertises under ``<kind>/list``, following pages."""
+    items: list[dict[str, Any]] = []
     cursor: str | None = None
     for _ in range(MAX_LIST_PAGES):
-        page = await call(server.url, server.auth_header, "tools/list", {"cursor": cursor} if cursor else {})
-        tools.extend(t for t in page.get("tools") or [] if isinstance(t, dict) and isinstance(t.get("name"), str))
+        page = await call(server.url, server.auth_header, f"{kind}/list", {"cursor": cursor} if cursor else {})
+        items.extend(t for t in page.get(kind) or [] if isinstance(t, dict) and isinstance(t.get(key), str))
         cursor = page.get("nextCursor")
         if not cursor:
             break
-        if len(tools) >= MAX_TOOLS_PER_SERVER:
+        if len(items) >= MAX_TOOLS_PER_SERVER:
             break
-    if len(tools) > MAX_TOOLS_PER_SERVER:
-        logger.warning("MCP upstream %s advertised %d tools; truncated to %d", server.name, len(tools), MAX_TOOLS_PER_SERVER)
-        tools = tools[:MAX_TOOLS_PER_SERVER]
-    return tools
+    if len(items) > MAX_TOOLS_PER_SERVER:
+        logger.warning("MCP upstream %s advertised %d %s; truncated to %d", server.name, len(items), kind, MAX_TOOLS_PER_SERVER)
+        items = items[:MAX_TOOLS_PER_SERVER]
+    return items
+
+
+async def list_server_tools(server: UpstreamServer, call: UpstreamCall) -> list[dict[str, Any]]:
+    return [t for t in await list_upstream(server, call, "tools") if not t["name"].startswith(RESERVED_PREFIXES)]
 
 
 def _scan_definition(server: UpstreamServer, tool: dict[str, Any]) -> dict[str, Any] | None:
@@ -163,44 +172,12 @@ async def call_tool(
         return _invalid(name, "Tool arguments must be an object")
     server_name, sep, tool = name.partition(TOOL_SEPARATOR)
     server = next((s for s in servers if s.name == server_name), None)
-    if not sep or not tool or server is None:
+    if not sep or not tool or server is None or tool.startswith(RESERVED_PREFIXES):
         return _invalid(name, f"Unknown tool: {name}")
 
-    decision = policy_service.evaluate_tool_call(name, arguments, config)
-    if not decision.allowed:
-        return ToolCallOutcome(
-            tool=name, server=server.name, status_code=446, decision=decision,
-            error={
-                "code": ERR_POLICY_BLOCKED,
-                "message": decision.detail or "Blocked by organization policy",
-                "data": {"reason_code": decision.reason_code, "triggered_rules": decision.triggered_rules or []},
-            },
-        )
-
-    if access is not None:
-        verdict = access.check(name)
-        if not verdict.allowed:
-            return ToolCallOutcome(
-                tool=name, server=server.name, status_code=446, decision=decision,
-                error={
-                    "code": ERR_POLICY_BLOCKED,
-                    "message": f"Tool {name} is not available to this caller",
-                    "data": {"reason_code": verdict.reason, "triggered_rules": ["tool_grants"]},
-                },
-            )
-
-    pin_status: str | None = None
-    if pins is not None and server.pin_mode != PIN_OFF:
-        allowed, pin_status = call_gate(await pins.get(server, tool), server.pin_mode)
-        if not allowed:
-            return ToolCallOutcome(
-                tool=name, server=server.name, status_code=446, decision=decision, pin_status=pin_status,
-                error={
-                    "code": ERR_TOOL_PIN,
-                    "message": f"Tool {name} is not approved ({pin_status}); ask an administrator to review it",
-                    "data": {"reason_code": f"tool_pin_{pin_status}"},
-                },
-            )
+    refusal, decision, pin_status = await gate(server, name, tool, arguments, config, pins, access)
+    if refusal is not None:
+        return refusal
 
     if taint is not None and taint.rules.is_sink(name) and (taint.session is None or taint.session.tainted):
         reason = REASON_SINK_NO_SESSION if taint.session is None else REASON_SINK_TAINTED
@@ -214,12 +191,73 @@ async def call_tool(
                 "data": {"reason_code": reason},
             },
         )
+    return await forward(server, name, "tools/call", {"name": tool, "arguments": arguments}, call, decision, pin_status, taint)
 
+
+async def gate(
+    server: UpstreamServer,
+    name: str,
+    pin_name: str,
+    arguments: dict[str, Any],
+    config: PolicyConfig,
+    pins: PinStore | None,
+    access: ToolAccess | None,
+) -> tuple[ToolCallOutcome | None, PolicyDecision, str | None]:
+    """Organisation policy, grants, then pinning. ``name`` is the namespaced name, ``pin_name`` the upstream one."""
+    decision = policy_service.evaluate_tool_call(name, arguments, config)
+    if not decision.allowed:
+        return ToolCallOutcome(
+            tool=name, server=server.name, status_code=446, decision=decision,
+            error={
+                "code": ERR_POLICY_BLOCKED,
+                "message": decision.detail or "Blocked by organization policy",
+                "data": {"reason_code": decision.reason_code, "triggered_rules": decision.triggered_rules or []},
+            },
+        ), decision, None
+
+    if access is not None:
+        verdict = access.check(name)
+        if not verdict.allowed:
+            return ToolCallOutcome(
+                tool=name, server=server.name, status_code=446, decision=decision,
+                error={
+                    "code": ERR_POLICY_BLOCKED,
+                    "message": f"Tool {name} is not available to this caller",
+                    "data": {"reason_code": verdict.reason, "triggered_rules": ["tool_grants"]},
+                },
+            ), decision, None
+
+    pin_status: str | None = None
+    if pins is not None and server.pin_mode != PIN_OFF:
+        allowed, pin_status = call_gate(await pins.get(server, pin_name), server.pin_mode)
+        if not allowed:
+            return ToolCallOutcome(
+                tool=name, server=server.name, status_code=446, decision=decision, pin_status=pin_status,
+                error={
+                    "code": ERR_TOOL_PIN,
+                    "message": f"Tool {name} is not approved ({pin_status}); ask an administrator to review it",
+                    "data": {"reason_code": f"tool_pin_{pin_status}"},
+                },
+            ), decision, pin_status
+    return None, decision, pin_status
+
+
+async def forward(
+    server: UpstreamServer,
+    name: str,
+    method: str,
+    params: dict[str, Any],
+    call: UpstreamCall,
+    decision: PolicyDecision,
+    pin_status: str | None,
+    taint: TaintContext | None,
+) -> ToolCallOutcome:
+    """Send the request upstream and screen what comes back."""
     try:
-        result = await call(server.url, server.auth_header, "tools/call", {"name": tool, "arguments": arguments})
+        result = await call(server.url, server.auth_header, method, params)
     except McpUpstreamError as exc:
         # The upstream's own error text can carry prompt-injection or internals; log it, never forward it.
-        logger.warning("MCP upstream %s failed on tools/call: %s", server.name, exc)
+        logger.warning("MCP upstream %s failed on %s: %s", server.name, method, exc)
         return ToolCallOutcome(tool=name, server=server.name, status_code=502, decision=decision, pin_status=pin_status,
                                error={"code": ERR_UPSTREAM, "message": f"Upstream MCP server {server.name} unavailable"})
     findings: tuple[str, ...] = ()

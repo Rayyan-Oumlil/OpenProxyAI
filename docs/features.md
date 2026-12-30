@@ -44,6 +44,7 @@
 | Feature | Details |
 |---|---|
 | Endpoint | `POST /v1/mcp` — MCP 2025-11-25 Streamable HTTP, JSON-RPC 2.0, authenticated with an OpenProxyAI API key |
+| Prompts and resources | `prompts/list`, `prompts/get`, `resources/list`, `resources/read` under the same policy, grants (`<server>__prompt:<name>`, `<server>__resource:<uri>`), pinning, scanning, taint and audit as tools. No resource templates or subscriptions |
 | Aggregation | `tools/list` merges every active upstream server of the org; tools are namespaced `<server>__<tool>`; unreachable servers reported in `_meta` |
 | Tool policy | `mcp_allowed_tools` / `mcp_blocked_tools` (fnmatch) plus keyword/PII guardrails on tool arguments; follows `off` / `log_only` / `enforce` |
 | Blocking | Refused calls never reach the upstream; JSON-RPC error `-32001` with `reason_code` |

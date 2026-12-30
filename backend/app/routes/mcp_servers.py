@@ -21,7 +21,8 @@ from app.schemas.mcp_server import (
 from app.services.admin_audit_service import get_ip, log_admin_action
 from app.services.crypto_service import decrypt, encrypt
 from app.services.mcp_client import McpUpstreamError, call_upstream
-from app.services.mcp_gateway import UpstreamServer, list_server_tools
+from app.services.mcp_content import list_definitions
+from app.services.mcp_gateway import UpstreamServer
 from app.services.mcp_pinning import PIN_OFF, DbPinStore, approve_tool, block_tool
 from app.utils.ssrf import is_safe_https_url
 
@@ -168,7 +169,7 @@ async def sync_pinned_tools(
 		auth_header=decrypt(server.auth_header_encrypted) if server.auth_header_encrypted else None,
 	)
 	try:
-		live = await list_server_tools(upstream, call_upstream)
+		live = await list_definitions(upstream, call_upstream)
 	except McpUpstreamError as exc:
 		raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Upstream MCP server unavailable") from exc
 	await DbPinStore(db, current_user.org_id).reconcile(upstream, live)

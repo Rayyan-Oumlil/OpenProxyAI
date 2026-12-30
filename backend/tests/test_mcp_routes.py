@@ -160,7 +160,7 @@ def test_initialize_negotiates_and_issues_a_session(client, gateway):
 	assert response.status_code == 200
 	result = response.json()["result"]
 	assert result["protocolVersion"] == "2025-06-18"
-	assert result["capabilities"] == {"tools": {"listChanged": False}}
+	assert result["capabilities"]["tools"] == {"listChanged": False}
 	assert result["serverInfo"]["name"] == "OpenProxyAI MCP Gateway"
 	assert response.headers["mcp-session-id"]
 
@@ -203,7 +203,35 @@ def test_blocked_tools_call_is_a_json_rpc_error_and_still_audited(client, gatewa
 
 
 def test_unknown_method(client, gateway):
-	assert rpc(client, "resources/list").json()["error"]["code"] == -32601
+	assert rpc(client, "sampling/createMessage").json()["error"]["code"] == -32601
+
+
+def test_initialize_advertises_prompts_and_resources(client, gateway):
+	capabilities = rpc(client, "initialize", {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}}).json()["result"]["capabilities"]
+	assert {"tools", "prompts", "resources"} <= set(capabilities)
+
+
+@pytest.mark.parametrize("method,key", [("prompts/list", "prompts"), ("resources/list", "resources"), ("resources/templates/list", "resourceTemplates")])
+def test_prompt_and_resource_listings(client, gateway, monkeypatch, method, key):
+	async def upstream(url, auth, called, params):
+		return {}
+
+	monkeypatch.setattr(mcp_route, "call_upstream", upstream)
+	assert rpc(client, method).json()["result"][key] == []
+
+
+@pytest.mark.parametrize("method,params,name", [
+	("prompts/get", {"name": "github__triage"}, "github__prompt:triage"),
+	("resources/read", {"uri": "github+file:///a.md"}, "github__resource:file:///a.md"),
+])
+def test_prompt_and_resource_reads_are_audited(client, gateway, monkeypatch, method, params, name):
+	async def upstream(url, auth, called, sent):
+		return {"messages": []} if called == "prompts/get" else {"contents": []}
+
+	monkeypatch.setattr(mcp_route, "call_upstream", upstream)
+	assert "result" in rpc(client, method, params).json()
+	(audit,) = gateway.audits
+	assert audit["outcome"].tool == name and audit["outcome"].status_code == 200
 
 
 def test_malformed_json_is_a_parse_error(client, gateway):

@@ -25,6 +25,7 @@ from app.services.crypto_service import decrypt
 from app.services.mcp_audit import record_tool_call
 from app.services.mcp_client import call_upstream
 from app.services.mcp_bundles import key_has_bundles, load_bundle_patterns
+from app.services import mcp_content
 from app.services.mcp_gateway import UpstreamServer, call_tool, list_tools
 from app.services.mcp_grants import (
 	SCOPE_HEADER,
@@ -56,6 +57,8 @@ BUNDLE_NOT_FOUND = -32008
 SESSION_NOT_FOUND = -32010
 
 MCP_PERMISSION = "proxy:mcp"
+_LISTINGS = ("tools/list", "prompts/list", "resources/list")
+_CALLS = ("tools/call", "prompts/get", "resources/read")
 
 
 def _result(request_id: Any, result: dict) -> JSONResponse:
@@ -173,7 +176,11 @@ async def _serve(
 		version = requested if requested in SUPPORTED_PROTOCOL_VERSIONS else LATEST_PROTOCOL_VERSION
 		response = _result(request_id, {
 			"protocolVersion": version,
-			"capabilities": {"tools": {"listChanged": False}},
+			"capabilities": {
+				"tools": {"listChanged": False},
+				"prompts": {"listChanged": False},
+				"resources": {"listChanged": False, "subscribe": False},
+			},
 			"serverInfo": SERVER_INFO,
 		})
 		response.headers["Mcp-Session-Id"] = await create_session(redis, api_key.id)
@@ -186,7 +193,9 @@ async def _serve(
 			return _error(request_id, SESSION_NOT_FOUND, "Session not found; send initialize", status_code=404)
 	if method == "ping":
 		return _result(request_id, {})
-	if method not in ("tools/list", "tools/call"):
+	if method == "resources/templates/list":
+		return _result(request_id, {"resourceTemplates": []})  # a template URI cannot be pinned or granted
+	if method not in _LISTINGS and method not in _CALLS:
 		return _error(request_id, METHOD_NOT_FOUND, f"Method not found: {method}")
 	if not isinstance(params, dict):
 		return _error(request_id, -32602, "params must be an object")
@@ -197,14 +206,23 @@ async def _serve(
 	caller = Caller(user_id=user.id, role=user.role, team_id=getattr(api_key, "team_id", None), api_key_id=api_key.id)
 	access = build_access(await load_grants(db, user.org_id), caller, scope, bundle)
 	pins = DbPinStore(db, user.org_id)
-	if method == "tools/list":
-		listed = await list_tools(servers, config, call_upstream, pins, access)
+	if method in _LISTINGS:
+		if method == "tools/list":
+			listed = await list_tools(servers, config, call_upstream, pins, access)
+		else:
+			listing = mcp_content.list_prompts if method == "prompts/list" else mcp_content.list_resources
+			listed = await listing(servers, config, call_upstream, pins, access)
 		await db.commit()  # persists newly seen / drifted tool definitions
 		return _result(request_id, listed)
 
 	started = time.perf_counter()
 	taint = TaintContext(rules=await load_trust_rules(db, user.org_id), session=session)
-	outcome = await call_tool(servers, config, params.get("name"), params.get("arguments", {}), call_upstream, pins, access, taint)
+	if method == "tools/call":
+		outcome = await call_tool(servers, config, params.get("name"), params.get("arguments", {}), call_upstream, pins, access, taint)
+	elif method == "prompts/get":
+		outcome = await mcp_content.get_prompt(servers, config, params.get("name"), params.get("arguments", {}), call_upstream, pins, access, taint)
+	else:
+		outcome = await mcp_content.read_resource(servers, config, params.get("uri"), call_upstream, pins, access, taint)
 	if outcome.taints_session and session is not None:
 		await mark_tainted(redis, session.session_id)  # before answering: the next request must already see it
 	outcome = replace(outcome, taint={

@@ -9,7 +9,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 BundleSlug = Annotated[str, StringConstraints(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$", min_length=1, max_length=40)]
-ToolPattern = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_*?.\-]{1,200}$")]
+ToolPattern = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_*?.\-]+(:[A-Za-z0-9_*?.\-:/%#=&~+@]*)?$", max_length=200)]
 MAX_BUNDLE_TOOLS = 200
 
 
