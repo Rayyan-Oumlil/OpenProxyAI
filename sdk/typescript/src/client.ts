@@ -15,10 +15,18 @@ import {
 
 export interface OpenProxyClientOptions {
   apiKey: string;
+  /** The address of your gateway. Without it, the OPENPROXY_BASE_URL environment variable is used. */
   baseUrl?: string;
 }
 
-const DEFAULT_BASE_URL = 'https://api.openproxyai.com';
+/** There is no hosted gateway, so there is no default address: fail here rather than on the first request. */
+function gatewayAddress(baseUrl: string | undefined): string {
+  const address = baseUrl || globalThis.process?.env?.OPENPROXY_BASE_URL;
+  if (!address) {
+    throw new Error('No gateway address. OpenProxyAI runs in your own environment: pass baseUrl or set OPENPROXY_BASE_URL.');
+  }
+  return address;
+}
 
 export class OpenProxy {
   readonly chat: ChatResource;
@@ -36,8 +44,7 @@ export class OpenProxy {
   private readonly _client: APIClient;
 
   constructor(options: OpenProxyClientOptions) {
-    const baseUrl = options.baseUrl ?? DEFAULT_BASE_URL;
-    this._client = new APIClient(baseUrl, options.apiKey);
+    this._client = new APIClient(gatewayAddress(options.baseUrl), options.apiKey);
     this.chat = new ChatResource(this._client);
     this.embeddings = new EmbeddingsResource(this._client);
     this.apiKeys = new APIKeysResource(this._client);

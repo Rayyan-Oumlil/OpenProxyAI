@@ -4,7 +4,7 @@ import respx
 
 from openproxy import AsyncOpenProxy, OpenProxy, PolicyViolationError
 
-BASE = "https://api.openproxyai.com"
+BASE = "http://gateway.test"
 
 
 @respx.mock

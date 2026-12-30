@@ -1,4 +1,5 @@
 from __future__ import annotations
+import os
 import httpx
 
 from ._exceptions import (
@@ -10,9 +11,19 @@ from ._exceptions import (
     APIError,
 )
 
-DEFAULT_BASE_URL = "https://api.openproxyai.com"
+BASE_URL_VARIABLE = "OPENPROXY_BASE_URL"
 DEFAULT_TIMEOUT = 60.0
 MAX_RETRIES = 3
+
+
+def _gateway_address(base_url: str | None) -> str:
+    """There is no hosted gateway, so there is no default address: fail here rather than on the first request."""
+    address = base_url or os.environ.get(BASE_URL_VARIABLE)
+    if not address:
+        raise ValueError(
+            f"No gateway address. OpenProxyAI runs in your own environment: pass base_url or set {BASE_URL_VARIABLE}."
+        )
+    return address.rstrip("/")
 
 
 def _raise_for_status(response: httpx.Response) -> None:

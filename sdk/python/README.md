@@ -12,6 +12,14 @@ Requires Python 3.9+.
 
 ## Quick Start
 
+OpenProxyAI runs in your own environment. Tell the client where your gateway is, once:
+
+```bash
+export OPENPROXY_BASE_URL=http://localhost:8000
+```
+
+(or pass `base_url=` to the client).
+
 ### Synchronous
 
 ```python
@@ -89,7 +97,7 @@ asyncio.run(main())
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `api_key` | required | Your OpenProxyAI API key (`opai_...`) |
-| `base_url` | `https://api.openproxyai.com` | Override for local dev (`http://localhost:8000`) |
+| `base_url` | `OPENPROXY_BASE_URL` | Required: the address of your own gateway. There is no hosted one |
 | `timeout` | `60.0` | Request timeout in seconds |
 
 **Local development:**

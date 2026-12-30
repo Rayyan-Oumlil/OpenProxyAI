@@ -3,12 +3,12 @@ import time
 import httpx
 
 from ._base_client import (
-    DEFAULT_BASE_URL,
     DEFAULT_TIMEOUT,
     MAX_RETRIES,
     _raise_for_status,
     _should_retry,
     _backoff,
+    _gateway_address,
 )
 from ._streaming import SyncStream
 from ._exceptions import OpenProxyError
@@ -34,11 +34,11 @@ class OpenProxy:
     def __init__(
         self,
         api_key: str,
-        base_url: str = DEFAULT_BASE_URL,
+        base_url: str | None = None,
         timeout: float = DEFAULT_TIMEOUT,
     ):
         self.api_key = api_key
-        self.base_url = base_url.rstrip("/")
+        self.base_url = _gateway_address(base_url)
         self._http = httpx.Client(
             base_url=self.base_url,
             headers={"Authorization": f"Bearer {api_key}"},

@@ -18,7 +18,7 @@ CHAT_RESPONSE = {
 
 @respx.mock
 def test_chat_completion_success():
-    respx.post("https://api.openproxyai.com/v1/chat/completions").mock(
+    respx.post("http://gateway.test/v1/chat/completions").mock(
         return_value=httpx.Response(
             200,
             json=CHAT_RESPONSE,
@@ -42,7 +42,7 @@ def test_chat_completion_success():
 
 @respx.mock
 def test_policy_violation_error_on_446():
-    respx.post("https://api.openproxyai.com/v1/chat/completions").mock(
+    respx.post("http://gateway.test/v1/chat/completions").mock(
         return_value=httpx.Response(
             446,
             json={"error": "policy_violation", "detail": "Blocked", "reason_code": "pii_detected", "triggered_rules": ["ssn"]},
@@ -57,7 +57,7 @@ def test_policy_violation_error_on_446():
 
 @respx.mock
 def test_policy_violation_error_from_a_legacy_403():
-    respx.post("https://api.openproxyai.com/v1/chat/completions").mock(
+    respx.post("http://gateway.test/v1/chat/completions").mock(
         return_value=httpx.Response(
             403,
             json={
@@ -77,7 +77,7 @@ def test_policy_violation_error_from_a_legacy_403():
 
 @respx.mock
 def test_rate_limit_error():
-    respx.post("https://api.openproxyai.com/v1/chat/completions").mock(
+    respx.post("http://gateway.test/v1/chat/completions").mock(
         return_value=httpx.Response(
             429,
             json={"error": "rate_limit_exceeded", "limit_type": "requests_per_minute", "detail": "Too many requests", "retry_after": 30},
@@ -91,7 +91,7 @@ def test_rate_limit_error():
 
 @respx.mock
 def test_budget_exceeded_error():
-    respx.post("https://api.openproxyai.com/v1/chat/completions").mock(
+    respx.post("http://gateway.test/v1/chat/completions").mock(
         return_value=httpx.Response(
             429,
             json={"error": "rate_limit_exceeded", "limit_type": "budget_daily_usd", "detail": "Budget exceeded", "retry_after": 3600},

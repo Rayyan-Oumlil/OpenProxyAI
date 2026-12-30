@@ -8,12 +8,12 @@ from openproxy._exceptions import AuthError
 def test_client_init():
     client = OpenProxy(api_key="opai_test")
     assert client.api_key == "opai_test"
-    assert "openproxyai.com" in client.base_url
+    assert client.base_url == "http://gateway.test"
 
 
 @respx.mock
 def test_client_sets_auth_header():
-    respx.get("https://api.openproxyai.com/api/v1/api-keys").mock(
+    respx.get("http://gateway.test/api/v1/api-keys").mock(
         return_value=httpx.Response(200, json=[])
     )
     client = OpenProxy(api_key="opai_mykey")
@@ -23,7 +23,7 @@ def test_client_sets_auth_header():
 
 @respx.mock
 def test_auth_error_on_401():
-    respx.post("https://api.openproxyai.com/v1/chat/completions").mock(
+    respx.post("http://gateway.test/v1/chat/completions").mock(
         return_value=httpx.Response(401, json={"error": "unauthorized", "detail": "Invalid API key"})
     )
     client = OpenProxy(api_key="opai_bad")
@@ -33,7 +33,7 @@ def test_auth_error_on_401():
 
 @respx.mock
 def test_api_error_on_500():
-    respx.post("https://api.openproxyai.com/v1/chat/completions").mock(
+    respx.post("http://gateway.test/v1/chat/completions").mock(
         return_value=httpx.Response(500, json={"error": "internal", "detail": "oops"})
     )
     client = OpenProxy(api_key="opai_test")

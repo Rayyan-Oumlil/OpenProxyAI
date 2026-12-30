@@ -68,7 +68,7 @@ Async streaming works the same way with `AsyncOpenProxy` and `async for`.
 | Parameter | Default | Description |
 |---|---|---|
 | `api_key` | required | Your OpenProxyAI API key (`opai_...`) |
-| `base_url` | `https://api.openproxyai.com` | The address of your own gateway. Always set it: there is no hosted one |
+| `base_url` | `OPENPROXY_BASE_URL` | Required: the address of your own gateway. There is no hosted one |
 | `timeout` | `60.0` | Request timeout in seconds |
 
 ```python

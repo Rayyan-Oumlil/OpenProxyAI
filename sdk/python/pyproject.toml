@@ -10,10 +10,16 @@ readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "Apache-2.0" }
 authors = [{ name = "OpenProxyAI" }]
+keywords = ["llm", "ai-gateway", "openproxyai", "governance"]
 dependencies = [
     "httpx>=0.25.0",
     "pydantic>=2.0.0",
 ]
+
+[project.urls]
+Homepage = "https://openproxyai.com"
+Documentation = "https://docs.openproxyai.com/integrations/python-sdk"
+Source = "https://github.com/Rayyan-Oumlil/OpenProxyAI/tree/main/sdk/python"
 
 [project.optional-dependencies]
 dev = [

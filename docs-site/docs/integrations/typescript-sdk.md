@@ -55,7 +55,7 @@ The overload on `.create()` returns a `ChatCompletion` when `stream` is omitted 
 ```typescript
 interface OpenProxyClientOptions {
   apiKey: string;
-  baseUrl?: string; // your own gateway; always set it, there is no hosted one
+  baseUrl?: string; // your own gateway; required unless OPENPROXY_BASE_URL is set
 }
 ```
 

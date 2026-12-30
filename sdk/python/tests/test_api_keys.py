@@ -16,7 +16,7 @@ API_KEY_RESPONSE = {
 
 @respx.mock
 def test_list_api_keys():
-    respx.get("https://api.openproxyai.com/api/v1/api-keys").mock(
+    respx.get("http://gateway.test/api/v1/api-keys").mock(
         return_value=httpx.Response(200, json=[API_KEY_RESPONSE])
     )
     client = OpenProxy(api_key="opai_test")
@@ -28,7 +28,7 @@ def test_list_api_keys():
 @respx.mock
 def test_create_api_key():
     created = {**API_KEY_RESPONSE, "key": "opai_fulllongkey123"}
-    respx.post("https://api.openproxyai.com/api/v1/api-keys").mock(
+    respx.post("http://gateway.test/api/v1/api-keys").mock(
         return_value=httpx.Response(201, json=created)
     )
     client = OpenProxy(api_key="opai_test")
@@ -39,7 +39,7 @@ def test_create_api_key():
 @respx.mock
 def test_delete_api_key():
     key_id = "550e8400-e29b-41d4-a716-446655440000"
-    respx.delete(f"https://api.openproxyai.com/api/v1/api-keys/{key_id}").mock(
+    respx.delete(f"http://gateway.test/api/v1/api-keys/{key_id}").mock(
         return_value=httpx.Response(204)
     )
     client = OpenProxy(api_key="opai_test")

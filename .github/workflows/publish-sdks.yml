@@ -1,0 +1,59 @@
+name: Publish SDKs
+
+# Run by hand (Actions tab, "Run workflow"). No tokens are stored: PyPI and npm trust this workflow
+# once it is registered there. First-time setup is in sdk/PUBLISHING.md.
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: Which SDK to publish
+        required: true
+        type: choice
+        options: [python, typescript]
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Publish to PyPI
+    if: inputs.package == 'python' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: sdk/python
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install ".[dev]" build
+      - run: python -m pytest -q
+      - run: python -m build
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: sdk/python/dist
+
+  typescript:
+    name: Publish to npm
+    if: inputs.package == 'typescript' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: sdk/typescript
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - run: npm publish --access public # runs the tests and the build first (prepublishOnly)
