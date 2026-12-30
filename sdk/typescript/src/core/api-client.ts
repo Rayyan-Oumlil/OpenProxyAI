@@ -78,8 +78,9 @@ export async function parseError(response: Response): Promise<OpenProxyError> {
     return new ProviderError(status, provider);
   }
 
+  const detail = body['detail'];
   return new OpenProxyError(
-    (body['detail'] as string) ?? response.statusText,
+    typeof detail === 'string' ? detail : detail ? JSON.stringify(detail) : response.statusText,
     status,
   );
 }
