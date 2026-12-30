@@ -466,6 +466,7 @@ const ROUTES: Route[] = [
   ...crud(`${API}/batch-jobs`, "jobs"),
 
   ["GET", /^\/api\/v1\/conversations$/, ({ query }) => visibleConversations(query)],
+  ["GET", /^\/api\/v1\/playground\/models$/, () => ({ models: db.models.filter((m) => m.enabled).map((m) => m.model_id) })],
   ["GET", /^\/api\/v1\/conversations\/models$/, () => db.models.filter((m) => m.enabled).map(({ model_id, max_data_class }) => ({ model_id, max_data_class }))],
   ["GET", /^\/api\/v1\/conversations\/teams$/, () => db.teams.map(({ id, name }) => ({ id, name }))],
   ["GET", /^\/api\/v1\/conversations\/([^/]+)\/turns$/, ({ ids: [id] }) => db.turns.filter((t) => t.conversation_id === id)],

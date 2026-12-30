@@ -16,6 +16,7 @@ from app.schemas.playground import (
     PlaygroundCompareRequest,
     PlaygroundCompareResponse,
     PlaygroundCompareResult,
+    PlaygroundModelsResponse,
     PromptTemplateCreate,
     PromptTemplateResponse,
     PromptTemplateUpdate,
@@ -23,6 +24,7 @@ from app.schemas.playground import (
 from app.services import behavior as behavior_mod
 from app.services.classification_service import classify_chat_request
 from app.services.llm_service import llm_service, split_model
+from app.services.model_listing import available_models, is_chat_model
 from app.services.model_runner import CallPlan, RunOutcome, execute_plan, plan_call
 from app.services.policy_service import POLICY_BLOCK_STATUS, policy_service, policy_store
 from app.services.refusal_explanations import explain_policy
@@ -32,6 +34,13 @@ router = APIRouter(prefix="/api/v1", tags=["Playground"])
 
 _PLAYGROUND_WRITE_ROLES = frozenset({"admin", "developer"})
 PLAYGROUND_TIMEOUT_SECONDS = 30
+
+
+@router.get("/playground/models", response_model=PlaygroundModelsResponse)
+async def playground_models(current_user: CurrentUser, db: AsyncSession = Depends(get_db)) -> PlaygroundModelsResponse:
+    """Chat models the organization can compare: the ones its provider keys (or the subscription) can serve."""
+    models = await available_models(db, current_user.org_id)
+    return PlaygroundModelsResponse(models=[model for model in models if is_chat_model(model)])
 
 
 def _estimate_tokens_from_messages(messages: list[dict]) -> int:

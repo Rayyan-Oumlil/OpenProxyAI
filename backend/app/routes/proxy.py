@@ -1,24 +1,19 @@
 """LLM proxy endpoints — POST /v1/chat/completions, POST /v1/embeddings, GET /v1/models."""
 
-import fnmatch
-import re
 import uuid
 
-import litellm
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import ValidationError
 from starlette.datastructures import UploadFile
 from fastapi.responses import JSONResponse
 from redis.asyncio import Redis
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import ProxyAuth, get_db, get_redis, get_request_id
-from app.models.llm_provider_key import LLMProviderKey
 from app.schemas.chat import ChatCompletionRequest, EmbeddingRequest
 from app.schemas.models import ModelListResponse, ModelResponse
-from app.services import claude_subscription
 from app.services.llm_service import llm_service
+from app.services.model_listing import available_models
 from app.schemas.modalities import MAX_AUDIO_BYTES, ImageRequest, RerankRequest, ResponsesRequest, SpeechRequest, TranscriptionRequest
 from app.services.modalities import EMBEDDINGS, IMAGES, RERANK, RESPONSES, TRANSCRIPTION, speech_modality
 from app.services.modality_pipeline import run_modality
@@ -41,33 +36,6 @@ def _proxy_error_response(exc: HTTPException) -> JSONResponse:
     return JSONResponse(status_code=exc.status_code, content=detail, headers=headers)
 
 
-_SIZE_ENTRY = re.compile(r"(^|/)\d+-x-\d+/")
-
-
-def _expand_models_for_provider_key(
-    provider: str,
-    model_patterns: list[str] | None,
-) -> set[str]:
-    """Expand model_patterns into concrete model IDs using LiteLLM's local registry.
-
-    If model_patterns is null/empty, include all models for the provider.
-    Returns set of model IDs in provider/model format.
-    """
-    # LiteLLM's table also prices image sizes ("1024-x-1024/dall-e-2"), which are not models anyone can call
-    all_models: list[str] = [m for m in litellm.models_by_provider.get(provider, []) if not _SIZE_ENTRY.search(m)]
-    if not all_models:
-        return set()
-
-    if not model_patterns:
-        return {f"{provider}/{m}" for m in all_models}
-
-    matched: set[str] = set()
-    for model in all_models:
-        if any(fnmatch.fnmatch(model, pat) for pat in model_patterns):
-            matched.add(f"{provider}/{model}")
-    return matched
-
-
 @router.get("/v1/models", response_model=ModelListResponse)
 async def list_models(
     auth: ProxyAuth,
@@ -77,21 +45,7 @@ async def list_models(
     _user, api_key = auth
     org_id = api_key.org_id
 
-    rows = await db.scalars(
-        select(LLMProviderKey).where(
-            LLMProviderKey.org_id == org_id,
-            LLMProviderKey.is_active.is_(True),
-        )
-    )
-    keys = list(rows.all())
-
-    # The subscription needs no provider key, so its models are listed without one.
-    model_ids: set[str] = _expand_models_for_provider_key("anthropic", None) if claude_subscription.enabled() else set()
-    for key in keys:
-        patterns: list[str] | None = key.model_patterns
-        model_ids |= _expand_models_for_provider_key(key.provider, patterns)
-
-    sorted_ids = sorted(model_ids)
+    sorted_ids = await available_models(db, org_id)
     data = [
         ModelResponse(
             id=mid,

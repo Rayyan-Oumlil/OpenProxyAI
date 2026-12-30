@@ -100,6 +100,8 @@ export const apiClient = {
     request<PromptTemplate>(`/api/v1/prompt-templates/${id}`, { method: "PUT", body: data, token }),
   deletePromptTemplate: (id: string, token?: string) =>
     request<void>(`/api/v1/prompt-templates/${id}`, { method: "DELETE", token }),
+  getPlaygroundModels: (token?: string) =>
+    request<{ models: string[] }>("/api/v1/playground/models", { method: "GET", token }),
   compareModels: (data: PlaygroundCompareRequest, token?: string) =>
     request<PlaygroundCompareResponse>("/api/v1/playground/compare", { method: "POST", body: data, token }),
   getExperiments: (token?: string) =>
