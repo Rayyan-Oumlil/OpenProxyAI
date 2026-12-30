@@ -1,7 +1,7 @@
 ---
 slug: open-source-litellm-alternative
 image: /img/blog/og/open-source-litellm-alternative.png
-title: "Looking for an open-source LiteLLM alternative? Eight questions to ask"
+title: "Looking for a self-hosted LiteLLM alternative? Eight questions to ask"
 tags: [product, architecture]
 description: "LiteLLM is a widely used open-source proxy and SDK. If security, finance or compliance now has a say in AI usage, here are eight questions to ask any gateway, and how OpenProxyAI answers each."
 ---
@@ -71,7 +71,7 @@ Agents call tools through the Model Context Protocol (MCP). Ask who may call whi
 
 A gateway sees every prompt. Ask whether it runs in your network, what you must trust outside it and what the licence lets you do.
 
-**OpenProxyAI:** it is self-hosted and Apache-2.0. You run it with Docker Compose on one host or with the Helm chart on Kubernetes, so prompts stay in your environment. See [Deployment](/guides/deployment) and [Open source under Apache-2.0](/blog/open-source-apache-2-for-a-gateway).
+**OpenProxyAI:** it is self-hosted and source-available under BSL 1.1, so production use needs a paid license. You run it with Docker Compose on one host or with the Helm chart on Kubernetes, so prompts stay in your environment. See [Deployment](/guides/deployment) and the [licence FAQ](/resources/faq).
 
 ## A quick comparison
 
@@ -86,7 +86,7 @@ The left column is a neutral question to put to any gateway. The right column is
 | SSO and SCIM? | OpenID Connect and SCIM 2.0, on plans with SSO |
 | Admin console? | Included |
 | Tool governance? | MCP grants per role, team, user or key |
-| Licence? | Apache-2.0, self-hosted |
+| Licence? | BSL 1.1, self-hosted |
 
 Check the same rows against any other project's current documentation, including which features sit in a paid tier. Test, do not trust a table, ours included.
 
@@ -123,7 +123,7 @@ Needs Docker and no provider key. The console is at http://localhost:5173. Star 
 
 ### Is OpenProxyAI open source?
 
-Yes. It is released under Apache-2.0, the full source is public on GitHub, and you self-host it.
+No. The full source is public on GitHub under the Business Source License 1.1 and you self-host it, but production use needs a paid license.
 
 ### Does it work with the OpenAI SDK and frameworks I already use?
 

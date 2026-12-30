@@ -22,7 +22,7 @@ const ROWS: Array<{ q: string; cells: [string, string, string, string] }> = [
   { q: 'Are AI agents limited to approved tools?', cells: ['Not applicable', 'Varies by vendor', 'Once you have built it', 'Per team or application'] },
   { q: 'Is there a single record for auditors?', cells: ['Nothing to record', 'Spread across vendors', 'If you build and maintain it', 'One record, exportable'] },
   { q: 'Does it stay in your environment?', cells: ['Not applicable', 'Held by each vendor', 'Yes', 'Yes'] },
-  { q: 'Who keeps it up to date?', cells: ['Nobody', 'Each vendor, separately', 'Your own engineers', 'Shared with the open-source project'] },
+  { q: 'Who keeps it up to date?', cells: ['Nobody', 'Each vendor, separately', 'Your own engineers', 'Shared with the OpenProxyAI project'] },
 ];
 
 const DECISIONS: { need: string; link: Link }[] = [

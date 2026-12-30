@@ -36,7 +36,7 @@ Keep one expectation straight. Citing a standard does not make anyone compliant.
 
 ## How OpenProxyAI helps
 
-OpenProxyAI is an open-source, self-hosted gateway that sits between your applications and every model provider. Because all model traffic crosses one point, the records you need are produced as a side effect of normal use.
+OpenProxyAI is a source-available, self-hosted gateway that sits between your applications and every model provider. Because all model traffic crosses one point, the records you need are produced as a side effect of normal use.
 
 | What a quality system needs | What the gateway gives you |
 |---|---|

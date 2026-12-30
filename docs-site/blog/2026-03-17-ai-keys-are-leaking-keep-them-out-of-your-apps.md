@@ -39,7 +39,7 @@ Two design rules shrink the problem:
 
 ## How OpenProxyAI handles it
 
-OpenProxyAI is an open-source, self-hosted gateway. Your apps call one OpenAI-compatible endpoint with an application key. The provider keys stay inside the gateway.
+OpenProxyAI is a source-available, self-hosted gateway. Your apps call one OpenAI-compatible endpoint with an application key. The provider keys stay inside the gateway.
 
 **Provider keys are held in one place.**
 - A provider key is stored encrypted and is never returned by the API. The key list shows a short prefix only.

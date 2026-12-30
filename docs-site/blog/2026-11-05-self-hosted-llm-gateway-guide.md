@@ -25,9 +25,9 @@ Hosted gateways are convenient. Many teams still choose to run their own, for fo
 - **Your data stays in your network.** Prompts often contain customer records, contracts or source code. With a self-hosted gateway, the only outside hop is the one you choose: your own call to a model provider, or no outside hop at all when you use a local model.
 - **Your keys stay yours.** Provider keys are stored in your deployment. Applications get gateway keys instead, so a leaked application key can be revoked without touching the provider account.
 - **You own the audit trail.** Every request is logged in your database, under your retention rules, readable by your security team without a support ticket.
-- **No per-request fee.** OpenProxyAI is open source under the Apache-2.0 license. You pay your model providers and your own infrastructure, and nothing per request to us.
+- **No per-request fee.** We charge nothing per request. You pay your model providers and your own infrastructure, and production use needs a paid license.
 
-The trade-off is real: you operate it. For the build-or-buy side of that decision, read [build vs buy](/blog/build-vs-buy-llm-gateway) and [what the license means](/blog/open-source-apache-2-for-a-gateway).
+The trade-off is real: you operate it. For the build-or-buy side of that decision, read [build vs buy](/blog/build-vs-buy-llm-gateway) and [what the license allows](/resources/faq).
 
 ## What to expect from a gateway
 
@@ -93,6 +93,6 @@ Yes. OpenProxyAI exposes an OpenAI-compatible API, so you change the base URL an
 Yes. Any server that speaks the OpenAI-compatible API, such as vLLM or Ollama, can be registered as a provider with its own clearance level, and it then gets the same policies, budgets and audit logging as cloud models. Details are in [run local models through the same gateway](/blog/run-local-models-through-the-same-gateway).
 
 **Is it open source?**
-Yes. OpenProxyAI is released under the Apache-2.0 license, and you can read, run and modify the code. Details are in [open source under Apache-2.0](/blog/open-source-apache-2-for-a-gateway).
+No. It is source-available under the Business Source License 1.1: you can read, change and test the code, and production use needs a paid license. Details are in the [FAQ](/resources/faq).
 
 *Statements here are based on OpenProxyAI's documentation and behavior at the post date.*

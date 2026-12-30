@@ -8,7 +8,7 @@ const ROWS = [
   { item: 'A permanent audit record and exports', build: 'Storage, retention, access control, security-tool integration', have: 'Included, with monitoring export' },
   { item: 'Budgets and limits by team', build: 'Counters, checks before each request, reporting', have: 'Included' },
   { item: 'Control of AI agent tools', build: 'Approval, locking, screening, per-team access', have: 'Included' },
-  { item: 'Keeping up as provider APIs change', build: 'Your team, indefinitely', have: 'Shared with the open-source project' },
+  { item: 'Keeping up as provider APIs change', build: 'Your team, indefinitely', have: 'Shared with the OpenProxyAI project' },
 ];
 
 export default function BuildVsBuySection() {

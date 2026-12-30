@@ -41,7 +41,7 @@ export default function HeroSection() {
               <a className="btn-p" href={CALENDLY_URL} target="_blank" rel="noopener noreferrer" data-track="cta_book_demo" style={{ fontSize: 16, padding: '0 24px', minHeight: 48 }}>{t('Book a demo')}</a>
               <a className="btn-s" href={LIVE_DEMO_URL} target="_blank" rel="noopener noreferrer" data-track="cta_live_demo" style={{ fontSize: 16, padding: '0 24px', minHeight: 48 }}>{t('Try the live demo')}</a>
             </div>
-            <p style={{ margin: 0, fontSize: 14, color: 'var(--ink-3)' }}>{t('Apache-2.0 open source, so you can read every line on ')}<a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" data-track="cta_github" style={{ textDecoration: 'underline', textUnderlineOffset: 3 }}>{t('GitHub')}</a>.</p>
+            <p style={{ margin: 0, fontSize: 14, color: 'var(--ink-3)' }}>{t('Source-available, so you can read every line on ')}<a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" data-track="cta_github" style={{ textDecoration: 'underline', textUnderlineOffset: 3 }}>{t('GitHub')}</a>.</p>
           </div>
         </div>
 

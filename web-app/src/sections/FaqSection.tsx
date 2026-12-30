@@ -16,7 +16,7 @@ const FAQS: Qa[] = [
   { q: 'Will it slow our AI tools down?', a: 'Each request is checked in line before it goes on, and you can measure the effect yourself in the demo.' },
   { q: 'Does it help with compliance?', a: 'Yes. Ready-made templates for healthcare, finance and government are configurations you adjust and enforce, and every decision is recorded to help you document your controls for auditors.' },
   { q: 'How is it different from other AI gateways?', a: 'Our focus is governance you host yourself: sensitive data kept where you allow, tightly controlled AI agents, and a permanent record. Each comparison article is dated.' },
-  { q: 'What does it cost?', a: 'The code is open source and free. Paid plans raise limits on users, keys and record retention, and add single sign-on and compliance templates. See the pricing page.' },
+  { q: 'What does it cost?', a: 'The code is public and free to try and test. Production use needs a paid license. Plans set limits on users, keys and record retention, and include single sign-on and compliance templates. See the pricing page.' },
 ];
 
 export default function FaqSection() {

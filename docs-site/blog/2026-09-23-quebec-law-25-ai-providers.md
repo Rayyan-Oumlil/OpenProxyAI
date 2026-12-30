@@ -39,7 +39,7 @@ A prompt can contain personal information without anyone noticing. A pasted emai
 
 ## How OpenProxyAI helps you answer those questions
 
-OpenProxyAI is an open-source, self-hosted gateway. Your applications send every model call to one OpenAI-compatible endpoint, so what leaves your network passes through one place you control.
+OpenProxyAI is a source-available, self-hosted gateway. Your applications send every model call to one OpenAI-compatible endpoint, so what leaves your network passes through one place you control.
 
 **See what is being sent.** Personal data detection scans prompts for emails, card numbers and ID numbers. Start in log-only mode: it records what it would catch and lets everything through, so you can measure real exposure. See [Policies and guardrails](/core-concepts/policies-and-guardrails).
 

@@ -31,7 +31,7 @@ You are probably not a cloud provider seeking certification. You are more likely
 
 ## How OpenProxyAI helps
 
-OpenProxyAI is an open-source, self-hosted LLM gateway. It runs inside your own cloud account against your own database, so the infrastructure that sees your prompts is infrastructure you choose. Mapping it to the themes above:
+OpenProxyAI is a source-available, self-hosted LLM gateway. It runs inside your own cloud account against your own database, so the infrastructure that sees your prompts is infrastructure you choose. Mapping it to the themes above:
 
 | Theme | What you get |
 |---|---|

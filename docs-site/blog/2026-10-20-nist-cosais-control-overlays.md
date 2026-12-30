@@ -39,7 +39,7 @@ You do not need the final overlay text to start on those basics. You need one pl
 
 ## How OpenProxyAI gives you that one place
 
-OpenProxyAI is an open-source, self-hosted gateway. Your applications send every model call to one OpenAI-compatible endpoint. The controls below apply to all of them.
+OpenProxyAI is a source-available, self-hosted gateway. Your applications send every model call to one OpenAI-compatible endpoint. The controls below apply to all of them.
 
 **Policy controls for the assistant use case.** An organization policy sets a model allowlist, blocked keywords, personal data detection and prompt-injection checks. In enforce mode, a request that breaks a rule is stopped before it reaches a provider, with a plain explanation. In log-only mode, the same rules run and record what they would have done, so you can measure first. See [Policies and guardrails](/core-concepts/policies-and-guardrails).
 

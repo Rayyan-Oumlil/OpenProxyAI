@@ -32,7 +32,7 @@ For comparison, LiteLLM documents several related features (tag-based budgets, s
 |---|---|
 | A single team that needs multi-provider routing and cost tracking | LiteLLM's simplicity is a real advantage |
 | A security, compliance or finance team in the approval chain | OpenProxyAI: policy checks, templates, audit trail and the console are already there |
-| You want to run your gateway in your own network under Apache-2.0 | Both run self-hosted; OpenProxyAI is Apache-2.0 |
+| You want to run your gateway in your own network with a permissive license | LiteLLM's core is MIT; OpenProxyAI is BSL 1.1 and needs a paid license in production |
 
 ## Try it
 

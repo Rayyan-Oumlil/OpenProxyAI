@@ -158,7 +158,7 @@ test("Route by data class: preview, enforce, refuse", async ({ page }) => {
   await caption(page, "Every refusal is in the audit trail, with the reason in plain words");
   await beat(page, 7000);
 
-  await caption(page, "Open source, Apache-2.0: github.com/Rayyan-Oumlil/OpenProxyAI");
+  await caption(page, "Source-available, BSL 1.1: github.com/Rayyan-Oumlil/OpenProxyAI");
   await beat(page, 5000);
 
   // Leave the demo org as it was found.

@@ -63,7 +63,7 @@ cd OpenProxyAI
 docker compose -f docker-compose.demo.yml up --build
 ```
 
-Needs Docker and no provider key. The console is at http://localhost:5173. OpenProxyAI is open source (Apache-2.0) and runs in your own environment, so the registry, the logs and the keys stay with you. If it is useful, star the repo or open an issue.
+Needs Docker and no provider key. The console is at http://localhost:5173. OpenProxyAI is source-available (BSL 1.1) and runs in your own environment, so the registry, the logs and the keys stay with you. If it is useful, star the repo or open an issue.
 
 ## Sources
 

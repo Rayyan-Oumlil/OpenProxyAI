@@ -5,6 +5,12 @@ description: "Run OpenProxyAI with Docker Compose on one host or with the Helm c
 
 # Deploying OpenProxyAI
 
+:::info License
+
+Running OpenProxyAI in production needs a paid license. Testing and evaluation are free. See the [FAQ](/resources/faq).
+
+:::
+
 OpenProxyAI is one API service backed by Postgres (with the pgvector extension) and Redis. This page covers two ways to run it: Docker Compose for a local or single-host setup, and the Helm chart for Kubernetes. It ends with a production checklist drawn from the files that ship in the repository. Read it if you operate the gateway; you do not need it to use the API.
 
 ## What you need to run

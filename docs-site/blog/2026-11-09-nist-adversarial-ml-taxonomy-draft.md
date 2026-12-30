@@ -40,7 +40,7 @@ Treat it as a draft. Terms and structure may change before the final version, an
 
 ## How OpenProxyAI helps
 
-OpenProxyAI is an open-source, self-hosted gateway that all model and tool calls pass through. The attacker-capability lens turns neatly into a table of controls. This is our own mapping for planning, not a mapping taken from the draft.
+OpenProxyAI is a source-available, self-hosted gateway that all model and tool calls pass through. The attacker-capability lens turns neatly into a table of controls. This is our own mapping for planning, not a mapping taken from the draft.
 
 | If the attacker can... | Control at the gateway |
 |---|---|

@@ -131,11 +131,15 @@ The request log window follows the plan: 7 days on Community, 30 on Team, 90 on 
 
 You set one data region per organization and tag provider keys and models with regions. The gateway then only routes to matching keys and models, including during failover. It cannot verify a tag with the provider, so tag honestly. See [data residency](/security/data-residency).
 
-## Open source and licence
+## Licence
 
 ### What licence is it under?
 
-Apache-2.0, as stated in the repository's licence file. See the post on [why the gateway is Apache-2.0](/blog/open-source-apache-2-for-a-gateway).
+Business Source License 1.1, as stated in the repository's licence file. You may read, change and test the code. Running it in production needs a paid license. Each version becomes Apache-2.0 four years after it is published, the SDKs are Apache-2.0, and versions published before the change remain Apache-2.0.
+
+### Is it open source?
+
+No. The source is public, but the licence limits production use.
 
 ### How does it compare with other gateways?
 

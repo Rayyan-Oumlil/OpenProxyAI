@@ -39,7 +39,7 @@ If you read our earlier post on the provisional agreement, [EU AI Act: high-risk
 
 ## How OpenProxyAI helps with the practical work
 
-OpenProxyAI is an open-source, self-hosted gateway. Your applications send every model call to one OpenAI-compatible endpoint, so records and rules live in one place.
+OpenProxyAI is a source-available, self-hosted gateway. Your applications send every model call to one OpenAI-compatible endpoint, so records and rules live in one place.
 
 **An inventory that builds itself.** Every request is logged with who called, which model and provider served it, tokens, cost, the policy decision, the routing decision and whether the cache answered. You can tag traffic with labels per application, so the question "where do we use AI" has an answer from data, not from a survey. See [Audit logging](/security/audit-logging) and [Shadow AI needs a governed front door](/blog/shadow-ai-needs-a-governed-front-door).
 

@@ -7,7 +7,7 @@ const PAGES = ['', '/product', '/security', '/providers', '/compare', '/pricing'
 
 /** Names, code and words that are the same in both languages. */
 const SAME = new Set([
-  'OpenProxy', 'AI', 'OpenProxyAI', 'OpenProxyAI · Apache-2.0', 'OpenProxyAI logo', 'Docs', 'GitHub', 'Français', 'Finance', 'Questions', 'Secrets', 'Administration',
+  'OpenProxy', 'AI', 'OpenProxyAI', 'OpenProxyAI · BSL 1.1', 'OpenProxyAI logo', 'Docs', 'GitHub', 'Français', 'Finance', 'Questions', 'Secrets', 'Administration',
   'Anthropic', 'Google', 'Mistral', 'Cohere', 'Groq', 'Messages', 'Okta', 'Microsoft Entra ID', 'OpenTelemetry', 'HashiCorp Vault', 'AWS Secrets Manager',
   'terminal', 'Copy terminal', 'python',
 ]);

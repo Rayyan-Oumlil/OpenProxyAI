@@ -39,7 +39,7 @@ A gateway that every model call passes through is a natural place to answer all 
 
 ## How OpenProxyAI helps
 
-OpenProxyAI is an open-source, self-hosted gateway. It runs in your own cloud account, against your own database. Here is how it maps to the three questions.
+OpenProxyAI is a source-available, self-hosted gateway. It runs in your own cloud account, against your own database. Here is how it maps to the three questions.
 
 **Where does it go: data-class routing.** Every request gets one of four sensitivity classes, from public to secret. The class comes from your organization default, from an optional header your application sends, and from what the built-in detector finds in the text. A found value can only raise the class, never lower it. Each model in your registry is cleared up to a class, and with routing enforced, a model only serves a request it is cleared for. Provider keys can also be tagged with a region, so requests stay in approved regions even when a provider is down and traffic fails over.
 

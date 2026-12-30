@@ -28,7 +28,7 @@ None of these are exotic. They are what happens by default when AI adoption outp
 
 ## One gateway, one answer to each
 
-OpenProxyAI is an open-source, self-hosted gateway under the Apache-2.0 licence. Applications send requests to one OpenAI-compatible endpoint, so existing SDKs work by changing the base URL. Behind it, the gateway handles the rest.
+OpenProxyAI is a source-available, self-hosted gateway under the Business Source License 1.1. Applications send requests to one OpenAI-compatible endpoint, so existing SDKs work by changing the base URL. Behind it, the gateway handles the rest.
 
 **Keys stay in one place.** Provider keys are stored encrypted, or read from a secrets manager, and are never shown back. Applications get gateway keys that you can create, limit and revoke without touching a provider account. See [Authentication](/getting-started/authentication).
 

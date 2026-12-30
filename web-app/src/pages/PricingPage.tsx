@@ -16,8 +16,8 @@ export default function PricingPage() {
       <PageHeader
         secondary={{ label: 'Compare the plans', href: '#plans' }}
         eyebrow="Pricing"
-        title={<>{t('Open source first. ')}<span style={{ color: 'var(--soft)' }}>{t('Plans lift limits.')}</span></>}
-        description="OpenProxyAI is Apache-2.0 and free to self-host. The plans below change how many users, keys and days of audit history one deployment allows, plus single sign-on and compliance templates. Nothing else is behind a paywall."
+        title={<>{t('Read every line. ')}<span style={{ color: 'var(--soft)' }}>{t('Plans lift limits.')}</span></>}
+        description="OpenProxyAI is source-available and free to try and test. Running it in production needs a paid license. The plans below change how many users, keys and days of audit history one deployment allows, plus single sign-on and compliance templates."
       />
       <PricingSection />
       <PlansTableSection />

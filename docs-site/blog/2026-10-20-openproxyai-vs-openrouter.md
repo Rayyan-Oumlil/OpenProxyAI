@@ -28,7 +28,7 @@ If your main need is breadth and convenience, and a vendor-hosted service is fin
 
 ## What a self-hosted gateway gives you
 
-OpenProxyAI is an open-source (Apache-2.0) gateway that you run yourself, in your own cloud account or network. It also exposes one OpenAI-compatible endpoint, so your apps keep their SDK and change one base URL. The difference is what happens at that endpoint.
+OpenProxyAI is a source-available (BSL 1.1) gateway that you run yourself, in your own cloud account or network. It also exposes one OpenAI-compatible endpoint, so your apps keep their SDK and change one base URL. The difference is what happens at that endpoint.
 
 Every request passes through the same checks, in order, before any model is called:
 

@@ -3,10 +3,10 @@ slug: run-your-gateway-from-your-own-registry
 image: /img/blog/og/run-your-gateway-from-your-own-registry.png
 title: "Run your gateway from your own registry and upgrade on your schedule"
 tags: [security, engineering]
-description: "The gateway sees every prompt, so it should run only the code you chose. Mirror images into your registry, pin by digest, and upgrade when you decide. OpenProxyAI is Apache-2.0 and built for it."
+description: "The gateway sees every prompt, so it should run only the code you chose. Mirror images into your registry, pin by digest, and upgrade when you decide. OpenProxyAI is built for it."
 ---
 
-The gateway sits on the path of every prompt and every provider key. That makes its container image one of the most sensitive things you run. Pulling a moving tag from a public registry at deploy time means your next rollout runs whatever that tag points to that day. A better habit is simple: copy the image into a registry you control, pin it by digest, and upgrade as a planned change. OpenProxyAI is open source under Apache-2.0 and is designed to be run this way.
+The gateway sits on the path of every prompt and every provider key. That makes its container image one of the most sensitive things you run. Pulling a moving tag from a public registry at deploy time means your next rollout runs whatever that tag points to that day. A better habit is simple: copy the image into a registry you control, pin it by digest, and upgrade as a planned change. OpenProxyAI is source-available and is designed to be run this way.
 
 {/* truncate */}
 
@@ -33,19 +33,9 @@ A digest fixes the first two. It is a content hash of the image, so the same dig
 
 Back up the database before you promote. Each rollout runs the database migrations for the new version first, and a backup makes the rollback story honest.
 
-## Why Apache-2.0 matters here
+## What the license allows
 
-The license is part of the operating model, not just a legal footnote.
-
-| You can | Why it helps |
-|---|---|
-| Run it on your own infrastructure | Prompts, logs and provider keys stay in your environment. |
-| Read the code that handles your data | Your security team can review it instead of trusting a description. |
-| Build the image yourself from the source | You can produce it in your own pipeline and your own base image policy. |
-| Mirror and archive every version you run | You are never dependent on a vendor's registry staying available. |
-| Fork or patch if you must | You are not blocked on a vendor roadmap for an urgent change. |
-
-The repository includes a container build for the gateway and a Helm chart for Kubernetes, and the chart takes the image repository and tag from your values. The deployment guide says to pin a tag rather than use latest for real deployments. For the full license story, see [own your gateway](/blog/own-your-gateway) and [build versus buy](/blog/build-vs-buy-llm-gateway).
+The Business Source License 1.1 lets you read, change and test the code, and mirror the images for that purpose. Running the gateway in production needs a paid license.
 
 ## Upgrades are yours
 
@@ -84,6 +74,6 @@ Needs Docker, no provider key. Console at http://localhost:5173. Star the repo o
 
 - OpenProxyAI docs: [Deployment](/guides/deployment), [Environment flags](/getting-started/environment-flags), [Data residency](/security/data-residency), [Trust center](/security/trust-center).
 - On this blog: [Deploy in your VPC in minutes](/blog/deploy-in-your-vpc-in-minutes), [VPC-first architecture](/blog/vpc-first-architecture), [Build versus buy](/blog/build-vs-buy-llm-gateway), [Own your gateway](/blog/own-your-gateway).
-- License: the Apache License 2.0 text that ships in the repository.
+- License: the Business Source License 1.1 text that ships in the repository.
 
 These statements are based on OpenProxyAI's behavior at the post date.

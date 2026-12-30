@@ -35,7 +35,7 @@ Read the pillars together and three themes stand out for anyone deploying agents
 
 ## How OpenProxyAI maps to the three themes
 
-OpenProxyAI is an open-source, self-hosted gateway that sits between your applications and your model and tool providers. These are controls it ships today. They are not an implementation of any NIST guidance, because none exists yet.
+OpenProxyAI is a source-available, self-hosted gateway that sits between your applications and your model and tool providers. These are controls it ships today. They are not an implementation of any NIST guidance, because none exists yet.
 
 | Theme | What you can do | Outcome |
 |---|---|---|

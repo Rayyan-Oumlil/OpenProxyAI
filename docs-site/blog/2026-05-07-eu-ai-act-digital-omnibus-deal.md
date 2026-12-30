@@ -44,7 +44,7 @@ Three capabilities take longer to build than a policy document, and all three ar
 
 ## How OpenProxyAI helps
 
-OpenProxyAI is an open-source, self-hosted gateway. Your applications send every model call to one OpenAI-compatible endpoint, and the gateway applies the same controls to all of them.
+OpenProxyAI is a source-available, self-hosted gateway. Your applications send every model call to one OpenAI-compatible endpoint, and the gateway applies the same controls to all of them.
 
 **An audit record for every request.** Each request through the gateway is logged after the response goes out, so logging never slows your application. The record covers who called, with which key, the model and provider, tokens, cost, latency, the status, the policy decision, the routing decision and whether the cache answered. By default it keeps metadata, not what users typed. Entries are write-once: nothing in the request path edits them later. Admins can search and filter the log, and export a report for an internal or external reviewer. See [Audit logging](/security/audit-logging).
 

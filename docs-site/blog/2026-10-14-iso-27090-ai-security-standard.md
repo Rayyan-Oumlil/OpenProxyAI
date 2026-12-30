@@ -39,7 +39,7 @@ That point is the gateway. Training data is out of its reach, but the run-time h
 
 ## How OpenProxyAI helps
 
-OpenProxyAI is an open-source, self-hosted gateway. Applications and agents send every model call, and every tool call, through one endpoint. That gives you a small set of controls to map to the standard's run-time concerns.
+OpenProxyAI is a source-available, self-hosted gateway. Applications and agents send every model call, and every tool call, through one endpoint. That gives you a small set of controls to map to the standard's run-time concerns.
 
 | Run-time concern | What the gateway offers |
 |---|---|

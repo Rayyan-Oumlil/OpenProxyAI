@@ -36,7 +36,7 @@ The safer pattern is to treat the region as policy, not as a coding choice. Deci
 
 ## How OpenProxyAI keeps the rule in one place
 
-OpenProxyAI is an open-source, self-hosted gateway. Applications call one OpenAI-compatible endpoint. Region rules live in the gateway.
+OpenProxyAI is a source-available, self-hosted gateway. Applications call one OpenAI-compatible endpoint. Region rules live in the gateway.
 
 | Control | What it does |
 |---|---|

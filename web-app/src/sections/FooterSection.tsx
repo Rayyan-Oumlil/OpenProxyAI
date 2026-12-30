@@ -18,7 +18,7 @@ export default function FooterSection() {
             <a className="navlink" href={DOCS_URL} target="_blank" rel="noopener noreferrer" style={{ fontSize: 15, minHeight: 44, display: 'flex', alignItems: 'center' }}>{t('Docs')}</a>
             <a className="navlink" href={GITHUB_URL} target="_blank" rel="noopener noreferrer" style={{ fontSize: 15, minHeight: 44, display: 'flex', alignItems: 'center' }}>{t('GitHub')}</a>
           </nav>
-          <span style={{ fontSize: 14, color: 'var(--ink-3)' }}>© {year}{t(' OpenProxyAI · Apache-2.0')}</span>
+          <span style={{ fontSize: 14, color: 'var(--ink-3)' }}>© {year}{t(' OpenProxyAI · BSL 1.1')}</span>
         </div>
         <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-3)' }}>{t('Policy templates: HIPAA · PCI · FedRAMP-aligned. These are templates, not certifications.')}</p>
       </div>

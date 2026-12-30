@@ -13,7 +13,7 @@
 
   <rect x="172" y="124" width="120" height="52" rx="8" fill="#14171e" stroke="#35d399"/>
   <text x="184" y="146" fill="#cfd5dd" font-size="14">Gateway</text>
-  <text x="184" y="164" fill="#a3abb8" font-size="14">Apache-2.0</text>
+  <text x="184" y="164" fill="#a3abb8" font-size="14">BSL 1.1</text>
 
   <rect x="314" y="124" width="116" height="52" rx="8" fill="#14171e" stroke="#2a2f3a"/>
   <text x="326" y="146" fill="#cfd5dd" font-size="14">Your database</text>

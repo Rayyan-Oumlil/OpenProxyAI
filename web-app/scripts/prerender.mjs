@@ -13,7 +13,7 @@ const pages = [
     route: '/',
     title: 'OpenProxyAI | Sensitive data and AI agents, under your control',
     description:
-      'For security and compliance teams. OpenProxyAI keeps sensitive data away from unapproved AI models, keeps AI agents on approved tools, and records every decision for your auditors. Open source, in your own environment.',
+      'For security and compliance teams. OpenProxyAI keeps sensitive data away from unapproved AI models, keeps AI agents on approved tools, and records every decision for your auditors. Source-available, in your own environment.',
   },
   {
     route: '/product',
@@ -43,7 +43,7 @@ const pages = [
     route: '/pricing',
     title: 'Pricing | OpenProxyAI',
     description:
-      'OpenProxyAI is Apache-2.0 and free to run yourself. Plans change user, key and audit-history limits, and add single sign-on and compliance templates.',
+      'OpenProxyAI is source-available: free to try and test, with a paid license for production. Plans change user, key and audit-history limits, and add single sign-on and compliance templates.',
   },
 ]
 
@@ -72,11 +72,10 @@ const jsonLd = {
       name: 'OpenProxyAI',
       applicationCategory: 'DeveloperApplication',
       operatingSystem: 'Linux, macOS, Windows (Docker)',
-      license: 'https://www.apache.org/licenses/LICENSE-2.0',
+      license: 'https://mariadb.com/bsl11/',
       url: SITE,
       description:
-        'Open-source AI governance layer that runs in your own environment: policy enforcement, protection by data sensitivity, budgets and an audit record.',
-      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+        'Source-available AI governance layer that runs in your own environment: policy enforcement, protection by data sensitivity, budgets and an audit record.',
     },
   ],
 }

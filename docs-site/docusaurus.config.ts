@@ -133,7 +133,7 @@ const config: Config = {
   themeConfig: {
     image: 'img/og-image.png',
     metadata: [
-      {name: 'description', content: 'Documentation for OpenProxyAI, the open-source self-hosted LLM gateway. Setup, API reference, policies, security, and deployment guides.'},
+      {name: 'description', content: 'Documentation for OpenProxyAI, the source-available, self-hosted LLM gateway. Setup, API reference, policies, security, and deployment guides.'},
       {name: 'og:type', content: 'website'},
       {name: 'og:site_name', content: 'OpenProxyAI Docs'},
       {name: 'twitter:card', content: 'summary_large_image'},

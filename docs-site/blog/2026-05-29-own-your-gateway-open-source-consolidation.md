@@ -10,7 +10,7 @@ Two announcements in the AI gateway space landed two months apart. On March 24, 
 
 {/* truncate */}
 
-![A dashed boundary labeled your infrastructure holds the apps, an Apache-2.0 gateway, the audit database and the secret store. Model providers or local models sit outside the boundary.](/img/blog/own-your-gateway.svg)
+![A dashed boundary labeled your infrastructure holds the apps, the gateway, the audit database and the secret store. Model providers or local models sit outside the boundary.](/img/blog/own-your-gateway.svg)
 
 ## What was announced
 
@@ -30,13 +30,13 @@ A gateway is unusual infrastructure. It reads every prompt, holds or brokers you
 
 **3. Where it runs decides what leaks.** A gateway hosted by someone else sees your prompts. One that runs in your own network sees them only inside your boundary. For regulated teams, this is often the deciding factor, more than any feature.
 
-## Why Apache-2.0 and self-hosting
+## Why public source and self-hosting
 
-OpenProxyAI is open source under Apache-2.0 and designed to run in your own infrastructure. Here is what that gives you in practice.
+OpenProxyAI is source-available under the Business Source License 1.1 and designed to run in your own infrastructure. Here is what that gives you in practice.
 
 | Concern | What you get |
 |---|---|
-| Vendor change | You hold a copy of the code under a license that allows use, modification and redistribution, including for commercial purposes. The license also includes a patent grant from contributors. |
+| Vendor change | You hold a copy of the code you licensed, and each version becomes Apache-2.0 four years after it is published. Production use needs a paid license. |
 | Data location | Prompts and answers pass through a gateway you run. Request metadata lands in your own Postgres database. Keeping redacted prompt samples is opt-in. |
 | Credentials | Provider keys can be stored encrypted by the gateway or read from your own HashiCorp Vault or AWS Secrets Manager. With the latter two, the gateway keeps no copy. See [provider keys from Vault](/guides/secrets-from-vault). |
 | Isolation | Postgres row-level security keeps each organization's rows separate. See [row-level security](/security/row-level-security). |
@@ -47,7 +47,7 @@ One endpoint serves every provider, so moving between model vendors does not req
 
 ## A simple scenario
 
-A team runs a gateway as a hosted service from a vendor. The vendor is acquired and the roadmap changes. The team now has to ask: is our data handled the same way, does the price change, and do we have a migration plan? With a self-hosted open-source gateway, the same news raises a different question: do we want to adopt the new features? The data, the keys and the audit trail never left.
+A team runs a gateway as a hosted service from a vendor. The vendor is acquired and the roadmap changes. The team now has to ask: is our data handled the same way, does the price change, and do we have a migration plan? With a self-hosted gateway, the same news raises a different question: do we want to adopt the new features? The data, the keys and the audit trail never left.
 
 ## What to do now
 
@@ -75,7 +75,7 @@ This needs Docker and no provider key. The console is at http://localhost:5173. 
 
 - Portkey press release, "Portkey's Gateway is Now Fully Open Source, Processing over 1 Trillion Tokens Every Day", GlobeNewswire, 2026-03-24: https://www.globenewswire.com/news-release/2026/03/24/3261574/0/en/Portkey-s-Gateway-is-Now-Fully-Open-Source-Processing-over-1-Trillion-Tokens-Every-Day.html
 - Palo Alto Networks press release, "Palo Alto Networks Completes Acquisition of Portkey to Secure AI Agents", 2026-05-29: https://www.paloaltonetworks.com/company/press/2026/palo-alto-networks-completes-acquisition-of-portkey-to-secure-ai-agents
-- Apache License 2.0 text (patent grant in section 3, trademarks in section 6): https://www.apache.org/licenses/LICENSE-2.0.txt
+- Business Source License 1.1 text: https://mariadb.com/bsl11/
 - OpenProxyAI docs: [quickstart](/getting-started/quickstart), [data residency](/security/data-residency), [trust center](/security/trust-center)
 
 These statements are based on the sources above and on OpenProxyAI's behavior at the post date.

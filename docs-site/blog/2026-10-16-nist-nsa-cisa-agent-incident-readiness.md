@@ -48,7 +48,7 @@ Note the scope. The guidance targets training and evaluation of highly capable a
 
 ## How OpenProxyAI helps
 
-OpenProxyAI is an open-source, self-hosted gateway. Your agents send model calls and tool calls through it. That puts the controls and the records outside the agent, where it cannot rewrite them.
+OpenProxyAI is a source-available, self-hosted gateway. Your agents send model calls and tool calls through it. That puts the controls and the records outside the agent, where it cannot rewrite them.
 
 | Practice area | What you can do with the gateway |
 |---|---|

@@ -16,7 +16,7 @@ This is a hypothetical walkthrough, not a customer story. The bank, the teams an
 
 The bank's assistant is a chat app plus a few internal tools. Staff will ask about policies, summarize documents and draft emails. Some prompts will contain customer details, whether anyone intends it or not. The bank wants to use more than one model provider, keep keys out of application code, and be able to answer an auditor's questions later.
 
-OpenProxyAI is an open-source, self-hosted gateway. It gives applications one OpenAI-compatible endpoint, and puts policy, routing, budgets and logging in front of every provider. Here is how each team uses it.
+OpenProxyAI is a source-available, self-hosted gateway. It gives applications one OpenAI-compatible endpoint, and puts policy, routing, budgets and logging in front of every provider. Here is how each team uses it.
 
 ## What security gets
 

@@ -56,7 +56,7 @@ If you operate or use an MCP gateway:
 
 ## Try it
 
-OpenProxyAI is open source (Apache-2.0). The demo includes an MCP server already registered with pinning on enforce and scanning on redact, so you can see where those settings live in the console.
+OpenProxyAI is source-available (BSL 1.1). The demo includes an MCP server already registered with pinning on enforce and scanning on redact, so you can see where those settings live in the console.
 
 ```bash
 git clone https://github.com/Rayyan-Oumlil/OpenProxyAI

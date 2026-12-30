@@ -34,7 +34,7 @@ Banning tools does not close the gap. It pushes use further out of sight. What w
 
 ## One governed endpoint
 
-OpenProxyAI is an open-source, self-hosted gateway. Teams point their apps at one OpenAI-compatible endpoint and keep using the SDKs they already know. Behind it, every request passes the same checks.
+OpenProxyAI is a source-available, self-hosted gateway. Teams point their apps at one OpenAI-compatible endpoint and keep using the SDKs they already know. Behind it, every request passes the same checks.
 
 **Visibility.** Every call is logged with who made it, which model answered, tokens, cost, and what the policy decided. The admin console and the analytics API break usage down by team, user, application key and model. Requests can also carry labels, so finance can charge back by department. By default the gateway keeps this metadata, not what people typed. Keeping a redacted sample of prompts for evaluation is an opt-in.
 

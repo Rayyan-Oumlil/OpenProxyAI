@@ -40,7 +40,7 @@ A new model is not only a quality change. It changes four things your platform t
 
 ## The five steps, with OpenProxyAI
 
-OpenProxyAI is an open-source, self-hosted gateway. Your applications call one OpenAI-compatible endpoint, so changing a model is a gateway decision, not a code change in each app.
+OpenProxyAI is a source-available, self-hosted gateway. Your applications call one OpenAI-compatible endpoint, so changing a model is a gateway decision, not a code change in each app.
 
 **1. Add it to the registry.** The model registry lists the models you have approved. Each entry records the highest data class the model may receive, its regions, a risk rating and its retention terms, and an admin can enable or disable it. Add Opus 5.5 with the class and regions your security team agrees on. Until you do, enforced routing will not send it any traffic. See [Provider routing](/core-concepts/provider-routing).
 

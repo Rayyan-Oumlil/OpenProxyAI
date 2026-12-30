@@ -63,4 +63,6 @@ Automated WCAG 2.1 A/AA checks pass on every console screen. See [docs/guides/ac
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE).
+[Business Source License 1.1](LICENSE). The source is public: you may read, change and test it, but **running it in production needs a paid license**. Each version becomes Apache-2.0 four years after it is published.
+
+The SDKs in `sdk/` are Apache-2.0. Versions published before this change remain Apache-2.0. Contributions: see [CONTRIBUTING.md](CONTRIBUTING.md).
