@@ -9,6 +9,21 @@ function toBlob(part: Blob | Uint8Array): Blob {
   return part instanceof Blob ? part : new Blob([part as BlobPart]);
 }
 
+/** The gateway tells the format from the extension, so unnamed audio needs one. */
+async function named(file: FileInput): Promise<FileInput> {
+  if (Array.isArray(file)) return file;
+  if (typeof File !== 'undefined' && file instanceof File) return [file.name, file];
+  const head = new Uint8Array(await toBlob(file).slice(0, 8).arrayBuffer());
+  const magic = String.fromCharCode(...head);
+  const extension = magic.startsWith('RIFF') ? 'wav'
+    : magic.startsWith('OggS') ? 'ogg'
+    : magic.startsWith('fLaC') ? 'flac'
+    : magic.slice(4) === 'ftyp' ? 'm4a'
+    : magic.startsWith('\x1aE\xdf\xa3') ? 'webm'
+    : 'mp3';
+  return [`audio.${extension}`, file];
+}
+
 function upload(file: FileInput, defaultName: string, fields: Record<string, string>): FormData {
   const form = new FormData();
   for (const [key, value] of Object.entries(fields)) form.append(key, value);
@@ -63,7 +78,7 @@ export class AudioResource {
 
   /** Speech to text. Extra string fields (language, prompt) pass through as form fields. */
   async transcribe(model: string, file: FileInput, fields: Record<string, string> = {}): Promise<Json> {
-    const form = upload(file, 'audio', { model, ...fields });
+    const form = upload(await named(file), 'audio', { model, ...fields });
     return (await this.client.request<Json>({ method: 'POST', path: '/v1/audio/transcriptions', form })).data;
   }
 }

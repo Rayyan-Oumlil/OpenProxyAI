@@ -14,6 +14,21 @@ if TYPE_CHECKING:
 FileInput = Union[bytes, "tuple[str, bytes]"]
 
 
+def _audio_name(data: bytes) -> str:
+    """The gateway tells the format from the extension, so raw bytes need one."""
+    if data[:4] == b"RIFF":
+        return "audio.wav"
+    if data[:4] == b"OggS":
+        return "audio.ogg"
+    if data[:4] == b"fLaC":
+        return "audio.flac"
+    if data[4:8] == b"ftyp":
+        return "audio.m4a"
+    if data[:4] == b"\x1aE\xdf\xa3":
+        return "audio.webm"
+    return "audio.mp3"
+
+
 def _file_part(file: FileInput, default_name: str) -> tuple[str, bytes]:
     if isinstance(file, tuple):
         return file
@@ -80,7 +95,7 @@ class SyncAudioResource(_SyncBase):
 
     def transcribe(self, model: str, file: FileInput, **fields: str) -> dict:
         """Speech to text. ``file`` is audio bytes or ``(filename, bytes)``. Extra form fields (language, prompt) pass through."""
-        files = {"file": _file_part(file, "audio")}
+        files = {"file": _file_part(file, _audio_name(file) if isinstance(file, bytes) else "audio")}
         return self._json("POST", "/v1/audio/transcriptions", data={"model": model, **fields}, files=files)
 
 
@@ -90,7 +105,7 @@ class AsyncAudioResource(_AsyncBase):
         return (await self._client._request("POST", "/v1/audio/speech", json=body)).content
 
     async def transcribe(self, model: str, file: FileInput, **fields: str) -> dict:
-        files = {"file": _file_part(file, "audio")}
+        files = {"file": _file_part(file, _audio_name(file) if isinstance(file, bytes) else "audio")}
         return await self._json("POST", "/v1/audio/transcriptions", data={"model": model, **fields}, files=files)
 
 
