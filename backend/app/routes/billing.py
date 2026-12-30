@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 import time
 
+import stripe
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
 from redis.asyncio import Redis
@@ -13,6 +17,8 @@ from app.config import settings
 from app.dependencies import CurrentUser, get_db, get_redis, get_real_ip
 from app.models.organization import Organization
 from app.services.billing_service import billing_service
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/v1/billing", tags=["Billing"])
 
@@ -29,6 +35,17 @@ class PortalResponse(BaseModel):
     portal_url: str
 
 
+@asynccontextmanager
+async def _stripe_errors() -> AsyncIterator[None]:
+    try:
+        yield
+    except stripe.StripeError as error:
+        logger.error("Stripe request failed: %s", error)
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY, detail="Stripe could not complete the request. Try again later."
+        ) from error
+
+
 @router.post("/checkout", response_model=CheckoutResponse)
 async def create_checkout(
     payload: CheckoutRequest,
@@ -41,7 +58,8 @@ async def create_checkout(
     if org is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Organization not found")
 
-    checkout_url = await billing_service.create_checkout_session(org, payload.plan, db)
+    async with _stripe_errors():
+        checkout_url = await billing_service.create_checkout_session(org, payload.plan, db)
     await db.commit()
     return CheckoutResponse(checkout_url=checkout_url)
 
@@ -57,7 +75,8 @@ async def create_portal(
     if org is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Organization not found")
 
-    portal_url = await billing_service.create_portal_session(org, db)
+    async with _stripe_errors():
+        portal_url = await billing_service.create_portal_session(org, db)
     await db.commit()
     return PortalResponse(portal_url=portal_url)
 
