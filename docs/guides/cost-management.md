@@ -6,7 +6,7 @@ OpenProxyAI tracks LLM spending in real time and enforces budgets at the organiz
 
 ## Budget Overview
 
-Budgets are daily or monthly spending caps, enforced per request. When a budget is exceeded, the request is rejected with HTTP 402 (Payment Required).
+Budgets are daily or monthly spending caps, enforced per request. When a budget is exceeded, the request is rejected with HTTP 429 and a `limit_type` naming the budget. It is not a hard ceiling on spend: see [what a budget guarantees](../../docs-site/docs/core-concepts/rate-limiting-and-budgets.md#how-spend-is-counted).
 
 ### Budget Levels
 
@@ -198,16 +198,13 @@ curl -X GET http://localhost:8000/api/v1/analytics/overview \
 When a budget is exceeded (daily or user), the request is rejected:
 
 ```
-HTTP 402 Payment Required
+HTTP 429 Too Many Requests
 
 {
-  "error": "budget_exceeded",
-  "detail": {
-    "reason": "budget_daily_usd",
-    "current_spend_usd": 50.00,
-    "budget_usd": 50.00,
-    "reset_at": "2026-03-18T00:00:00Z"
-  }
+  "error": "rate_limit_exceeded",
+  "limit_type": "budget_daily_usd",
+  "detail": "Daily org budget reached. Resets in 3600 seconds.",
+  "retry_after": 3600
 }
 ```
 

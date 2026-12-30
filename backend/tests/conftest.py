@@ -54,6 +54,14 @@ class FakeRedis:
 			self._ops.append(("incrby", args, kwargs))
 			return self
 
+		def incrbyfloat(self, *args, **kwargs):
+			self._ops.append(("incrbyfloat", args, kwargs))
+			return self
+
+		def zrem(self, *args, **kwargs):
+			self._ops.append(("zrem", args, kwargs))
+			return self
+
 		async def execute(self):
 			results = []
 			for method, args, kwargs in self._ops:
@@ -108,6 +116,10 @@ class FakeRedis:
 		for member in to_remove:
 			del zset[member]
 		return len(to_remove)
+
+	async def zrem(self, key: str, *members: str) -> int:
+		zset = self._zsets.get(key, {})
+		return sum(zset.pop(member, None) is not None for member in members)
 
 	async def zcard(self, key: str) -> int:
 		return len(self._zsets.get(key, {}))

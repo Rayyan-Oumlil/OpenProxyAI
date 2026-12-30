@@ -29,6 +29,7 @@ from app.services.model_runner import CallPlan, RunOutcome, execute_plan, plan_c
 from app.services.policy_service import POLICY_BLOCK_STATUS, policy_service, policy_store
 from app.services.refusal_explanations import explain_policy
 from app.services.rate_limiter import rate_limiter_service
+from app.services.spend_holds import SpendHold, estimate_cost_usd
 
 router = APIRouter(prefix="/api/v1", tags=["Playground"])
 
@@ -397,6 +398,12 @@ async def playground_compare(
                 },
             )
 
+    prompt_tokens = _estimate_tokens_from_messages(messages_list)
+    answer_tokens = payload.max_tokens or settings.BUDGET_HOLD_COMPLETION_TOKENS
+    hold = SpendHold(
+        redis, str(current_user.org_id), str(current_user.id), None,
+        sum((estimate_cost_usd(m, prompt_tokens, answer_tokens) for m in payload.models), Decimal("0")),
+    )
     ok, _, limit_type, limit_detail, retry_after = await rate_limiter_service.check_limits(
         redis=redis,
         org_id=str(current_user.org_id),
@@ -408,6 +415,7 @@ async def playground_compare(
         user_daily_budget_usd=getattr(current_user, "budget_daily_usd", None),
         model=payload.models[0] if payload.models else "",
         policy_config=policy_config,
+        hold=hold,
     )
     if not ok:
         raise HTTPException(
@@ -420,41 +428,44 @@ async def playground_compare(
             },
         )
 
-    # Every model is checked before any is called: a request that names an unknown provider is a 400, not a partial result.
-    for model_name in payload.models:
-        split_model(model_name)
+    try:
+        # Every model is checked before any is called: a request that names an unknown provider is a 400, not a partial result.
+        for model_name in payload.models:
+            split_model(model_name)
 
-    # How sensitive is this prompt, and which of the chosen models may see it? Planning uses the database session, which
-    # concurrent tasks cannot share, so each model is planned in turn; the calls themselves (no session) then run together.
-    # The prompt is classified and the registry loaded once for all of them.
-    classification = await classify_chat_request(_CCR.model_construct(model="", messages=payload.messages), policy_config, None)
-    routing_inputs = await llm_service.routing_inputs(db, current_user.org_id, policy_config) if policy_config.routing_mode != "off" else ([], "us")
-    requested = behavior_mod.Behavior(**payload.behavior.model_dump(exclude_none=True)) if payload.behavior is not None else behavior_mod.Behavior()
-    behavior = behavior_mod.settle(policy_config.behavior_defaults, policy_config.behavior_ceiling, requested)
-    planned_messages = behavior_mod.with_citation_instruction(messages_list) if behavior is not None and behavior.effective.citations else messages_list
-    plans: list[CallPlan | RunOutcome] = []
-    for model in payload.models:
-        plans.append(
-            await plan_call(
-                db=db, redis=redis, org_id=current_user.org_id, user_id=current_user.id, model=model, messages=planned_messages,
-                policy_config=policy_config, source="playground", temperature=payload.temperature, max_tokens=payload.max_tokens,
-                timeout=PLAYGROUND_TIMEOUT_SECONDS, check_policy=False, classification=classification, routing_inputs=routing_inputs,
-                behavior=behavior,
+        # How sensitive is this prompt, and which of the chosen models may see it? Planning uses the database session, which
+        # concurrent tasks cannot share, so each model is planned in turn; the calls themselves (no session) then run together.
+        # The prompt is classified and the registry loaded once for all of them.
+        classification = await classify_chat_request(_CCR.model_construct(model="", messages=payload.messages), policy_config, None)
+        routing_inputs = await llm_service.routing_inputs(db, current_user.org_id, policy_config) if policy_config.routing_mode != "off" else ([], "us")
+        requested = behavior_mod.Behavior(**payload.behavior.model_dump(exclude_none=True)) if payload.behavior is not None else behavior_mod.Behavior()
+        behavior = behavior_mod.settle(policy_config.behavior_defaults, policy_config.behavior_ceiling, requested)
+        planned_messages = behavior_mod.with_citation_instruction(messages_list) if behavior is not None and behavior.effective.citations else messages_list
+        plans: list[CallPlan | RunOutcome] = []
+        for model in payload.models:
+            plans.append(
+                await plan_call(
+                    db=db, redis=redis, org_id=current_user.org_id, user_id=current_user.id, model=model, messages=planned_messages,
+                    policy_config=policy_config, source="playground", temperature=payload.temperature, max_tokens=payload.max_tokens,
+                    timeout=PLAYGROUND_TIMEOUT_SECONDS, check_policy=False, classification=classification, routing_inputs=routing_inputs,
+                    behavior=behavior,
+                )
             )
+
+        async def _finish(plan: CallPlan | RunOutcome) -> RunOutcome:
+            if isinstance(plan, RunOutcome):
+                return plan  # refused or no key: already logged, nothing to call
+            return await execute_plan(plan, redis=redis, org_id=current_user.org_id, user_id=current_user.id)
+
+        outcomes = await asyncio.gather(*(_finish(plan) for plan in plans))
+        return PlaygroundCompareResponse(
+            results=[
+                PlaygroundCompareResult(
+                    model=model, content=outcome.content, prompt_tokens=outcome.prompt_tokens, completion_tokens=outcome.completion_tokens,
+                    cost_usd=outcome.cost_usd, latency_ms=outcome.latency_ms, ttft_ms=None, error=outcome.error,
+                )
+                for model, outcome in zip(payload.models, outcomes, strict=True)
+            ]
         )
-
-    async def _finish(plan: CallPlan | RunOutcome) -> RunOutcome:
-        if isinstance(plan, RunOutcome):
-            return plan  # refused or no key: already logged, nothing to call
-        return await execute_plan(plan, redis=redis, org_id=current_user.org_id, user_id=current_user.id)
-
-    outcomes = await asyncio.gather(*(_finish(plan) for plan in plans))
-    return PlaygroundCompareResponse(
-        results=[
-            PlaygroundCompareResult(
-                model=model, content=outcome.content, prompt_tokens=outcome.prompt_tokens, completion_tokens=outcome.completion_tokens,
-                cost_usd=outcome.cost_usd, latency_ms=outcome.latency_ms, ttft_ms=None, error=outcome.error,
-            )
-            for model, outcome in zip(payload.models, outcomes, strict=True)
-        ]
-    )
+    finally:
+        await hold.release()  # each call has logged its own spend by now

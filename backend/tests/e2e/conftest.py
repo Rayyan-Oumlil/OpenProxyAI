@@ -108,6 +108,7 @@ def make_tenant() -> Callable[..., Tenant]:
         provider_keys: tuple[tuple[str, int], ...] = (("sk-good", 1),),
         org_settings: dict[str, Any] | None = None,
         data_region: str = "us",
+        user_budget_daily_usd: str | None = None,
     ) -> Tenant:
         full_key, key_hash, key_prefix = generate_api_key()
         suffix = uuid.uuid4().hex[:10]
@@ -117,7 +118,7 @@ def make_tenant() -> Callable[..., Tenant]:
             org = Organization(name=f"e2e-{suffix}", slug=f"e2e-{suffix}", settings=org_settings or {}, data_region=data_region)
             session.add(org)
             await session.flush()
-            user = User(org_id=org.id, email=f"{suffix}@e2e.example.com", password_hash=hash_password(admin_password), role="admin", is_active=True)
+            user = User(org_id=org.id, email=f"{suffix}@e2e.example.com", password_hash=hash_password(admin_password), role="admin", is_active=True, budget_daily_usd=user_budget_daily_usd)
             session.add(user)
             await session.flush()
             api_key_row = ApiKey(user_id=user.id, org_id=org.id, key_hash=key_hash, key_prefix=key_prefix, is_active=True)

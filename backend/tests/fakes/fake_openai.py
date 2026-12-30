@@ -8,6 +8,7 @@ the model name sent upstream (LiteLLM strips the ``openai/`` prefix) or by the b
     bad-json              -> 200 with a body that is not JSON
     pii-response          -> completion text containing an SSN
     [judge-score=N] in the last user message -> a judge's JSON reply {"score": N, "reason": ...}
+    "[hold]" in a message  -> responds once POST /__release is called (30 s at most)
     mid-stream-error      -> SSE that is cut after the first content chunk
     key "sk-bad"          -> 429 for any model (to exercise key fallback)
 
@@ -79,6 +80,7 @@ def _chunk(model: str, delta: dict[str, Any], finish: str | None = None) -> str:
 def create_app() -> FastAPI:
     app = FastAPI()
     calls: list[dict[str, Any]] = []
+    released = threading.Event()
 
     @app.get("/__calls")
     async def get_calls() -> list[dict[str, Any]]:
@@ -87,6 +89,12 @@ def create_app() -> FastAPI:
     @app.post("/__reset")
     async def reset() -> dict[str, bool]:
         calls.clear()
+        released.clear()
+        return {"ok": True}
+
+    @app.post("/__release")
+    async def release() -> dict[str, bool]:
+        released.set()
         return {"ok": True}
 
     @app.get("/v1/models")
@@ -164,6 +172,11 @@ def create_app() -> FastAPI:
             return Response("<<not json>>", media_type="application/json")
 
         text = _completion_text(body)
+        if "[hold]" in text:
+            for _ in range(600):
+                if released.is_set():
+                    break
+                await asyncio.sleep(0.05)
         big = _wants_big_usage(body)
         if body.get("stream"):
             include_usage = (body.get("stream_options") or {}).get("include_usage")

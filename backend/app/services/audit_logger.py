@@ -13,6 +13,7 @@ from app.models.request_log import RequestLog
 from app.services.cost_tracker import cost_tracker_service
 from app.services.policy_service import POLICY_BLOCK_STATUS
 from app.services.spend_batch_service import push_to_batch_queue, _serialize_log_entry
+from app.services.spend_holds import SpendHold, record_spend
 
 
 async def _fire_policy_webhook(
@@ -96,6 +97,7 @@ async def log_request(
 	labels: dict[str, str] | None = None,
 	team_id: uuid.UUID | None = None,
 	provider_key_id: uuid.UUID | None = None,
+	hold: SpendHold | None = None,
 ) -> None:
 	telemetry.observe_request(
 		request_id=request_id, org_id=org_id, user_id=user_id, api_key_id=api_key_id, model=model, provider=provider,
@@ -154,24 +156,16 @@ async def log_request(
 			db.add(row)
 			await db.commit()
 
-	today = datetime.now(UTC).strftime("%Y-%m-%d")
-	org_spend_key = f"rl:usd:{org_id}:{today}"
-	user_spend_key = f"rl:usd:user:{user_id}:{today}"
-	org_spend = await redis.incrbyfloat(org_spend_key, float(cost_usd))
-	await redis.expire(org_spend_key, 48 * 3600)
-	await redis.incrbyfloat(user_spend_key, float(cost_usd))
-	await redis.expire(user_spend_key, 48 * 3600)
-
-	if team_id is not None:
-		month_key = datetime.now(UTC).strftime("%Y-%m")
-		team_usd_key = f"rl:usd:team:{team_id}:{month_key}"
-		await redis.incrbyfloat(team_usd_key, float(cost_usd))
-		await redis.expire(team_usd_key, 60 * 24 * 3600)  # 60 days
+	# A request admitted with a hold has its spend recorded by settling it, usually before the response went out.
+	if hold is not None and await hold.settle(cost_usd):
+		org_spend = await cost_tracker_service.get_org_spend_today(redis, org_id)
+	else:
+		org_spend = await record_spend(redis, org_id, user_id, team_id, cost_usd)
 
 	await cost_tracker_service.alert_at_threshold(
 		redis=redis,
 		org_id=org_id,
-		current_spend=Decimal(str(org_spend or "0")),
+		current_spend=org_spend,
 		budget_daily_usd=Decimal(str(settings.DEFAULT_BUDGET_DAILY_USD)),
 	)
 
