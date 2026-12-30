@@ -13,6 +13,7 @@ from uuid import UUID
 
 import redis.asyncio as aioredis
 from redis.asyncio import Redis
+from sqlalchemy.exc import IntegrityError
 
 from app import database
 from app.config import settings
@@ -21,6 +22,7 @@ from app.models.request_log import RequestLog
 logger = logging.getLogger(__name__)
 
 BATCH_QUEUE_KEY = "rl:batch:queue"
+BATCH_DEAD_LETTER_KEY = "rl:batch:dead"
 
 
 def _serialize_log_entry(
@@ -125,55 +127,55 @@ async def flush_request_logs_batch(redis: Redis) -> int:
             for org_id, org_entries in by_org.items():
                 await database.set_session_org_id(db, UUID(org_id))
                 for entry in org_entries:
-                    row = RequestLog(
-                        request_id=entry["request_id"],
-                        org_id=entry["org_id"],
-                        user_id=entry["user_id"],
-                        api_key_id=entry["api_key_id"],
-                        provider_key_id=entry.get("provider_key_id"),
-                        model=entry["model"],
-                        provider=entry["provider"],
-                        prompt_tokens=entry["prompt_tokens"],
-                        completion_tokens=entry["completion_tokens"],
-                        total_tokens=entry["total_tokens"],
-                        cost_usd=entry["cost_usd"],
-                        latency_ms=entry["latency_ms"],
-                        ttft_ms=entry["ttft_ms"],
-                        status_code=entry["status_code"],
-                        error_message=entry["error_message"],
-                        request_metadata=entry["request_metadata"],
-                    )
-                    db.add(row)
+                    db.add(RequestLog(**entry))
                 await db.flush()
             await db.commit()
         logger.debug("Flushed %d request logs from batch queue", len(entries))
         return len(entries)
+    except IntegrityError:
+        logger.warning("Batch insert rejected, writing the %d entries one by one", len(entries))
+        return await _flush_one_by_one(redis, entries)
     except Exception:
         logger.exception("Failed to flush batch queue")
         for entry in entries:
-            try:
-                serialized = _serialize_log_entry(
-                    entry["request_id"],
-                    entry["org_id"],
-                    entry["user_id"],
-                    entry["api_key_id"],
-                    entry["model"],
-                    entry["provider"],
-                    entry["prompt_tokens"],
-                    entry["completion_tokens"],
-                    entry["total_tokens"],
-                    entry["cost_usd"],
-                    entry["latency_ms"],
-                    entry["ttft_ms"],
-                    entry["status_code"],
-                    entry["error_message"],
-                    entry["request_metadata"],
-                    provider_key_id=entry.get("provider_key_id"),
-                )
-                await redis.rpush(BATCH_QUEUE_KEY, serialized)
-            except Exception:
-                logger.error("Failed to re-queue entry after flush error")
+            await _requeue(redis, BATCH_QUEUE_KEY, entry)
         return 0
+
+
+async def _requeue(redis: Redis, key: str, entry: dict) -> None:
+    try:
+        await redis.rpush(key, _serialize_log_entry(**entry))
+    except Exception:
+        logger.error("Failed to re-queue entry after flush error")
+
+
+async def _insert_one(entry: dict) -> None:
+    async with database.AsyncSessionLocal() as db:
+        await database.set_session_org_id(db, entry["org_id"])
+        db.add(RequestLog(**entry))
+        await db.commit()
+
+
+async def _flush_one_by_one(redis: Redis, entries: list[dict]) -> int:
+    """Isolate the rows the database refuses so they cannot block all the others."""
+    flushed = 0
+    for entry in entries:
+        try:
+            try:
+                await _insert_one(entry)
+            except IntegrityError:
+                if entry["provider_key_id"] is None:
+                    raise
+                # The provider key was deleted while the entry was queued (FK is SET NULL).
+                await _insert_one({**entry, "provider_key_id": None})
+            flushed += 1
+        except IntegrityError:
+            logger.exception("Request log %s cannot be written, set aside", entry["request_id"])
+            await _requeue(redis, BATCH_DEAD_LETTER_KEY, entry)
+        except Exception:
+            logger.exception("Failed to write request log %s", entry["request_id"])
+            await _requeue(redis, BATCH_QUEUE_KEY, entry)
+    return flushed
 
 
 async def run_flush_request_logs_batch() -> None:
