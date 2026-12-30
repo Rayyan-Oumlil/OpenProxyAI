@@ -16,6 +16,7 @@ from app.models.organization import Organization
 from app.models.webhook_delivery import WebhookDelivery
 from app.schemas.logs import Page
 from app.schemas.organization import OrganizationResponse, OrganizationUpdateRequest
+from app.services import pii_detection, presidio_service
 from app.services.routing_service import load_candidates
 from app.schemas.policy import ApplyTemplateRequest, PolicyConfigRequest, PolicyConfigResponse, TemplateListItem
 from app.schemas.webhook import (
@@ -219,6 +220,18 @@ async def update_policy_config(
 	if updates.get("pii_detection_enabled") is True:
 		org = await db.get(Organization, current_user.org_id)
 		assert_plan_allows(org, "pii_detection")
+
+	if updates.get("pii_entities") is not None and not presidio_service.is_enabled():
+		rejected = pii_detection.rejected_names(updates["pii_entities"], current.pii_entities)
+		if rejected:
+			raise HTTPException(
+				status_code=422,
+				detail={
+					"error": "unsupported_pii_entities",
+					"detail": f"The built-in PII detector cannot find: {', '.join(rejected)}. "
+					"Use EMAIL_ADDRESS, US_SSN or CREDIT_CARD (an empty list means all three), or install Presidio.",
+				},
+			)
 
 	before_data = current.to_dict()
 

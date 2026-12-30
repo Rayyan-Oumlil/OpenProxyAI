@@ -234,15 +234,13 @@ Personally identifiable information (PII) is detected in-flight using **regex-ba
 
 ### Detectable Patterns
 
-The active regex detector handles:
+The built-in detector handles:
 
 - Email addresses
-- Phone numbers
-- Credit card numbers
-- Social Security numbers (SSNs)
-- Bank account numbers
-- Passport numbers
-- Driver license numbers
+- US Social Security numbers
+- Payment card numbers
+
+Phone numbers, names, bank account, passport and driver license numbers need Presidio.
 
 ### Configuration
 
@@ -255,9 +253,11 @@ PATCH /api/v1/organizations/current/policy
 ```json
 {
   "pii_detection_enabled": true,
-  "pii_patterns": ["email", "ssn", "credit_card"]
+  "pii_entities": ["EMAIL_ADDRESS", "US_SSN", "CREDIT_CARD"]
 }
 ```
+
+An empty list means all. See [Policy Configuration](../guides/policy-configuration.md#pii-detection).
 
 ### Behavior
 

@@ -175,7 +175,7 @@
 | Enforcement modes | `off` / `log_only` / `enforce` — configurable per org |
 | Model allowlist | Restrict which models an org can use |
 | Keyword blocking | Scan prompt text for forbidden terms |
-| PII detection (regex) | Built-in regex for email, SSN and credit card numbers (phone numbers and names need the optional Presidio integration) |
+| PII detection (regex) | Built-in regex for email, SSN and credit card numbers (phone numbers and names need the optional Presidio integration); `pii_entities` picks which of them apply |
 | PII detection (NLP) | Optional Presidio integration — disabled by default due to image size (+800 MB) |
 | Prompt injection detection | ML model (`protectai/deberta-v3-base-prompt-injection`); regex patterns when the model is not loaded; timeouts and inference errors fail open |
 | Response guardrails | Keyword + PII checks on LLM output before returning to client |

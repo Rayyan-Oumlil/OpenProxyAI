@@ -410,7 +410,7 @@ class PolicyService:
 				if result.score >= settings.PRESIDIO_SCORE_THRESHOLD and result.entity_type not in found:
 					found.append(result.entity_type)
 			return found
-		return pii_detection.entities(text)
+		return pii_detection.entities(text, pii_detection.selected_kinds(config.pii_entities))
 
 	async def evaluate_embedding_request(
 		self,
@@ -595,7 +595,7 @@ class PolicyService:
 				if result.score >= settings.PRESIDIO_SCORE_THRESHOLD:
 					return result.entity_type
 			return None
-		kinds = pii_detection.entities(text)
+		kinds = pii_detection.entities(text, pii_detection.selected_kinds(config.pii_entities))
 		return kinds[0] if kinds else None
 
 	@staticmethod
@@ -616,7 +616,7 @@ class PolicyService:
 			for hit in hits_sorted:
 				redacted = redacted[:hit.start] + "[REDACTED]" + redacted[hit.end:]
 			return redacted
-		return pii_detection.redact(text)
+		return pii_detection.redact(text, pii_detection.selected_kinds(config.pii_entities))
 
 	def evaluate_response(self, response_text: str, config: "PolicyConfig") -> "PolicyDecision":
 		"""
