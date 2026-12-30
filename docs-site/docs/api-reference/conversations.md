@@ -19,7 +19,7 @@ Authenticated with a user JWT (the console's session). Read the [guide](/guides/
 | `GET` | `/?scope=mine\|shared\|org&tag&q&space_id&limit&offset` | List. `org` is admins only and returns titles, owners and sizes. `tag` is an exact tag. `q` is text in a title or a tag; message content is never searched. `space_id` lists what is filed in that space (and only what you could read anyway). |
 | `GET` | `/{id}` | One conversation. 404 if it is not yours or not shared with you. |
 | `GET` | `/{id}/turns` | The messages, in order, with each one's `data_class` and `model`. |
-| `PATCH` | `/{id}` | Owner only: `title`, `tags`, `space_id` (`null` takes it out of its space), `visibility`/`team_id`. Only what you send changes; going private clears the team. Adding the `private` tag makes it private. |
+| `PATCH` | `/{id}` | Owner only: `title`, `tags`, `space_id` (`null` takes it out of its space), `visibility`/`team_id`. Only what you send changes; going private clears the team. Adding the `private` tag makes it private. 409 `reused_context` if an answer here used a conversation of the space that the new readers cannot open. |
 | `DELETE` | `/{id}` | Owner, or an admin (audited as `conversation.deleted`, without content). 204. |
 | `GET` | `/teams` | Teams you belong to (the only ones you can share with). |
 | `GET` | `/models` | Enabled registry models with a live key and the most sensitive class each may receive. |
@@ -93,9 +93,9 @@ A space is a named folder for finding conversations. **It never changes who can 
 
 | Method | Path | |
 |---|---|---|
-| `POST` | `/` | Create. Body: `{"name", "team_id"}`. `name` is 1 to 100 characters, unique per owner ignoring case (409 `space_name_taken`); `team_id` must be a team you belong to (422 `not_a_team_member`). At most 50 per user (409 `too_many_spaces`). Needs conversations enabled for the org. |
+| `POST` | `/` | Create. Body: `{"name", "team_id", "reuse_context"}`. `name` is 1 to 100 characters, unique per owner ignoring case (409 `space_name_taken`); `team_id` must be a team you belong to (422 `not_a_team_member`). At most 50 per user (409 `too_many_spaces`). Needs conversations enabled for the org. |
 | `GET` | `/` | The spaces you can see: yours and your teams'. Each has `conversation_count`, which counts only conversations you can read. |
-| `PATCH` | `/{id}` | Owner only: `name`, `team_id` (`null` makes it personal). 404 for anyone else. |
+| `PATCH` | `/{id}` | Owner only: `name`, `team_id` (`null` makes it personal), `reuse_context` (default `false`; see [Reusing context](/guides/conversations#tags-search-and-spaces)). 404 for anyone else. |
 | `DELETE` | `/{id}` | Owner only. The space's conversations are not deleted; they leave the space. 204. |
 
 A conversation response includes `space_id` and `space_name` only when you can see that space. Deleting a team turns its spaces personal.

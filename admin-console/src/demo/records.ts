@@ -162,7 +162,7 @@ export function makeRecords(now: Date) {
     id: `a${i}`, actor_email: ME.email, action, resource_type, resource_id, before, after, ip_address: "203.0.113.7", created_at: ago(days),
   }));
 
-  const spaces: Space[] = [{ id: "sp1", name: "Q3 planning", team_id: "t2", owner_id: "u1", is_owner: true, conversation_count: 1, created_at: ago(9) }];
+  const spaces: Space[] = [{ id: "sp1", name: "Q3 planning", team_id: "t2", owner_id: "u1", is_owner: true, reuse_context: false, conversation_count: 1, created_at: ago(9) }];
   const conversations: Conversation[] = [
     {
       id: "c1", title: "Q3 credit review", visibility: "team", team_id: "t2", tags: ["finance"], system_prompt: null, space_id: "sp1", space_name: "Q3 planning", owner_id: "u1",

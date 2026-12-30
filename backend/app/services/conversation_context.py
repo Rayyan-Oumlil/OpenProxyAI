@@ -82,11 +82,14 @@ def build_context(
 	clearance: int,
 	token_budget: int,
 	system_prompt: str | None = None,
+	reused: list[list[StoredTurn]] | None = None,
 ) -> ContextPackage:
 	"""``clearance`` is the model's rank (see ``routing_service.clearance``); ``token_budget`` applies to history only."""
 	cleared: list[list[StoredTurn]] = []
 	withheld: list[Withheld] = []
-	for group in _exchanges(turns):
+	# Other conversations (oldest first) come before this one, so the budget drops them first. Each is grouped on its own: ``seq``
+	# only orders turns within a conversation.
+	for group in [g for other in reused or [] for g in _exchanges(other)] + _exchanges(turns):
 		if max(_rank(t.data_class) for t in group) > clearance:
 			withheld.extend(Withheld(t.id, t.seq, ABOVE_CLEARANCE) for t in group)
 		else:

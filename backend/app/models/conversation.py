@@ -76,6 +76,8 @@ class ConversationContextPackage(UUIDPrimaryKeyMixin, Base):
 	data_class: Mapped[str] = mapped_column(String(20), nullable=False)
 	routing_mode: Mapped[str] = mapped_column(String(10), nullable=False)
 	included_turn_ids: Mapped[list] = mapped_column(JSONB, nullable=False)
+	# Other conversations of the space whose turns were sent: what a later wider share of this one is checked against
+	reused_conversation_ids: Mapped[list] = mapped_column(JSONB, nullable=False, server_default="[]")
 	withheld: Mapped[list] = mapped_column(JSONB, nullable=False)
 	# Under log_only nothing is withheld, so this records what enforcement WOULD have held back: the preview before turning enforce on.
 	would_withhold: Mapped[list] = mapped_column(JSONB, nullable=False, server_default="[]")

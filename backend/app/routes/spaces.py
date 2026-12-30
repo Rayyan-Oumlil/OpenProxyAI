@@ -48,7 +48,7 @@ async def _responses(db: AsyncSession, user, rows: list[Space]) -> list[SpaceRes
 		)).all())
 	return [
 		SpaceResponse(
-			id=row.id, name=row.name, team_id=row.team_id, owner_id=row.owner_id, is_owner=row.owner_id == user.id,
+			id=row.id, name=row.name, team_id=row.team_id, owner_id=row.owner_id, is_owner=row.owner_id == user.id, reuse_context=row.reuse_context,
 			conversation_count=int(counts.get(row.id, 0)), created_at=row.created_at,
 		)
 		for row in rows
@@ -77,7 +77,7 @@ async def create_space(
 			status_code=status.HTTP_409_CONFLICT,
 			detail={"error": "too_many_spaces", "detail": f"You can keep at most {MAX_SPACES_PER_USER} spaces. Delete some first."},
 		)
-	row = Space(org_id=current_user.org_id, owner_id=current_user.id, team_id=payload.team_id, name=payload.name)
+	row = Space(org_id=current_user.org_id, owner_id=current_user.id, team_id=payload.team_id, name=payload.name, reuse_context=payload.reuse_context)
 	db.add(row)
 	try:
 		await db.commit()
@@ -105,6 +105,8 @@ async def update_space(space_id: UUID, payload: SpaceUpdate, current_user: Curre
 		row.team_id = payload.team_id
 	if "name" in changes:
 		row.name = payload.name
+	if "reuse_context" in changes and payload.reuse_context is not None:
+		row.reuse_context = payload.reuse_context
 	try:
 		await db.commit()
 	except IntegrityError:

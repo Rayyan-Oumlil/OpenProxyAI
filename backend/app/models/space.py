@@ -8,7 +8,7 @@ already read. A space is visible to its owner and, when it has a team, to that t
 import uuid
 from datetime import datetime
 
-from sqlalchemy import ForeignKey, Index, String, func
+from sqlalchemy import Boolean, ForeignKey, Index, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, UUIDPrimaryKeyMixin
@@ -24,4 +24,6 @@ class Space(UUIDPrimaryKeyMixin, Base):
 	# No team: personal to the owner. When the team is deleted the space becomes personal.
 	team_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("teams.id", ondelete="SET NULL"), nullable=True)
 	name: Mapped[str] = mapped_column(String(100), nullable=False)
+	# Off by default: answers may draw on the space's other conversations, within the limits in services/context_reuse.py
+	reuse_context: Mapped[bool] = mapped_column(Boolean, server_default="false", nullable=False)
 	created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)

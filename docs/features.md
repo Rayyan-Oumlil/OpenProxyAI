@@ -108,7 +108,7 @@
 | Feature | Details |
 |---|---|
 | Tags | Validated, normalized tags on a conversation. Filter the list by `tag`, search `q` (titles and tags only, never message text), or `space_id`. A `private` tag forces private visibility and blocks sharing |
-| Project spaces | `/api/v1/spaces`: an org-scoped (RLS forced) grouping of conversations. A space never widens who can read a conversation; its list and counts include only what the caller could already read. Cross-conversation context reuse is not implemented |
+| Project spaces | `/api/v1/spaces`: an org-scoped (RLS forced) grouping of conversations. A space never widens who can read a conversation; its list and counts include only what the caller could already read. A space may opt in (`reuse_context`) to let its conversations use each other's turns: only sources every reader of the conversation can already open, under the same clearance and budget rules; sharing wider is refused if an answer used a source the new readers cannot open |
 
 ---
 

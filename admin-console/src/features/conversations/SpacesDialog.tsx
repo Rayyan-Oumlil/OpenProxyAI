@@ -28,11 +28,13 @@ const TEAMS = "/api/v1/conversations/teams";
 function SpaceRow({
   space,
   onRename,
+  onReuse,
   onDelete,
   busy,
 }: {
   space: Space;
   onRename: (name: string) => void;
+  onReuse: (reuse: boolean) => void;
   onDelete: () => void;
   busy: boolean;
 }) {
@@ -70,6 +72,16 @@ function SpaceRow({
           >
             <Trash2 size={14} aria-hidden="true" />
           </button>
+          <label className="inline-control text-sm">
+            <input
+              type="checkbox"
+              aria-label={`Let chats in ${space.name} use each other`}
+              checked={space.reuse_context}
+              disabled={busy}
+              onChange={(e) => onReuse(e.target.checked)}
+            />
+            Chats here may use each other
+          </label>
         </>
       ) : (
         <strong>{space.name}</strong>
@@ -121,7 +133,7 @@ export function SpacesDialog({
     mutationFn: ({ id, body }: { id: string; body: SpaceUpdate }) =>
       apiClient.patch<Space>(`${SPACES}/${id}`, body, token!),
     onSuccess: refresh,
-    onError: fail("Could not rename the space."),
+    onError: fail("Could not update the space."),
   });
   const remove = useMutation({
     mutationFn: (id: string) => apiClient.del<void>(`${SPACES}/${id}`, token!),
@@ -138,7 +150,9 @@ export function SpacesDialog({
           <DialogDescription>
             A space is a folder for finding conversations. Putting a
             conversation in one does not share it: people see only the
-            conversations they could already read.
+            conversations they could already read. If you let the chats of a space use
+            each other, an answer only draws on chats that everyone reading it can
+            already open.
           </DialogDescription>
         </DialogHeader>
         {spaces.isError ? <p role="alert">Could not load spaces.</p> : null}
@@ -152,6 +166,7 @@ export function SpacesDialog({
               space={s}
               busy={busy}
               onRename={(n) => update.mutate({ id: s.id, body: { name: n } })}
+              onReuse={(reuse) => update.mutate({ id: s.id, body: { reuse_context: reuse } })}
               onDelete={async () => {
                 if (
                   await confirm({

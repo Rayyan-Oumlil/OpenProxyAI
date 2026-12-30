@@ -33,6 +33,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.conversation import Conversation, ConversationContextPackage, ConversationTurn
 from app.services import behavior as behavior_mod
 from app.services import payload_capture
+from app.services.context_reuse import reusable_turns
 from app.services.classification_service import Classification, classify_text
 from app.services.conversation_context import ContextPackage, Withheld, build_context
 from app.services.data_class import DATA_CLASSES, data_class_rank
@@ -88,22 +89,26 @@ async def prepare_turn(
 	policy: PolicyConfig,
 	system_prompt: str | None,
 	token_budget: int,
-) -> tuple[Classification, ContextPackage, str, tuple | None, tuple]:
+) -> tuple[Classification, ContextPackage, str, tuple | None, tuple, tuple[str, ...]]:
 	"""Everything decided before the call: the new message's class, the context, and the class of the package as a whole."""
 	new_class = await classify_text(content, policy, asserted_class)
 	allowed, inputs, enforced = await _model_clearance(db, conversation.org_id, model, policy)
 	turns = list((await db.scalars(select(ConversationTurn).where(ConversationTurn.conversation_id == conversation.id))).all())
-	package = build_context(turns, content, clearance=allowed, token_budget=token_budget, system_prompt=system_prompt)
-	by_id = {t.id: t for t in turns}
+	others = await reusable_turns(db, conversation)
+	reused = list(others.values())
+	package = build_context(turns, content, clearance=allowed, token_budget=token_budget, system_prompt=system_prompt, reused=reused)
+	by_id = {t.id: t for group in [turns, *reused] for t in group}
 	preview = ()
 	if policy.routing_mode == "log_only":
-		preview = build_context(turns, content, clearance=enforced, token_budget=token_budget, system_prompt=system_prompt).withheld
+		preview = build_context(turns, content, clearance=enforced, token_budget=token_budget, system_prompt=system_prompt, reused=reused).withheld
 	# Everything the model receives counts: the system prompt is text the model reads, so it is classified like the message.
 	system_class = (await classify_text(system_prompt, policy, None)).data_class if system_prompt else new_class.data_class
 	package_class = _highest(new_class.data_class, system_class, *(by_id[i].data_class for i in package.included_ids if by_id[i].data_class in DATA_CLASSES))
 	if any(by_id[i].data_class not in DATA_CLASSES for i in package.included_ids):
 		package_class = DATA_CLASSES[-1]  # an unreadable class on a stored turn: assume the worst
-	return new_class, package, package_class, inputs, preview
+	source_of = {t.id: conversation_id for conversation_id, group in others.items() for t in group}
+	reused_from = tuple(sorted({str(source_of[i]) for i in package.included_ids if i in source_of}))
+	return new_class, package, package_class, inputs, preview, reused_from
 
 
 @dataclass(frozen=True)
@@ -121,6 +126,7 @@ class PreparedTurn:
 	preview: tuple
 	policy: PolicyConfig
 	plan: CallPlan
+	reused_from: tuple[str, ...] = ()
 
 
 async def begin_turn(
@@ -147,7 +153,7 @@ async def begin_turn(
 	context is built, so the record of what was sent (and its hash) covers it."""
 	if behavior is not None and behavior.effective.citations:
 		system_prompt = behavior_mod.citation_system_prompt(system_prompt)
-	new_class, package, package_class, inputs, preview = await prepare_turn(
+	new_class, package, package_class, inputs, preview, reused_from = await prepare_turn(
 		db, conversation=conversation, model=model, content=content, asserted_class=asserted_class,
 		policy=policy, system_prompt=system_prompt, token_budget=token_budget,
 	)
@@ -162,7 +168,7 @@ async def begin_turn(
 	if isinstance(planned, RunOutcome):
 		return TurnResult(outcome=planned)
 	assert isinstance(planned, CallPlan)
-	return PreparedTurn(conversation.id, conversation.org_id, user_id, model, content, new_class, package, package_class, preview, policy, planned)
+	return PreparedTurn(conversation.id, conversation.org_id, user_id, model, content, new_class, package, package_class, preview, policy, planned, reused_from)
 
 
 async def finalize_turn(db: AsyncSession, conversation: Conversation, prepared: PreparedTurn, outcome: RunOutcome) -> TurnResult:
@@ -170,7 +176,7 @@ async def finalize_turn(db: AsyncSession, conversation: Conversation, prepared: 
 	package = prepared.package
 	record = ConversationContextPackage(
 		org_id=prepared.org_id, conversation_id=prepared.conversation_id, model=prepared.model, data_class=prepared.package_class,
-		routing_mode=prepared.policy.routing_mode, included_turn_ids=[str(i) for i in package.included_ids], withheld=_withheld_json(package.withheld),
+		routing_mode=prepared.policy.routing_mode, included_turn_ids=[str(i) for i in package.included_ids], reused_conversation_ids=list(prepared.reused_from), withheld=_withheld_json(package.withheld),
 		would_withhold=_withheld_json(prepared.preview), estimated_tokens=package.estimated_tokens, payload_sha256=_sha256(package.messages),
 		outcome="error" if outcome.error else "ok",
 	)

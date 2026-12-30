@@ -100,6 +100,7 @@ const SPACES = [
   {
     id: "s1",
     name: "Q3 planning",
+    reuse_context: false,
     team_id: null,
     owner_id: "u1",
     is_owner: true,
@@ -808,6 +809,17 @@ describe("tags, search and spaces", () => {
       expect(patch).toHaveBeenCalledWith(
         "/api/v1/spaces/s1",
         { name: "Q4 planning" },
+        "tok",
+      ),
+    );
+
+    fireEvent.click(
+      within(dialog).getByRole("checkbox", { name: "Let chats in Q3 planning use each other" }),
+    );
+    await waitFor(() =>
+      expect(patch).toHaveBeenCalledWith(
+        "/api/v1/spaces/s1",
+        { reuse_context: true },
         "tok",
       ),
     );
