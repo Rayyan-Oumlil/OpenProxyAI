@@ -14,6 +14,8 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         case_sensitive=False,
+        # A startup error must not print secrets from the environment into the logs.
+        hide_input_in_errors=True,
     )
 
     # ── App ──────────────────────────────────────────────────────────
