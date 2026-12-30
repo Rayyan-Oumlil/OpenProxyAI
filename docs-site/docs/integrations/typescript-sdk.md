@@ -12,7 +12,7 @@ cd OpenProxyAI/sdk/typescript && npm install && npm run build
 npm install /path/to/OpenProxyAI/sdk/typescript
 ```
 
-Ships both ESM and CJS builds with full type definitions.
+Ships as ESM with full type definitions. CommonJS code can `require()` it on Node.js 20.19+.
 
 ## Basic usage
 

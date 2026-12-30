@@ -1,6 +1,6 @@
 # SDKs — OpenProxyAI
 
-Both Python and TypeScript SDKs provide a simple, OpenAI-compatible interface to the OpenProxyAI gateway. Both support streaming, async operations, and automatic retry logic.
+Both Python and TypeScript SDKs provide a simple, OpenAI-compatible interface to your own OpenProxyAI gateway. Both support streaming and retry some failed requests (see [Timeout and Retries](#timeout-and-retries)).
 
 ---
 
@@ -25,7 +25,7 @@ cd OpenProxyAI/sdk/typescript && npm install && npm run build
 npm install /path/to/OpenProxyAI/sdk/typescript
 ```
 
-Supports both ESM and CommonJS.
+The package is ESM. CommonJS code can `require()` it on Node.js 20.19+.
 
 ---
 
@@ -38,7 +38,7 @@ from openproxy import OpenProxy
 
 client = OpenProxy(
     api_key="opai_xxxxxxxxxxxxxx",
-    base_url="https://your-org.openproxyai.com"
+    base_url="https://gateway.your-company.com"
 )
 ```
 
@@ -47,7 +47,7 @@ client = OpenProxy(
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
 | `api_key` | string | yes | Your organization's API key, prefixed with `opai_` |
-| `base_url` | string | no | Gateway URL; defaults to `https://api.openproxyai.com` |
+| `base_url` | string | yes, unless `OPENPROXY_BASE_URL` is set | Address of your gateway. There is no default |
 | `timeout` | float | no | Request timeout in seconds; defaults to 60.0 |
 
 ### Non-Streaming Chat Completion
@@ -107,7 +107,7 @@ print(f"Latency: {response.gateway.latency_ms}ms")
 Receive responses token-by-token in real time:
 
 ```python
-with client.chat.completions.stream(
+with client.chat.completions.create(
     model="openai/gpt-4o-mini",
     messages=[{"role": "user", "content": "Write a haiku"}],
     stream=True
@@ -122,7 +122,7 @@ with client.chat.completions.stream(
     print(f"Cost: ${chunk.gateway.cost_usd:.6f}")
 ```
 
-The `stream()` context manager returns a stream that yields `ChatCompletionChunk` objects. Gateway metadata is available on each chunk and accumulates across the stream.
+With `stream=True`, `create()` returns a stream of `ChatCompletionChunk` objects. Gateway metadata comes from the response headers, so every chunk carries the same values.
 
 ### Async Client
 
@@ -134,7 +134,7 @@ from openproxy import AsyncOpenProxy
 async def main():
     client = AsyncOpenProxy(
         api_key="opai_xxxxxxxxxxxxxx",
-        base_url="https://your-org.openproxyai.com"
+        base_url="https://gateway.your-company.com"
     )
 
     # Non-streaming
@@ -145,11 +145,12 @@ async def main():
     print(response.choices[0].message.content)
 
     # Streaming
-    async with client.chat.completions.stream(
+    stream = await client.chat.completions.create(
         model="openai/gpt-4o-mini",
         messages=[{"role": "user", "content": "Hello"}],
         stream=True
-    ) as stream:
+    )
+    async with stream:
         async for chunk in stream:
             if chunk.choices[0].delta.content:
                 print(chunk.choices[0].delta.content, end="", flush=True)
@@ -196,16 +197,17 @@ except ProviderError as e:
 
 | Class | HTTP Status | Meaning |
 |-------|-------------|---------|
-| `AuthError` | 401 | Invalid or missing API key |
+| `AuthError` | 401, 403 | Invalid or missing API key, or not allowed |
 | `PolicyViolationError` | 446 | Request blocked by organization policy |
 | `RateLimitError` | 429 | Rate limit exceeded (requests/min or tokens/min) |
-| `BudgetExceededError` | 429 | Daily budget limit exhausted |
+| `BudgetExceededError` | 429 | Daily budget limit exhausted (subclass of `RateLimitError`) |
 | `ProviderError` | 502/504 | Upstream LLM provider error |
+| `APIError` | Other | Any other error status |
 | `OpenProxyError` | Any | Base exception for all SDK errors |
 
 All exceptions include:
 - `status_code` — HTTP status code
-- `message` — Human-readable error message
+- `str(error)` — Human-readable error message
 - `response` — Full error response body from the API
 
 ---
@@ -219,7 +221,7 @@ import { OpenProxy } from 'openproxy-ai';
 
 const client = new OpenProxy({
   apiKey: 'opai_xxxxxxxxxxxxxx',
-  baseUrl: 'https://your-org.openproxyai.com'
+  baseUrl: 'https://gateway.your-company.com'
 });
 ```
 
@@ -228,7 +230,7 @@ const client = new OpenProxy({
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
 | `apiKey` | string | yes | Your organization's API key, prefixed with `opai_` |
-| `baseUrl` | string | no | Gateway URL; defaults to `https://api.openproxyai.com` |
+| `baseUrl` | string | yes, unless `OPENPROXY_BASE_URL` is set | Address of your gateway. There is no default |
 
 ### Non-Streaming Chat Completion
 
@@ -261,12 +263,14 @@ console.log(`Latency: ${response.gateway?.latencyMs}ms`);
 | `choices` | array | List of completion choices |
 | `choices[].message.role` | string | Always `"assistant"` |
 | `choices[].message.content` | string | The generated response |
-| `choices[].finishReason` | string | `"stop"`, `"length"`, `"content_filter"`, etc. |
-| `usage.promptTokens` | number | Tokens in the user message |
-| `usage.completionTokens` | number | Tokens in the response |
-| `usage.totalTokens` | number | Sum of prompt + completion |
+| `choices[].finish_reason` | string | `"stop"`, `"length"`, `"content_filter"`, etc. |
+| `usage.prompt_tokens` | number | Tokens in the user message |
+| `usage.completion_tokens` | number | Tokens in the response |
+| `usage.total_tokens` | number | Sum of prompt + completion |
 
 **Gateway Metadata** (`response.gateway`):
+
+Non-streaming responses fill `requestId`, `costUsd`, `latencyMs`, `provider` and `policyAction`. The other fields are filled on streaming chunks only.
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -277,7 +281,7 @@ console.log(`Latency: ${response.gateway?.latencyMs}ms`);
 | `model` | string | The actual model routed to (e.g., `gpt-4o-mini`) |
 | `policyAction` | string | `"allow"`, `"block"`, or `"log_only"` |
 | `policyReason` | string | Reason for block if `policyAction` is `"block"` (e.g., `blocked_keyword`, `model_not_allowed`) |
-| `ttftMs` | number | Time to first token in milliseconds (streaming only) |
+| `ttftMs` | number | Time to first token in milliseconds |
 | `cache` | string | `"hit"` or `"miss"` (if caching is enabled) |
 
 ### Streaming Chat Completion
@@ -354,15 +358,17 @@ try {
 | `ProviderError` | 502/504 | Upstream LLM provider error |
 | `OpenProxyError` | Any | Base error for all SDK errors |
 
+Errors carry `statusCode` and `message`. A streaming request that fails throws a plain `Error`, not one of these classes.
+
 ### Module Support
 
-The TypeScript SDK is published as both ESM and CommonJS:
+The TypeScript SDK is published as ESM. CommonJS code can `require()` it on Node.js 20.19+:
 
 ```javascript
 // ESM
 import { OpenProxy } from 'openproxy-ai';
 
-// CommonJS
+// CommonJS (Node.js 20.19+)
 const { OpenProxy } = require('openproxy-ai');
 ```
 
@@ -398,7 +404,7 @@ cohere/command-light
 
 ### Python
 
-Without `base_url`, both clients read the address from `OPENPROXY_BASE_URL`. The API key is always passed in:
+Without `base_url` (`baseUrl` in TypeScript), both clients read the address from `OPENPROXY_BASE_URL`. The API key is always passed in:
 
 ```python
 import os
@@ -420,29 +426,34 @@ const client = new OpenProxy({
 
 ## Timeout and Retries
 
-Both SDKs implement automatic retries for transient failures (5xx errors, rate limits, network timeouts).
+Streaming requests are not retried by either SDK.
 
-### Python Retries
+### Python
 
 - **Max retries:** 3
-- **Backoff:** Exponential (0.5s, 1s, 2s, up to 8s max)
-- **Retryable errors:** RateLimitError, ProviderError, network timeouts
+- **Backoff:** 0.5s, 1s, 2s
+- **Retried:** `RateLimitError` (including `BudgetExceededError`), `ProviderError` (502/504), network errors and timeouts
 
 ```python
 client = OpenProxy(
     api_key="opai_...",
+    base_url="https://gateway.your-company.com",
     timeout=60.0  # Request timeout in seconds
 )
 ```
 
-### TypeScript Retries
+### TypeScript
 
-Retry logic is built into the `APIClient` and applied automatically. Configure via the `OpenProxy` constructor options.
+- **Max retries:** 2
+- **Backoff:** 0.5s, 1s
+- **Retried:** HTTP 429 and 5xx. Network errors are not retried
+
+The constructor has no timeout or retry options.
 
 ---
 
 ## Next Steps
 
-- **API Reference** — See [api-reference.md](../reference/api-reference.md) for complete endpoint documentation
+- **API Reference** — See [docs.openproxyai.com](https://docs.openproxyai.com) for complete endpoint documentation
 - **Quickstart** — See [quickstart.md](../getting-started/quickstart.md) for 5-minute setup
 - **Authentication** — See [guides/authentication.md](./authentication.md) for API key management
