@@ -193,3 +193,12 @@ def test_models_deduplication_when_multiple_keys_cover_same_provider(client, fak
 	ids = [m["id"] for m in data["data"]]
 	assert ids == ["openai/gpt-4o", "openai/gpt-4o-mini"]
 	assert len(ids) == len(set(ids))
+
+
+def test_price_table_entries_for_image_sizes_are_not_listed_as_models(monkeypatch):
+	from app.routes import proxy
+
+	names = ["gpt-image-1", "1024-x-1024/dall-e-2", "low/1024-x-1536/gpt-image-1", "ft:gpt-4o"]
+	monkeypatch.setitem(proxy.litellm.models_by_provider, "openai", names)
+
+	assert proxy._expand_models_for_provider_key("openai", None) == {"openai/gpt-image-1", "openai/ft:gpt-4o"}

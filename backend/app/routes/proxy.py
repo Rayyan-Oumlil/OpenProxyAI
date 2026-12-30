@@ -1,6 +1,7 @@
 """LLM proxy endpoints — POST /v1/chat/completions, POST /v1/embeddings, GET /v1/models."""
 
 import fnmatch
+import re
 import uuid
 
 import litellm
@@ -39,6 +40,9 @@ def _proxy_error_response(exc: HTTPException) -> JSONResponse:
     return JSONResponse(status_code=exc.status_code, content=detail, headers=headers)
 
 
+_SIZE_ENTRY = re.compile(r"(^|/)\d+-x-\d+/")
+
+
 def _expand_models_for_provider_key(
     provider: str,
     model_patterns: list[str] | None,
@@ -48,7 +52,8 @@ def _expand_models_for_provider_key(
     If model_patterns is null/empty, include all models for the provider.
     Returns set of model IDs in provider/model format.
     """
-    all_models: list[str] = litellm.models_by_provider.get(provider, [])
+    # LiteLLM's table also prices image sizes ("1024-x-1024/dall-e-2"), which are not models anyone can call
+    all_models: list[str] = [m for m in litellm.models_by_provider.get(provider, []) if not _SIZE_ENTRY.search(m)]
     if not all_models:
         return set()
 
