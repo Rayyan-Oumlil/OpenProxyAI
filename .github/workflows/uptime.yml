@@ -1,0 +1,29 @@
+name: Uptime
+
+# A failed scheduled run sends GitHub's failure email. GitHub may start scheduled runs late, and turns the
+# schedule off after 60 days without activity in a public repository.
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    name: Public addresses answer
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Request each address
+        run: |
+          failed=0
+          for url in https://api.openproxyai.com/health https://openproxyai.com https://docs.openproxyai.com; do
+            if curl --fail --silent --show-error --output /dev/null --max-time 20 --retry 3 --retry-delay 20 --retry-all-errors "$url"; then
+              echo "ok   $url"
+            else
+              echo "::error::$url did not answer"
+              failed=1
+            fi
+          done
+          exit $failed
