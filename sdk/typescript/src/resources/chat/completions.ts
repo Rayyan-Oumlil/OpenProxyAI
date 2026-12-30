@@ -1,4 +1,4 @@
-import type { APIClient } from '../../core/api-client.js';
+import { parseError, type APIClient } from '../../core/api-client.js';
 import { streamSSE } from '../../core/streaming.js';
 import type {
   ChatCompletion,
@@ -26,7 +26,7 @@ export class ChatCompletionsResource {
       });
 
       if (!response.ok) {
-        throw new Error(`Stream request failed: ${response.status}`);
+        throw await parseError(response);
       }
 
       const gatewayMeta: GatewayMeta = {

@@ -22,17 +22,22 @@ export interface RequestOptions {
 const MAX_RETRIES = 3;
 const BASE_DELAY_MS = 500;
 
+function numberHeader(headers: Headers, name: string): number | undefined {
+  const value = Number.parseFloat(headers.get(name) ?? '');
+  return Number.isNaN(value) ? undefined : value;
+}
+
 function extractGatewayMeta(headers: Headers): GatewayMeta {
   return {
     requestId: headers.get('x-openproxyai-request-id') ?? undefined,
-    costUsd: parseFloat(headers.get('x-openproxyai-cost-usd') ?? 'NaN') || undefined,
-    latencyMs: parseInt(headers.get('x-openproxyai-latency-ms') ?? '', 10) || undefined,
+    costUsd: numberHeader(headers, 'x-openproxyai-cost-usd'),
+    latencyMs: numberHeader(headers, 'x-openproxyai-latency-ms'),
     provider: headers.get('x-openproxyai-provider') ?? undefined,
     policyAction: headers.get('x-openproxyai-policy-action') ?? undefined,
   };
 }
 
-async function parseError(response: Response): Promise<OpenProxyError> {
+export async function parseError(response: Response): Promise<OpenProxyError> {
   let body: Record<string, unknown> = {};
   try {
     body = (await response.json()) as Record<string, unknown>;

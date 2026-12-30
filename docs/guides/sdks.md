@@ -358,7 +358,7 @@ try {
 | `ProviderError` | 502/504 | Upstream LLM provider error |
 | `OpenProxyError` | Any | Base error for all SDK errors |
 
-Errors carry `statusCode` and `message`. A streaming request that fails throws a plain `Error`, not one of these classes.
+Errors carry `statusCode` and `message`.
 
 ### Module Support
 

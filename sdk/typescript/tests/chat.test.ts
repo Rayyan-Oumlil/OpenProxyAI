@@ -140,3 +140,35 @@ describe('api-keys resource', () => {
     expect(keys[0].key_prefix).toBe('opai_abc');
   });
 });
+
+describe('gateway meta and streaming errors', () => {
+  const params = { model: 'openai/gpt-4o', messages: [{ role: 'user' as const, content: 'Hello' }] };
+
+  it('keeps a cost and latency of zero', async () => {
+    server.use(
+      http.post(`${BASE_URL}/v1/chat/completions`, () =>
+        HttpResponse.json(MOCK_COMPLETION, {
+          headers: { 'x-openproxyai-cost-usd': '0', 'x-openproxyai-latency-ms': '0' },
+        }),
+      ),
+    );
+
+    const client = new OpenProxy({ apiKey: 'opai_test', baseUrl: BASE_URL });
+    const result = await client.chat.completions.create(params);
+
+    expect(result.gateway.costUsd).toBe(0);
+    expect(result.gateway.latencyMs).toBe(0);
+  });
+
+  it.each([
+    [401, { detail: 'Invalid token' }, AuthError],
+    [429, { limit_type: 'rpm' }, RateLimitError],
+    [446, { reason_code: 'pii_detected' }, PolicyViolationError],
+  ])('throws the typed error when a streaming request gets %i', async (status, body, expected) => {
+    server.use(http.post(`${BASE_URL}/v1/chat/completions`, () => HttpResponse.json(body, { status })));
+
+    const client = new OpenProxy({ apiKey: 'opai_test', baseUrl: BASE_URL });
+
+    await expect(client.chat.completions.create({ ...params, stream: true })).rejects.toBeInstanceOf(expected);
+  });
+});
