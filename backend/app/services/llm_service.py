@@ -76,6 +76,7 @@ def _provider_error_public_detail(exc: Exception) -> str:
 _RETRYABLE_STATUS_CODES: frozenset[int] = frozenset({429, 500, 502, 503, 504})
 
 acompletion = claude_subscription.with_subscription(acompletion)
+aresponses = claude_subscription.responses_with_subscription(aresponses)
 
 
 class ProviderKeyCandidate(NamedTuple):

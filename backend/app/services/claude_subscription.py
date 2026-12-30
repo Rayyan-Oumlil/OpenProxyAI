@@ -10,6 +10,7 @@ from typing import Any
 
 import litellm
 from fastapi import HTTPException
+from litellm.types.llms.openai import ResponseAPIUsage
 
 from app.config import settings
 
@@ -78,3 +79,38 @@ def with_subscription(call):
 		return response
 
 	return acompletion
+
+
+def _turns(request: dict[str, Any]) -> list[dict]:
+	"""A Responses API request as chat messages. Only plain text turns can be carried over."""
+	given = request["input"]
+	items = [{"role": "user", "content": given}] if isinstance(given, str) else given
+	turns = []
+	for item in items:
+		if not isinstance(item, dict) or item.get("type", "message") != "message":
+			raise HTTPException(status_code=400, detail={"error": "unsupported", "detail": "The subscription connection takes text messages only"})
+		content = item["content"]
+		if isinstance(content, list):
+			content = [{**part, "type": "text"} if part.get("type") in ("input_text", "output_text") else part for part in content]
+		turns.append({"role": item["role"], "content": _text(content)})
+	if request.get("instructions"):
+		return [{"role": "system", "content": request["instructions"]}, *turns]
+	return turns
+
+
+def responses_with_subscription(call):
+	"""The same as ``with_subscription``, for ``litellm.aresponses``."""
+
+	async def aresponses(**kwargs: Any) -> Any:
+		provider, _, model = str(kwargs.get("model", "")).partition("/")
+		if not (enabled() and provider == "anthropic"):
+			return await call(**kwargs)
+		if kwargs.get("tools") or kwargs.get("stream") or kwargs.get("previous_response_id"):
+			raise HTTPException(status_code=400, detail={"error": "unsupported", "detail": "The subscription connection has no tools, streaming or stored responses here"})
+		reply, used = await _ask(model, _turns(kwargs))
+		response = await litellm.aresponses(**{**kwargs, "mock_response": reply})
+		usage = _usage(used)
+		response.usage = ResponseAPIUsage(input_tokens=usage.prompt_tokens, output_tokens=usage.completion_tokens, total_tokens=usage.total_tokens)
+		return response
+
+	return aresponses

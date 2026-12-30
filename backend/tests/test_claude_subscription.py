@@ -65,3 +65,33 @@ async def test_a_stream_reports_the_tokens_claude_used(owner):
 	)
 	usages = [chunk.usage async for chunk in stream if getattr(chunk, "usage", None)]
 	assert [(u.prompt_tokens, u.completion_tokens, u.total_tokens) for u in usages] == [(12, 41, 53)]
+
+
+@pytest.mark.asyncio
+async def test_responses_api_uses_the_subscription(owner):
+	reply = await subscription.responses_with_subscription(never)(model="anthropic/claude-haiku-4-5", input="hi", store=False)
+	assert reply.output[0].content[0].text == "from claude-haiku-4-5"
+	assert (reply.usage.input_tokens, reply.usage.output_tokens, reply.usage.total_tokens) == (12, 41, 53)
+
+
+@pytest.mark.asyncio
+async def test_responses_api_sends_instructions_and_text_parts(owner, monkeypatch):
+	seen = []
+
+	async def ask(model, messages):
+		seen.extend(messages)
+		return "ok", CLAUDE_USAGE
+
+	monkeypatch.setattr(subscription, "_ask", ask)
+	await subscription.responses_with_subscription(never)(
+		model="anthropic/x", instructions="be brief", input=[{"role": "user", "content": [{"type": "input_text", "text": "hi"}]}]
+	)
+	assert seen == [{"role": "system", "content": "be brief"}, {"role": "user", "content": "hi"}]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("extra", [{"tools": [{}]}, {"stream": True}, {"input": [{"type": "function_call_output", "output": "x"}]}])
+async def test_responses_api_refuses_what_the_subscription_cannot_do(owner, extra):
+	with pytest.raises(HTTPException) as error:
+		await subscription.responses_with_subscription(never)(model="anthropic/x", **{"input": "hi", **extra})
+	assert error.value.status_code == 400
