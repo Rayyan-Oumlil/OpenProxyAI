@@ -227,7 +227,7 @@ async def get(
             if emb_kwargs is not None:
                 emb_result = await aembedding(input=cache_key_text, **emb_kwargs)
                 if emb_result and emb_result.data:
-                    query_embedding = emb_result.data[0].embedding
+                    query_embedding = emb_result.data[0]["embedding"]
 
             if query_embedding:
                 from sqlalchemy import and_, func
@@ -365,7 +365,7 @@ async def _set_l3_semantic(
         if not emb_result or not emb_result.data:
             return
 
-        embedding = emb_result.data[0].embedding
+        embedding = emb_result.data[0]["embedding"]
         messages_hash = _messages_hash(messages)
         expires_at = datetime.now(timezone.utc) + timedelta(seconds=ttl)
 

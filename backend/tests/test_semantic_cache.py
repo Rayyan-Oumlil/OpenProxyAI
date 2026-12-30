@@ -117,7 +117,7 @@ async def test_l3_semantic_hit_when_similarity_above_threshold(mock_redis, org_i
         patch.object(settings, "SEMANTIC_CACHE_EMBEDDING_API_KEY", "sk-embed-test"),
         patch("litellm.aembedding", new_callable=AsyncMock) as mock_emb,
     ):
-        mock_emb.return_value = MagicMock(data=[MagicMock(embedding=embedding)])
+        mock_emb.return_value = MagicMock(data=[{"embedding": embedding}])
         result, tier = await cache_service.get(
             mock_redis,
             "openai/gpt-4",
@@ -149,7 +149,7 @@ async def test_l3_returns_none_when_no_matching_rows(mock_redis, org_id):
         patch.object(settings, "SEMANTIC_CACHE_EMBEDDING_API_KEY", "sk-embed-test"),
         patch("litellm.aembedding", new_callable=AsyncMock) as mock_emb,
     ):
-        mock_emb.return_value = MagicMock(data=[MagicMock(embedding=embedding)])
+        mock_emb.return_value = MagicMock(data=[{"embedding": embedding}])
         result, tier = await cache_service.get(
             mock_redis,
             "openai/gpt-4",
@@ -192,7 +192,7 @@ async def test_l3_miss_when_similarity_below_threshold(mock_redis, org_id):
         patch.object(settings, "SEMANTIC_CACHE_EMBEDDING_API_KEY", "sk-embed-test"),
         patch("litellm.aembedding", new_callable=AsyncMock) as mock_emb,
     ):
-        mock_emb.return_value = MagicMock(data=[MagicMock(embedding=embedding)])
+        mock_emb.return_value = MagicMock(data=[{"embedding": embedding}])
         result, tier = await cache_service.get(
             mock_redis,
             "openai/gpt-4",

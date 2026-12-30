@@ -130,7 +130,7 @@ async def test_budget_webhook_session_is_org_scoped(log):
 
 async def test_semantic_cache_insert_is_org_scoped(log, monkeypatch):
 	class _Emb:
-		data = [type("D", (), {"embedding": [0.1, 0.2]})()]
+		data = [{"embedding": [0.1, 0.2]}]
 
 	async def fake_embed(*args, **kwargs):
 		return _Emb()
