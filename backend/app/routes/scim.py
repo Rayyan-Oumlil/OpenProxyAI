@@ -101,7 +101,7 @@ async def scim_auth(
 Auth = Depends(scim_auth)
 
 
-async def _json_body(request: Request) -> Any:
+async def json_body(request: Request) -> Any:
     try:
         return await request.json()
     except ValueError as exc:
@@ -255,12 +255,6 @@ async def get_schemas(ctx: ScimContext = Auth) -> Response:
     return scim_response(scim_discovery.schemas(ctx.base_url))
 
 
-@router.api_route("/Groups", methods=["GET", "POST"])
-@router.api_route("/Groups/{group_id}", methods=["GET", "PUT", "PATCH", "DELETE"])
-async def groups_not_supported(group_id: str | None = None, ctx: ScimContext = Auth) -> Response:  # noqa: ARG001
-    raise ScimError(404, "Groups are not supported; manage teams in OpenProxyAI")
-
-
 # ── Users ──────────────────────────────────────────────────────────────────
 
 
@@ -288,7 +282,7 @@ async def list_users(request: Request, ctx: ScimContext = Auth, db: AsyncSession
 
 @router.post("/Users")
 async def create_user(request: Request, ctx: ScimContext = Auth, db: AsyncSession = Depends(get_db)) -> Response:
-    changes = parse_user_payload(await _json_body(request), creating=True)
+    changes = parse_user_payload(await json_body(request), creating=True)
     user = await _save(db, ctx, None, changes)
     body = to_scim_user(user, ctx.base_url)
     return scim_response(body, 201, {"Location": body["meta"]["location"]})
@@ -302,13 +296,13 @@ async def get_user(user_id: str, ctx: ScimContext = Auth, db: AsyncSession = Dep
 @router.put("/Users/{user_id}")
 async def replace_user(user_id: str, request: Request, ctx: ScimContext = Auth, db: AsyncSession = Depends(get_db)) -> Response:
     user = await _load_user(db, ctx, user_id)
-    saved = await _save(db, ctx, user, parse_user_payload(await _json_body(request), creating=False))
+    saved = await _save(db, ctx, user, parse_user_payload(await json_body(request), creating=False))
     return scim_response(to_scim_user(saved, ctx.base_url))
 
 
 @router.patch("/Users/{user_id}")
 async def patch_user(user_id: str, request: Request, ctx: ScimContext = Auth, db: AsyncSession = Depends(get_db)) -> Response:
-    changes = parse_patch(await _json_body(request))
+    changes = parse_patch(await json_body(request))
     # Offboarding must not fail open: a request that only deactivates works on any user in the org (the last active admin
     # is still protected). Anything else, including re-enabling, is limited to users SCIM created.
     deactivation_only = changes.fields == {"active": False}

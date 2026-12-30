@@ -56,7 +56,7 @@ The gateway matches the IdP's `email` claim to a user in your organization. A us
 
 ## SCIM provisioning
 
-SCIM 2.0 lets your IdP (Okta, Microsoft Entra ID, or anything that speaks SCIM) manage users for you: a new hire appears in OpenProxyAI and a leaver is deactivated without anyone opening the console.
+SCIM 2.0 lets your IdP (Okta, Microsoft Entra ID, or anything that speaks SCIM) manage users and teams for you: a new hire appears in OpenProxyAI and a leaver is deactivated without anyone opening the console.
 
 | | |
 |---|---|
@@ -64,7 +64,7 @@ SCIM 2.0 lets your IdP (Okta, Microsoft Entra ID, or anything that speaks SCIM) 
 | Updates name, email, `active` | Yes (PATCH and PUT). |
 | Deactivates users | Yes. `DELETE` and `active: false` both deactivate; the user's request history stays. |
 | Sets roles | **Never.** A request that carries `roles` is refused (`400`), so provisioning can never grant admin. |
-| Groups | Not supported (`404`). Manage teams in OpenProxyAI. |
+| Groups | Yes. A group is a team and its members are the team's members; see [Groups](#groups). |
 | Bulk, sort, ETags, password changes | Not supported (advertised as such in `ServiceProviderConfig`). |
 
 ### Ownership rules
@@ -111,9 +111,18 @@ The `token` is shown once (the response is sent with `Cache-Control: no-store`);
 | SCIM base URL | `https://<your-gateway>/scim/v2` |
 | Authentication | HTTP header, bearer token: `Authorization: Bearer scim_...` |
 | Unique identifier | `userName` (the user's email) |
-| Supported actions | Create, update, deactivate users. Leave **Push groups** off. |
+| Supported actions | Create, update, deactivate users. **Push groups** is optional. |
 
 Okta: add a SCIM 2.0 app, choose "HTTP Header" authentication, and enable Create Users, Update User Attributes and Deactivate Users. Entra ID: Enterprise application, Provisioning, Automatic; paste the base URL as Tenant URL and the token as Secret Token, then run Test Connection.
+
+### Groups
+
+`/scim/v2/Groups` supports create, read, filter by `displayName`, `externalId` or `id`, replace, patch (add and remove members, rename) and delete.
+
+- SCIM sees only the teams it created. Pushing a group with the name of a team made in the console returns `409`; rename one of the two.
+- Members must be users of your organization. Membership gives access to what is shared with that team: conversations, project spaces, team analytics and team tool grants. It never changes a role.
+- Deleting a group removes all its members and stops SCIM managing the team. The team stays, so budgets on its API keys are not lifted. Pushing the same group again picks the team back up.
+- Team budgets are set in the console.
 
 ### How users map
 

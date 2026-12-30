@@ -32,6 +32,9 @@ class Team(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     budget_monthly_usd: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
+    # SCIM: null for a console team, "managed" while an identity provider fills it, "released" after it deleted the group
+    scim_state: Mapped[str | None] = mapped_column(String(10))
+    external_id: Mapped[str | None] = mapped_column(String(255))
 
     # Relationships
     organization: Mapped["Organization"] = relationship(back_populates="teams")

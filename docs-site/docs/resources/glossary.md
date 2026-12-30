@@ -133,7 +133,7 @@ Row-level security (RLS) is a database feature that restricts which rows a query
 
 ### SCIM
 
-SCIM (System for Cross-domain Identity Management) is a standard for an identity provider to create, update and deactivate users in other systems automatically. OpenProxyAI supports SCIM 2.0 users; new users are viewers, roles are never set by provisioning, and groups are not supported. See [SSO and SCIM](/guides/sso-and-scim).
+SCIM (System for Cross-domain Identity Management) is a standard for an identity provider to create, update and deactivate users in other systems automatically. OpenProxyAI supports SCIM 2.0 users and groups (a group is a team); new users are viewers, roles are never set by provisioning, and groups are not supported. See [SSO and SCIM](/guides/sso-and-scim).
 
 ### Shadow AI
 
