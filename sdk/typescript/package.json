@@ -40,7 +40,7 @@
   "homepage": "https://openproxyai.com",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Rayyan-Oumlil/OpenProxyAI.git",
+    "url": "git+https://github.com/Rayyan-Oumlil/openproxyai.git",
     "directory": "sdk/typescript"
   }
 }
