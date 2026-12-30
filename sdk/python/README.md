@@ -153,6 +153,8 @@ except ProviderError as e:
 
 ### `client.api_keys`
 
+`api_keys` and `analytics` manage your organization, so the gateway does not accept an API key for them. Pass a console login token: `OpenProxy(api_key=..., access_token=...)`.
+
 | Method | Description |
 |--------|-------------|
 | `.list()` | List all API keys |

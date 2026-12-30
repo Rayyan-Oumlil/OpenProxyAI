@@ -9,6 +9,8 @@ import {
 import type { GatewayMeta } from '../types/chat.js';
 
 export interface RequestOptions {
+  /** An organization admin endpoint: sent with the login token when there is one. */
+  admin?: boolean;
   method: string;
   path: string;
   body?: unknown;
@@ -89,14 +91,15 @@ export class APIClient {
   private readonly baseUrl: string;
   private readonly apiKey: string;
 
-  constructor(baseUrl: string, apiKey: string) {
+  constructor(baseUrl: string, apiKey: string, private readonly accessToken?: string) {
     this.baseUrl = baseUrl.replace(/\/$/, '');
     this.apiKey = apiKey;
   }
 
   async request<T>(options: RequestOptions): Promise<{ data: T; gateway: GatewayMeta }> {
     const url = `${this.baseUrl}${options.path}`;
-    const headers: Record<string, string> = { Authorization: `Bearer ${this.apiKey}` };
+    const token = (options.admin && this.accessToken) || this.apiKey;
+    const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
     if (options.form === undefined) headers['Content-Type'] = 'application/json';
     const body =
       options.form ?? (options.body !== undefined ? JSON.stringify(options.body) : undefined);
@@ -122,7 +125,11 @@ export class APIClient {
         response.status !== 403;
 
       if (!shouldRetry) {
-        throw await parseError(response);
+        const error = await parseError(response);
+        if (options.admin && !this.accessToken && error instanceof AuthError) {
+          throw new AuthError(`${error.message}. This call needs a console login token: pass accessToken.`);
+        }
+        throw error;
       }
 
       const delay = BASE_DELAY_MS * Math.pow(2, attempt);

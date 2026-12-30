@@ -11,7 +11,7 @@ from ._base_client import (
     _gateway_address,
 )
 from ._streaming import AsyncStream
-from ._exceptions import OpenProxyError
+from ._exceptions import OpenProxyError, AuthError
 from .resources.chat import AsyncChatResource
 from .resources.embeddings import AsyncEmbeddingsResource
 from .resources.api_keys import AsyncApiKeysResource
@@ -36,8 +36,11 @@ class AsyncOpenProxy:
         api_key: str,
         base_url: str | None = None,
         timeout: float = DEFAULT_TIMEOUT,
+        access_token: str | None = None,
     ):
         self.api_key = api_key
+        # A console login token. The gateway's admin endpoints (API keys, analytics) refuse API keys.
+        self.access_token = access_token
         self.base_url = _gateway_address(base_url)
         self._http = httpx.AsyncClient(
             base_url=self.base_url,
@@ -56,6 +59,16 @@ class AsyncOpenProxy:
         self.feedback = AsyncFeedbackResource(self)
         self.files = AsyncFilesResource(self)
         self.batches = AsyncBatchesResource(self)
+
+    async def _admin_request(self, method: str, path: str, **kwargs) -> httpx.Response:
+        if self.access_token:
+            kwargs["headers"] = {"Authorization": f"Bearer {self.access_token}"}
+        try:
+            return await self._request(method, path, **kwargs)
+        except AuthError as error:
+            if self.access_token:
+                raise
+            raise AuthError(f"{error}. This call needs a console login token: pass access_token.", status_code=error.status_code) from error
 
     async def _request(self, method: str, path: str, **kwargs) -> httpx.Response:
         for attempt in range(MAX_RETRIES + 1):
