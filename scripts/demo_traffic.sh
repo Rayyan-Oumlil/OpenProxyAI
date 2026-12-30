@@ -47,9 +47,11 @@ echo "-- cost control: the intern key has a \$0.01 daily budget"
 report "intern: one expensive request" 200 "$(status_of "$INTERN_KEY" "Summarise the board deck [big-usage]")"
 # Spend is recorded in the background, so the budget bites a moment later.
 got=200
+answered=0 # follow-ups that got through before the spend was recorded
 for _ in 1 2 3 4 5 6 7 8; do
   got=$(status_of "$INTERN_KEY" "And one more question.")
   [ "$got" != "200" ] && break
+  answered=$((answered + 1))
   sleep 1
 done
 report "intern: next request is stopped" 429 "$got"
@@ -63,8 +65,8 @@ report "drifted tool github__deploy is denied" "-32004" "$mcp_result"
 if [ -n "$FAKE_URL" ]; then
   reached=$(($(upstream_calls) - before))
   # Reached the provider: the allowed prompt, the translation (the repeat came from cache) and the intern's
-  # expensive request. Not reached: both policy blocks and the budget-stopped request.
-  report "only permitted requests reach the provider" 3 "$reached"
+  # expensive request, plus any follow-up answered before the budget bit. Not reached: both policy blocks and the budget-stopped request.
+  report "only permitted requests reach the provider" $((3 + answered)) "$reached"
 fi
 
 if [ "$failures" -ne 0 ]; then
