@@ -17,6 +17,7 @@ from app.dependencies import ProxyAuth, get_db, get_redis, get_request_id
 from app.models.llm_provider_key import LLMProviderKey
 from app.schemas.chat import ChatCompletionRequest, EmbeddingRequest
 from app.schemas.models import ModelListResponse, ModelResponse
+from app.services import claude_subscription
 from app.services.llm_service import llm_service
 from app.schemas.modalities import MAX_AUDIO_BYTES, ImageRequest, RerankRequest, ResponsesRequest, SpeechRequest, TranscriptionRequest
 from app.services.modalities import EMBEDDINGS, IMAGES, RERANK, RESPONSES, TRANSCRIPTION, speech_modality
@@ -84,7 +85,8 @@ async def list_models(
     )
     keys = list(rows.all())
 
-    model_ids: set[str] = set()
+    # The subscription needs no provider key, so its models are listed without one.
+    model_ids: set[str] = _expand_models_for_provider_key("anthropic", None) if claude_subscription.enabled() else set()
     for key in keys:
         patterns: list[str] | None = key.model_patterns
         model_ids |= _expand_models_for_provider_key(key.provider, patterns)
