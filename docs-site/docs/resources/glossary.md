@@ -145,7 +145,7 @@ Showback reports spend by team or project without billing it back. OpenProxyAI a
 
 ### SSO
 
-Single sign-on (SSO) lets people sign in through the company's identity provider. OpenProxyAI supports OpenID Connect for the admin console on plans that include SSO; SAML is not supported. See [SSO and SCIM](/guides/sso-and-scim).
+Single sign-on (SSO) lets people sign in through the company's identity provider. OpenProxyAI supports OpenID Connect and SAML 2.0 for the admin console on plans that include SSO;. See [SSO and SCIM](/guides/sso-and-scim).
 
 ### Streaming
 

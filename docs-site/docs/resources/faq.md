@@ -71,7 +71,7 @@ Yes. `AIRGAP_MODE=true` disables optional third-party call-outs, and you can poi
 
 ### Does it support single sign-on and automatic provisioning?
 
-OpenID Connect sign-in for the admin console and SCIM 2.0 user provisioning (Okta, Microsoft Entra ID or any SCIM client) are supported on plans that include SSO. SAML is not supported. See [SSO and SCIM](/guides/sso-and-scim).
+OpenID Connect or SAML 2.0 sign-in for the admin console and SCIM 2.0 user provisioning (Okta, Microsoft Entra ID or any SCIM client) are supported on plans that include SSO.. See [SSO and SCIM](/guides/sso-and-scim).
 
 ## Providers and models
 

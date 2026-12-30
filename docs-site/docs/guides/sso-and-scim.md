@@ -1,11 +1,11 @@
 ---
 title: Single sign-on and SCIM
-description: "Connect an OpenID Connect identity provider for console sign-in and let Okta or Microsoft Entra ID provision users through SCIM 2.0."
+description: "Connect an OpenID Connect or SAML 2.0 identity provider for console sign-in and let Okta or Microsoft Entra ID provision users through SCIM 2.0."
 ---
 
 # Single sign-on and SCIM
 
-Single sign-on (SSO) lets your team sign in to the admin console through your own identity provider (IdP) instead of a password. SCIM (System for Cross-domain Identity Management) lets the same IdP create, update and deactivate OpenProxyAI users automatically. Both are available on plans that include SSO (Enterprise) and are set up by an organization admin. SSO uses OpenID Connect (OIDC); SAML is not supported.
+Single sign-on (SSO) lets your team sign in to the admin console through your own identity provider (IdP) instead of a password. SCIM (System for Cross-domain Identity Management) lets the same IdP create, update and deactivate OpenProxyAI users automatically. Both are available on plans that include SSO (Enterprise) and are set up by an organization admin. SSO uses OpenID Connect (OIDC) or SAML 2.0.
 
 All `/api/v1/...` calls below are authenticated as an admin, as described in [Authentication](/getting-started/authentication). The SCIM endpoints under `/scim/v2` use a separate SCIM token.
 
@@ -53,6 +53,44 @@ Other connection endpoints: `GET /api/v1/sso/connections` lists the organization
 ### Who gets in
 
 The gateway matches the IdP's `email` claim to a user in your organization. A user who is not found is created on first sign-in with the **developer** role and no password; an existing user keeps their role. Change roles in the console; see [Managing your organization](/admin-console/managing-your-organization).
+
+## Single sign-on (SAML 2.0)
+
+Sign-in starts at the gateway (service-provider initiated). Sign-in started from the IdP's app dashboard is not supported.
+
+### Create a connection
+
+```bash
+curl -X POST https://gateway.example.com/api/v1/sso/connections \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "protocol": "saml",
+    "provider_name": "Okta",
+    "idp_entity_id": "http://www.okta.com/exk1a2b3c4",
+    "idp_sso_url": "https://acme.okta.com/app/acme/exk1a2b3c4/sso/saml",
+    "idp_x509_cert": "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----"
+  }'
+```
+
+All three `idp_*` values come from your IdP. Then register the gateway there. With the `id` from the response:
+
+| At the IdP | Value |
+|---|---|
+| Audience / SP entity ID | `{APP_BASE_URL}/api/v1/auth/saml/{id}/metadata` (this URL also serves the SP metadata) |
+| ACS / single sign-on URL | `{APP_BASE_URL}/api/v1/auth/saml/{id}/acs` |
+| Name ID | The user's email address |
+
+Users sign in at `{APP_BASE_URL}/api/v1/auth/saml/{id}/login` and land in the console like OIDC users.
+
+### What is checked
+
+- The **assertion** must be signed with the certificate you registered (SHA-256 or stronger). Encrypted assertions and signed requests are not supported.
+- Issuer, audience, destination, recipient and validity window must match, and the answer must be to a request the gateway sent in the last 10 minutes.
+- Each request is answered once and each assertion is accepted once.
+- The email is taken from an `email` or `mail` attribute, otherwise from the Name ID. An address that already belongs to another organization is refused (`403`).
+
+When the IdP rotates its certificate, delete the connection and create it again; the new `id` changes the URLs registered at the IdP.
 
 ## SCIM provisioning
 

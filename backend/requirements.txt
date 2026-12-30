@@ -67,3 +67,7 @@ factory-boy==3.3.1
 ruff>=0.8.0
 
 hypothesis>=6.100
+# SAML sign-in. Pinned together: xmlsec and lxml wheels must agree on their libxml2.
+python3-saml==1.16.0
+xmlsec==1.3.18
+lxml==6.2.1
