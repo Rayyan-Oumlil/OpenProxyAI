@@ -63,6 +63,7 @@ from app.services.stage_timing import StageTimer, timer_for_request
 from app.utils.logging import get_logger
 from app.utils.token_estimator import estimate_tokens
 from app.services import claude_subscription
+from app.services.stream_guard import check_stream
 
 logger = get_logger(__name__)
 
@@ -1164,6 +1165,8 @@ class LLMService:
 						logger.debug("Closing upstream stream failed for request %s: %s", ctx.request_id, exc)
 
 		async def event_stream() -> AsyncGenerator[str, None]:
+			guarded = bool(getattr(ctx.policy_config, "response_guardrails_enabled", False))
+			held: list[dict] = []
 			try:
 				first_payload = _to_jsonable(first_chunk)
 				if isinstance(first_payload, dict):
@@ -1174,7 +1177,10 @@ class LLMService:
 							collected_chunks.append(first_delta["content"])
 							usage_chunks.append(first_delta["content"])
 						usage_chunks.extend(_extra_delta_text(first_delta))
-				yield f"data: {json.dumps(first_payload)}\n\n"
+				if guarded:
+					held.append(first_payload)
+				else:
+					yield f"data: {json.dumps(first_payload)}\n\n"
 				async for chunk in stream:
 					chunk_payload = _to_jsonable(chunk)
 					if isinstance(chunk_payload, dict):
@@ -1190,27 +1196,31 @@ class LLMService:
 						chunk_payload = {k: v for k, v in chunk_payload.items() if k != "usage"}
 						if not chunk_payload.get("choices"):
 							continue
-					yield f"data: {json.dumps(chunk_payload)}\n\n"
+					if guarded:
+						held.append(chunk_payload)
+					else:
+						yield f"data: {json.dumps(chunk_payload)}\n\n"
+				answer = "".join(collected_chunks)
+				if guarded:
+					held, blocked = check_stream(held, ctx.policy_config)
+					if blocked:
+						ctx.policy_metadata = {**(ctx.policy_metadata or {}), "response_blocked": blocked}
+						stream_state["completed"] = True
+						error = {"error": {"message": blocked, "code": "response_policy_violation"}}
+						yield f"data: {json.dumps(error)}\n\n"
+						yield "data: [DONE]\n\n"
+						return
+					answer = "".join(
+						choice["delta"]["content"]
+						for payload in held for choice in payload.get("choices") or []
+						if (choice.get("delta") or {}).get("content")
+					)
+					for payload in held:
+						yield f"data: {json.dumps(payload)}\n\n"
 				yield "data: [DONE]\n\n"
 				stream_state["completed"] = True
-				if (
-					hasattr(ctx.policy_config, "response_guardrails_enabled")
-					and ctx.policy_config.response_guardrails_enabled
-				):
-					try:
-						from app.services.policy_service import PolicyService
-						policy_svc = PolicyService()
-						full_response_text = "".join(collected_chunks)
-						decision_resp = policy_svc.evaluate_response(full_response_text, ctx.policy_config)
-						if not decision_resp.allowed:
-							logger.warning(
-								"Response guardrail violation (stream already delivered): request_id=%s reason=%s",
-								ctx.request_id, decision_resp.reason_code,
-							)
-					except Exception as exc:
-						logger.error("Response guardrail check failed for request %s: %s", ctx.request_id, exc)
-				self._schedule_eval(ctx, "".join(collected_chunks))
-				self._schedule_capture(ctx, "".join(collected_chunks))
+				self._schedule_eval(ctx, answer)
+				self._schedule_capture(ctx, answer)
 			finally:
 				_record_stream()
 
