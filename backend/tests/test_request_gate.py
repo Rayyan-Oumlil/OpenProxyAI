@@ -60,7 +60,7 @@ def admit_with(s, **over):
 
 	args = dict(
 		db=None, redis=None, user=SimpleNamespace(id=USER, org_id=ORG, budget_daily_usd=None), model_of=lambda: "openai/gpt-4o", timer=StageTimer(0.0),
-		evaluate=evaluate, classify=classify, route=route, between=between, estimate_tokens=7, team_id=None,
+		evaluate=evaluate, classify=classify, route=route, between=between, estimate_tokens=7, estimate_cost=lambda: Decimal("0.25"), team_id=None,
 	)
 	return request_gate.admit(**{**args, **over})
 
@@ -71,6 +71,7 @@ async def test_the_steps_run_in_order_and_the_result_carries_what_each_decided(s
 	assert steps.order == ["load", "evaluate", "classify", "route", "between", "rate_limit"] and gate.refusal is None
 	assert gate.classification.data_class == "internal" and gate.rl_headers["X-OpenProxyAI-Data-Class"] == "internal" and gate.rl_headers["X-RL"] == "1"
 	assert steps.limit_kwargs["request_tokens_estimate"] == 7 and steps.limit_kwargs["team_budget_monthly_usd"] == Decimal("9")
+	assert gate.hold is not None and gate.hold is steps.limit_kwargs["hold"]  # the caller settles what the limits held
 
 
 async def test_routing_is_skipped_when_it_is_off(steps):
@@ -98,6 +99,7 @@ async def test_a_policy_block_wins_over_a_routing_block(steps):
 async def test_a_rate_limit_is_a_429_with_the_headers(steps):
 	steps.limited = True
 	gate = await admit_with(steps)
+	assert gate.hold is None
 	assert gate.refusal.status_code == 429 and gate.error == "rate_limited:rpm" and gate.refusal.headers["x-rl"] == "1" and gate.refusal.headers["x-openproxyai-gateway-error"] == "true"
 
 

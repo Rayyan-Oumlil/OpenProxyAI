@@ -38,6 +38,7 @@ from app.services.refusal_explanations import explain_policy
 from app.services.provider_client import ProviderEndpoint
 from app.services.request_gate import admit
 from app.services.routing_service import RoutingDecision
+from app.services.spend_holds import SpendHold, estimate_cost_usd
 from app.services.stage_timing import timer_for_request
 from app.utils.logging import get_logger
 
@@ -127,6 +128,7 @@ async def run_modality(
 	timer = timer_for_request(http_request, start)
 	classification: Classification | None = None
 	routing: RoutingDecision | None = None
+	hold: SpendHold | None = None
 
 	def metadata(meta: dict | None) -> dict:
 		out = {**(meta or {}), "modality": modality.name}
@@ -191,9 +193,11 @@ async def run_modality(
 		gate = await admit(
 			db=db, redis=redis, user=user, model_of=lambda: model, timer=timer, evaluate=evaluate, classify=classify, route=route, between=between,
 			estimate_tokens=modality.estimate_tokens(request), team_id=team_id,
+			estimate_cost=lambda: estimate_cost_usd(model, modality.estimate_tokens(request), 0, modality.units(request)),
 		)
 		if gate.rl_headers is not None:
 			rl_headers = gate.rl_headers
+		hold = gate.hold
 		if gate.refusal is not None:
 			refuse_log(gate.refusal.status_code, gate.error or "refused")
 			return gate.refusal
@@ -226,9 +230,11 @@ async def run_modality(
 		if estimated:
 			policy_metadata = {**(policy_metadata or {}), "cost_estimated": True}
 		latency_ms = int((time.perf_counter() - start) * 1000)
+		if hold is not None:
+			await hold.settle(cost)  # before the response: the caller's next request must see this spend
 		ls.LLMService._schedule_log(
 			background_tasks, redis, request_id, user, api_key, model, provider, prompt_tokens, completion_tokens, cost, latency_ms, 200,
-			request_metadata=metadata(policy_metadata), labels=labels, team_id=team_id, provider_key_id=provider_key_id,
+			request_metadata=metadata(policy_metadata), labels=labels, team_id=team_id, provider_key_id=provider_key_id, hold=hold,
 		)
 		gateway_headers = {
 			"X-OpenProxyAI-Request-Id": str(request_id), "X-OpenProxyAI-Provider": provider, "X-OpenProxyAI-Model": model,
@@ -262,3 +268,6 @@ async def run_modality(
 		raise HTTPException(
 			status_code=502, detail={"error": "provider_error", "detail": ls._provider_error_public_detail(exc)}, headers=rl_headers
 		) from exc
+	finally:
+		if hold is not None:
+			await hold.release()  # nothing to do once settled

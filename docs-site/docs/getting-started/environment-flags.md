@@ -17,6 +17,8 @@ OpenProxyAI's core request path (auth, rate limiting, policy, cache, provider ro
 | `AWS_SECRETS_ENABLED`, `AWS_SECRETS_REGION`, `AWS_SECRET_PREFIX`, `AWS_SECRET_CACHE_SECONDS` | Let provider keys be read from AWS Secrets Manager. See [Provider keys from Vault](/guides/secrets-from-vault). Off unless enabled. |
 | `REALTIME_ENABLED`, `REALTIME_MAX_SESSION_SECONDS`, `REALTIME_MAX_MESSAGE_BYTES`, `REALTIME_MAX_SESSIONS_PER_ORG`, `REALTIME_CHECK_SECONDS` | The realtime WebSocket endpoint and its limits. See [Realtime](/api-reference/realtime). On by default. |
 | `UNPRICED_CALL_COST_USD` | Default `0.01`. Charged per unit (an image, a call) when the gateway cannot price a non-chat call, so an unpriced model still counts against budgets. |
+| `BUDGET_HOLD_TTL_SECONDS` | Default `900`. How long the estimate held against a budget for a request in flight lasts if nothing settles it. See [Rate Limiting & Budgets](/core-concepts/rate-limiting-and-budgets). |
+| `BUDGET_HOLD_COMPLETION_TOKENS` | Default `4096`. The answer length assumed for that estimate when a request sets no `max_tokens`. |
 | `PROMETHEUS_ENABLED` | Mounts a `/metrics` endpoint for Prometheus scraping. |
 | `PROVIDER_HEALTH_CHECK_ENABLED` | Enables periodic background polling of provider health, used by the router to avoid sending traffic to a degraded provider key. |
 | `ADAPTIVE_LB_ENABLED` | Enables adaptive load-balancer sampling — the router adjusts weighted rotation based on observed latency instead of using only the static configured weights. |

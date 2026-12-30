@@ -71,6 +71,9 @@ class Settings(BaseSettings):
     DEFAULT_BUDGET_DAILY_USD: float = 50.0
     # Charged per unit (an image, a call) when LiteLLM cannot price a non-chat call, so an unpriced model still counts against budgets.
     UNPRICED_CALL_COST_USD: float = 0.01
+    # Budgets hold an estimate for each request in flight (see services/spend_holds.py). A hold nobody settles or releases expires.
+    BUDGET_HOLD_TTL_SECONDS: int = 900
+    BUDGET_HOLD_COMPLETION_TOKENS: int = 4096  # assumed answer length when a chat request sets no max_tokens
 
     # ── Realtime (WebSocket) ──────────────────────────────────────────────────────────────────
     REALTIME_ENABLED: bool = True

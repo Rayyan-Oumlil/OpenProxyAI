@@ -11,38 +11,6 @@ import pytest
 from app.services.audit_logger import log_request
 
 
-# ── Inline FakeRedis (avoids conftest import chain) ─────────────────────
-
-
-class FakeRedis:
-    def __init__(self):
-        self._store: dict[str, str] = {}
-
-    async def get(self, key):
-        return self._store.get(key)
-
-    async def setex(self, key, ttl, value):
-        self._store[key] = value
-        return True
-
-    async def exists(self, key):
-        return 1 if key in self._store else 0
-
-    async def incrbyfloat(self, key, amount):
-        current = float(self._store.get(key, "0"))
-        current += amount
-        self._store[key] = str(current)
-        return current
-
-    async def expire(self, key, seconds):
-        return True
-
-
-@pytest.fixture
-def fake_redis():
-    return FakeRedis()
-
-
 @pytest.fixture
 def ids():
     return {

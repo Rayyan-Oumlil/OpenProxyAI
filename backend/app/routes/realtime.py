@@ -33,6 +33,7 @@ from app.services.classification_service import classify_text
 from app.services.modality_pipeline import _team_budget
 from app.services.policy_service import POLICY_BLOCK_STATUS, policy_service, policy_store
 from app.services.rate_limiter import rate_limiter_service
+from app.services.spend_holds import SpendHold
 from app.services.realtime_relay import Disconnected, Hooks, relay
 from app.utils.logging import get_logger
 
@@ -194,16 +195,23 @@ async def realtime(ws: WebSocket) -> None:
 			if routing.blocked:
 				return await refuse_and_log("policy_blocked:no_authorized_model")
 
+		holds: list[SpendHold] = []  # one per response admitted and not yet recorded
+
 		async def admit() -> str | None:
+			hold = SpendHold(redis, str(org_id), str(user_id), str(team_id) if team_id else None, Decimal(str(settings.UNPRICED_CALL_COST_USD)))
 			ok, _headers, limit_type, detail, _retry = await rate_limiter_service.check_limits(
 				redis=redis, org_id=str(org_id), user_id=str(user_id), request_tokens_estimate=1,
 				max_rpm=settings.DEFAULT_RATE_LIMIT_RPM, max_tpm=settings.DEFAULT_RATE_LIMIT_TPM,
 				max_daily_budget_usd=Decimal(str(settings.DEFAULT_BUDGET_DAILY_USD)), user_daily_budget_usd=user_budget,
-				team_id=str(team_id) if team_id else None, team_budget_monthly_usd=team_budget, model=model, policy_config=state["config"],
+				team_id=str(team_id) if team_id else None, team_budget_monthly_usd=team_budget, model=model, policy_config=state["config"], hold=hold,
 			)
+			if ok:
+				holds.append(hold)
 			return None if ok else f"rate_limited:{limit_type}"
 
 		blocked = await admit()
+		while holds:  # opening a session only asks whether there is room: each response holds its own
+			await holds.pop().release()
 		if blocked:
 			return await refuse_and_log(blocked, 429)
 
@@ -256,7 +264,7 @@ async def realtime(ws: WebSocket) -> None:
 				logger.warning("Could not price realtime response for %s: %s", model, exc)
 				cost, extra["cost_estimated"] = Decimal(str(settings.UNPRICED_CALL_COST_USD)), True
 			await log(
-				request_id=uuid.uuid4(), prompt_tokens=counts[0] if counts else 0, completion_tokens=counts[1] if counts else 0, cost_usd=cost,
+				request_id=uuid.uuid4(), hold=holds.pop(0) if holds else None, prompt_tokens=counts[0] if counts else 0, completion_tokens=counts[1] if counts else 0, cost_usd=cost,
 				latency_ms=int((time.perf_counter() - started) * 1000), status_code=200, provider_key_id=chosen.key_id, request_metadata=metadata(extra),
 			)
 
@@ -279,6 +287,8 @@ async def realtime(ws: WebSocket) -> None:
 		)
 		logger.info("realtime session %s ended: %s %s", request_id, code, reason)
 	finally:
+		for hold in holds:
+			await hold.release()
 		await redis.decr(counter)
 		if upstream is not None:
 			try:

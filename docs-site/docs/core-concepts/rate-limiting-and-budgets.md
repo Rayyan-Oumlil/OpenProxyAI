@@ -20,7 +20,7 @@ OpenProxyAI checks limits at the rate-limit stage of the pipeline, before any pr
 
 The three organization settings are environment settings for the deployment, listed in [Environment Flags](/getting-started/environment-flags) terms: the operator sets them, and they are the same for every organization on that deployment. The policy can also set limits per model. A user's `budget_monthly_usd` is stored on the user but is not enforced on requests.
 
-The checks run in this order: organization requests per minute, organization tokens per minute, organization daily budget, user daily budget, team requests and tokens per minute, team monthly budget, then per-model limits when the policy sets them. Every request counts toward the request counter, including ones that are then refused.
+The checks run in this order: organization requests per minute, organization tokens per minute, team requests and tokens per minute, per-model limits when the policy sets them, then the money budgets (organization day, user day, team month). Every request counts toward the request counter, including ones that are then refused.
 
 ## What a refused request gets back
 
@@ -36,7 +36,27 @@ One check answers `402` instead. A **streamed** request is checked before it sta
 
 ## How spend is counted
 
-Spend is added after a call finishes, so requests already in flight when a budget is reached still complete. The overshoot is bounded by what runs at the same moment, not by zero. A model the gateway cannot price is charged a flat fee (`UNPRICED_CALL_COST_USD`, default 0.01) and marked as an estimate. See [Rerank, images, audio and Responses](/api-reference/other-endpoints).
+A call's cost is only known once the provider has answered. So when a request is admitted, the gateway **holds** an estimate of its cost against each budget it counts toward (organization, user, team), in the same atomic step as the check. A request is admitted while what is already spent plus what others hold is under the budget. When the answer arrives, the real cost replaces the hold before the response ends; a call that fails gives its hold back.
+
+The estimate is the prompt plus the longest answer allowed (`max_tokens`, or `BUDGET_HOLD_COMPLETION_TOKENS`, default 4096) at the model's price. Calls that cannot be priced per token are held at the flat `UNPRICED_CALL_COST_USD`.
+
+A request refused only because of money that is held, not yet spent, gets `retry_after: 1`.
+
+### What a budget guarantees
+
+- A request sent right after the one that used up the budget is refused, streamed or not.
+- Requests sent at the same moment cannot all pass on the same remaining money: each sees what the others hold.
+
+### What it does not guarantee
+
+- **Spend can end above the budget.** A request is admitted while anything is left, so the last one can cost more than what was left.
+- **The estimate can be low.** Images, audio, realtime responses and unpriced models are held at a flat fee, and a model can generate more than `BUDGET_HOLD_COMPLETION_TOKENS` when the request sets no `max_tokens`. Requests in flight then overshoot by the difference.
+- **A hold lasts at most `BUDGET_HOLD_TTL_SECONDS`** (default 900), so that a killed process cannot block a budget. A call that runs longer is not counted by others until it finishes.
+- **A cancelled or refused answer can be left out.** If the caller disconnects from a non-streamed call before the provider answers, or a response guardrail blocks the answer, the provider may bill you and the gateway counts nothing.
+- **Batch and evaluation runs hold nothing.** They check what is already spent (batches), or their own `max_cost_usd` cap, so they can overshoot by what they run at the same moment.
+- **Redis is the source of truth.** If writing the spend fails, the answer is still returned and the error is logged.
+
+A model the gateway cannot price is charged a flat fee (`UNPRICED_CALL_COST_USD`, default 0.01) and marked as an estimate. See [Rerank, images, audio and Responses](/api-reference/other-endpoints).
 
 ## Team attribution
 

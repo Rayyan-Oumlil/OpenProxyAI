@@ -7,6 +7,8 @@ from decimal import Decimal
 
 from redis.asyncio import Redis
 
+from app.services.spend_holds import Budget, SpendHold
+
 
 class RateLimiterService:
 	@staticmethod
@@ -22,6 +24,14 @@ class RateLimiterService:
 	def _next_day_reset_epoch(now: datetime) -> int:
 		tomorrow = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
 		return int(tomorrow.timestamp())
+
+	def _budget_refusal(self, limit_type: str, now: datetime) -> tuple[int, str]:
+		"""When the budget resets, and what to tell the caller."""
+		if limit_type == "team_budget_monthly_usd":
+			next_month = (now.replace(day=1) + timedelta(days=32)).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+			return int(next_month.timestamp()), "Team monthly budget reached. Resets at start of next month."
+		who = "user" if limit_type == "user_budget_daily_usd" else "org"
+		return self._next_day_reset_epoch(now), f"Daily {who} budget reached. Resets in {{retry_after}} seconds."
 
 	@staticmethod
 	def _headers(
@@ -61,6 +71,7 @@ class RateLimiterService:
 		team_budget_monthly_usd: Decimal | None = None,
 		model: str | None = None,
 		policy_config: object | None = None,
+		hold: SpendHold | None = None,
 	) -> tuple[bool, dict[str, str], str | None, str | None, int | None]:
 		now = datetime.now(UTC)
 		now_ms = int(time.time() * 1000)
@@ -92,7 +103,6 @@ class RateLimiterService:
 		pipe.expire(rpm_key, 120)
 		pipe.get(tpm_key)
 		pipe.get(org_usd_key)
-		pipe.get(user_usd_key)
 		if team_limits_active:
 			pipe.get(team_rpm_key)
 			pipe.get(team_tpm_key)
@@ -100,10 +110,9 @@ class RateLimiterService:
 		current_req_count = pipe_results[0]
 		current_tpm_raw = pipe_results[2]
 		org_spend_raw = pipe_results[3]
-		user_spend_raw = pipe_results[4]
 		if team_limits_active:
-			team_req_raw = pipe_results[5]
-			team_tpm_raw = pipe_results[6]
+			team_req_raw = pipe_results[4]
+			team_tpm_raw = pipe_results[5]
 		else:
 			team_req_raw = None
 			team_tpm_raw = None
@@ -114,7 +123,6 @@ class RateLimiterService:
 
 		current_tpm = int(current_tpm_raw or 0)
 		org_spend = Decimal(str(org_spend_raw or "0"))
-		user_spend = Decimal(str(user_spend_raw or "0"))
 		est_tokens = max(request_tokens_estimate, 1)
 
 		minute_reset_epoch = self._minute_reset_epoch(now)
@@ -160,48 +168,6 @@ class RateLimiterService:
 				retry_after,
 			)
 
-		if org_budget_remaining <= Decimal("0"):
-			budget_reset_epoch = self._next_day_reset_epoch(now)
-			retry_after = self._seconds_until(budget_reset_epoch)
-			headers = self._headers(
-				max_rpm=max_rpm,
-				max_tpm=max_tpm,
-				max_daily_budget_usd=max_daily_budget_usd,
-				requests_remaining=max_rpm - current_req_count,
-				tokens_remaining=max_tpm - current_tpm,
-				budget_remaining=Decimal("0"),
-				reset_epoch=budget_reset_epoch,
-				retry_after=retry_after,
-			)
-			return (
-				False,
-				headers,
-				"budget_daily_usd",
-				f"Daily org budget reached. Resets in {retry_after} seconds.",
-				retry_after,
-			)
-
-		if user_daily_budget_usd is not None and user_spend >= user_daily_budget_usd:
-			budget_reset_epoch = self._next_day_reset_epoch(now)
-			retry_after = self._seconds_until(budget_reset_epoch)
-			headers = self._headers(
-				max_rpm=max_rpm,
-				max_tpm=max_tpm,
-				max_daily_budget_usd=max_daily_budget_usd,
-				requests_remaining=max_rpm - current_req_count,
-				tokens_remaining=max_tpm - current_tpm,
-				budget_remaining=org_budget_remaining,
-				reset_epoch=budget_reset_epoch,
-				retry_after=retry_after,
-			)
-			return (
-				False,
-				headers,
-				"user_budget_daily_usd",
-				f"Daily user budget reached. Resets in {retry_after} seconds.",
-				retry_after,
-			)
-
 		# Team RPM/TPM — when per_team_limits set and request has team_id
 		if team_limits_active:
 			team_req_count = int(team_req_raw or 0)
@@ -242,38 +208,6 @@ class RateLimiterService:
 					headers,
 					"team_tokens_per_minute",
 					f"Team limit: {team_tpm_limit} tokens/minute. Resets in {retry_after} seconds.",
-					retry_after,
-				)
-
-		# Team monthly budget — independent of org budget (both must pass)
-		if team_id is not None and team_budget_monthly_usd is not None:
-			month_key = now.strftime("%Y-%m")
-			team_usd_key = f"rl:usd:team:{team_id}:{month_key}"
-			team_spend_raw = await redis.get(team_usd_key)
-			team_spend = Decimal(str(team_spend_raw or "0"))
-			if team_spend >= team_budget_monthly_usd:
-				from calendar import monthrange
-				_, last_day = monthrange(now.year, now.month)
-				next_month_start = (now.replace(day=last_day) + timedelta(days=1)).replace(
-					hour=0, minute=0, second=0, microsecond=0
-				)
-				budget_reset_epoch = int(next_month_start.timestamp())
-				retry_after = self._seconds_until(budget_reset_epoch)
-				headers = self._headers(
-					max_rpm=max_rpm,
-					max_tpm=max_tpm,
-					max_daily_budget_usd=max_daily_budget_usd,
-					requests_remaining=max_rpm - current_req_count,
-					tokens_remaining=max_tpm - current_tpm,
-					budget_remaining=org_budget_remaining,
-					reset_epoch=minute_reset_epoch,
-					retry_after=retry_after,
-				)
-				return (
-					False,
-					headers,
-					"team_budget_monthly_usd",
-					"Team monthly budget reached. Resets at start of next month.",
 					retry_after,
 				)
 
@@ -339,6 +273,39 @@ class RateLimiterService:
 							f"{model_tpm} tokens/minute limit for {model} reached. Resets in {retry_after} seconds.",
 							retry_after,
 						)
+
+		# Money budgets, last, so a request refused above holds nothing. Spend plus what requests in flight hold must leave room.
+		budgets = [Budget("budget_daily_usd", org_usd_key, f"rl:hold:org:{org_id}", max_daily_budget_usd)]
+		if user_daily_budget_usd is not None:
+			budgets.append(Budget("user_budget_daily_usd", user_usd_key, f"rl:hold:user:{user_id}", user_daily_budget_usd))
+		if team_id is not None and team_budget_monthly_usd is not None:
+			team_usd_key = f"rl:usd:team:{team_id}:{now.strftime('%Y-%m')}"
+			budgets.append(Budget("team_budget_monthly_usd", team_usd_key, f"rl:hold:team:{team_id}", team_budget_monthly_usd))
+		# A caller with nothing to settle still sees what others hold; its own token hold is given straight back.
+		door_check = hold is None
+		if door_check:
+			hold = SpendHold(redis, org_id, user_id, team_id, Decimal("0"))
+		exhausted = await hold.acquire(budgets)
+		if door_check:
+			await hold.release()
+		if exhausted is not None:
+			limit_type = exhausted.budget.limit_type
+			reset_epoch, detail = self._budget_refusal(limit_type, now)
+			retry_after = self._seconds_until(reset_epoch)
+			if exhausted.only_held:
+				retry_after, reset_epoch = 1, int(time.time()) + 1
+				detail = "The budget is held by requests still in progress. Retry shortly."
+			headers = self._headers(
+				max_rpm=max_rpm,
+				max_tpm=max_tpm,
+				max_daily_budget_usd=max_daily_budget_usd,
+				requests_remaining=max_rpm - current_req_count,
+				tokens_remaining=max_tpm - current_tpm,
+				budget_remaining=org_budget_remaining,
+				reset_epoch=reset_epoch,
+				retry_after=retry_after,
+			)
+			return False, headers, limit_type, detail.format(retry_after=retry_after), retry_after
 
 		# Atomic consume for token counter (request already counted by INCR above).
 		consume = redis.pipeline(transaction=True)

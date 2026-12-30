@@ -46,6 +46,7 @@ from app.services.provider_client import ProviderEndpoint, openai_client_for
 from app.utils.provider_endpoint import filter_allowed_endpoints
 from app.services.cache_service import CacheOverride
 from app.services.audit_logger import log_request
+from app.services.spend_holds import SpendHold, estimate_cost_usd
 from app.services.payload_capture import capture_payload, should_capture
 from app.services.cost_tracker import cost_tracker_service
 from app.services.circuit_breaker_service import (
@@ -367,10 +368,25 @@ class _RequestContext:
 	stages: StageTimer | None = None
 	behavior: behavior_mod.Resolved | None = None  # the behaviour settings for this call, after the org's defaults and ceiling
 	behavior_plan: behavior_mod.Plan | None = None  # the provider parameters they became for the model last called
+	hold: SpendHold | None = None  # this request's claim on the money budgets
+	hold_owned_by_stream: bool = False  # the streaming response settles it, after this call has returned
 
 	def __post_init__(self) -> None:
 		if self.stages is None:
 			self.stages = timer_for_request(self.http_request, self.start)
+
+
+def _estimate_chat_cost(request: ChatCompletionRequest) -> Decimal:
+	"""What to hold on the budgets while this request runs: its prompt, plus the longest answer it allows, at the model's price."""
+	extra = request.model_extra or {}
+	answer = getattr(request, "max_tokens", None) or extra.get("max_completion_tokens") or settings.BUDGET_HOLD_COMPLETION_TOKENS
+	messages = [m.model_dump(exclude_none=True) for m in request.messages]
+	try:
+		prompt = litellm.token_counter(model=request.model, messages=messages)
+	except Exception as exc:  # noqa: BLE001
+		logger.debug("Prompt token estimate failed for %s: %s", request.model, exc)
+		prompt = len(json.dumps(messages, default=str)) // 4 + 1
+	return estimate_cost_usd(request.model, prompt, int(answer) * int(extra.get("n") or 1))
 
 
 def _build_request_metadata(ctx: _RequestContext, extra: dict | None = None) -> dict:
@@ -623,6 +639,7 @@ class LLMService:
 		labels: dict[str, str] | None = None,
 		team_id: uuid.UUID | None = None,
 		provider_key_id: uuid.UUID | None = None,
+		hold: SpendHold | None = None,
 	) -> None:
 		background_tasks.add_task(
 			log_request,
@@ -893,8 +910,10 @@ class LLMService:
 
 		gate = await admit(
 			db=db, redis=ctx.redis, user=ctx.user, model_of=lambda: ctx.request.model, timer=ctx.stages, evaluate=evaluate, classify=classify,
-			route=route, between=between, estimate_tokens=estimate_tokens(ctx.request), team_id=ctx.team_id, behavior=settle_behavior,
+			route=route, between=between, estimate_tokens=estimate_tokens(ctx.request), estimate_cost=lambda: _estimate_chat_cost(ctx.request),
+			team_id=ctx.team_id, behavior=settle_behavior,
 		)
+		ctx.hold = gate.hold
 		if gate.rl_headers is not None:
 			ctx.rl_headers = gate.rl_headers
 		if gate.refusal is not None:
@@ -1106,6 +1125,29 @@ class LLMService:
 				return
 			stream_state["recorded"] = True
 			completed = stream_state["completed"]
+			cost = _price_stream()
+			latency_ms = int((time.perf_counter() - ctx.start) * 1000)
+			if completed:
+				self._schedule_log(
+					ctx.background_tasks, ctx.redis, ctx.request_id, ctx.user, ctx.api_key,
+					ctx.request.model, ctx.provider, prompt_tokens, completion_tokens, cost,
+					latency_ms, 200, ttft_ms=ttft_ms, request_metadata=_build_request_metadata(ctx), labels=ctx.labels,
+					team_id=ctx.team_id, provider_key_id=provider_key_id, hold=ctx.hold,
+				)
+				return
+			# Client went away mid-stream: FastAPI may not run BackgroundTasks, so detach the write.
+			_log_detached(
+				redis=ctx.redis, request_id=ctx.request_id, org_id=ctx.user.org_id, user_id=ctx.user.id,
+				api_key_id=ctx.api_key.id, provider_key_id=provider_key_id, model=ctx.request.model,
+				provider=ctx.provider, prompt_tokens=prompt_tokens, completion_tokens=completion_tokens,
+				cost_usd=cost, latency_ms=latency_ms, ttft_ms=ttft_ms, status_code=499,
+				error_message="client_disconnected", request_metadata=_build_request_metadata(ctx),
+				labels=ctx.labels, team_id=ctx.team_id, hold=ctx.hold,
+			)
+
+		def _price_stream() -> Decimal:
+			"""The cost of what the provider produced, however far the stream got. Same answer however often it is asked."""
+			nonlocal prompt_tokens, completion_tokens
 			if prompt_tokens == 0:
 				request_messages = [m.model_dump(exclude_none=True) for m in ctx.request.messages]
 				try:
@@ -1122,7 +1164,6 @@ class LLMService:
 				except Exception as exc:
 					logger.warning("Stream completion token estimate failed for request %s: %s", ctx.request_id, exc)
 					completion_tokens = len(streamed_text) // 4 + 1
-			latency_ms = int((time.perf_counter() - ctx.start) * 1000)
 			cost = Decimal("0")
 			if prompt_tokens > 0 or completion_tokens > 0:
 				cost, estimated = cost_tracker_service.price_or_fallback({
@@ -1135,23 +1176,7 @@ class LLMService:
 				})
 				if estimated:
 					ctx.policy_metadata = {**(ctx.policy_metadata or {}), "cost_estimated": True}
-			if completed:
-				self._schedule_log(
-					ctx.background_tasks, ctx.redis, ctx.request_id, ctx.user, ctx.api_key,
-					ctx.request.model, ctx.provider, prompt_tokens, completion_tokens, cost,
-					latency_ms, 200, ttft_ms=ttft_ms, request_metadata=_build_request_metadata(ctx), labels=ctx.labels,
-					team_id=ctx.team_id, provider_key_id=provider_key_id,
-				)
-				return
-			# Client went away mid-stream: FastAPI may not run BackgroundTasks, so detach the write.
-			_log_detached(
-				redis=ctx.redis, request_id=ctx.request_id, org_id=ctx.user.org_id, user_id=ctx.user.id,
-				api_key_id=ctx.api_key.id, provider_key_id=provider_key_id, model=ctx.request.model,
-				provider=ctx.provider, prompt_tokens=prompt_tokens, completion_tokens=completion_tokens,
-				cost_usd=cost, latency_ms=latency_ms, ttft_ms=ttft_ms, status_code=499,
-				error_message="client_disconnected", request_metadata=_build_request_metadata(ctx),
-				labels=ctx.labels, team_id=ctx.team_id,
-			)
+			return cost
 
 		async def _close_stream() -> None:
 			"""Runs when the response ends for any reason, including before the body generator ever started."""
@@ -1207,6 +1232,8 @@ class LLMService:
 					if blocked:
 						ctx.policy_metadata = {**(ctx.policy_metadata or {}), "response_blocked": blocked}
 						stream_state["completed"] = True
+						if ctx.hold is not None:
+							await ctx.hold.settle(_price_stream())
 						error = {"error": {"message": blocked, "code": "response_policy_violation"}}
 						yield f"data: {json.dumps(error)}\n\n"
 						yield "data: [DONE]\n\n"
@@ -1218,6 +1245,8 @@ class LLMService:
 					)
 					for payload in held:
 						yield f"data: {json.dumps(payload)}\n\n"
+				if ctx.hold is not None:
+					await ctx.hold.settle(_price_stream())  # before [DONE]: the caller may send the next request at once
 				yield "data: [DONE]\n\n"
 				stream_state["completed"] = True
 				self._schedule_eval(ctx, answer)
@@ -1225,6 +1254,7 @@ class LLMService:
 			finally:
 				_record_stream()
 
+		ctx.hold_owned_by_stream = True
 		return _AccountedStreamingResponse(
 			event_stream(),
 				on_close=_close_stream,
@@ -1275,11 +1305,13 @@ class LLMService:
 				cached_cost, _ = cost_tracker_service.price_or_fallback(cached_body)
 				cached_latency = int((time.perf_counter() - ctx.start) * 1000)
 				request_metadata = _build_request_metadata(ctx, {"cache": cache_tier})
+				if ctx.hold is not None:
+					await ctx.hold.settle(cached_cost)
 				self._schedule_log(
 					ctx.background_tasks, ctx.redis, ctx.request_id, ctx.user, ctx.api_key,
 					ctx.request.model, ctx.provider, cached_prompt, cached_completion, cached_cost,
 					cached_latency, 200, request_metadata=request_metadata, labels=ctx.labels,
-					team_id=ctx.team_id,
+					team_id=ctx.team_id, hold=ctx.hold,
 				)
 				cached_content = ""
 				if isinstance(cached_body, dict):
@@ -1391,12 +1423,14 @@ class LLMService:
 				)
 			)
 
+		if ctx.hold is not None:
+			await ctx.hold.settle(cost)  # before the response: the caller's next request must see this spend
 		request_metadata = _build_request_metadata(ctx, {"cache": "miss"})
 		self._schedule_log(
 			ctx.background_tasks, ctx.redis, ctx.request_id, ctx.user, ctx.api_key,
 			ctx.request.model, ctx.provider, prompt_tokens, completion_tokens, cost,
 			latency_ms, 200, request_metadata=request_metadata, labels=ctx.labels,
-			team_id=ctx.team_id, provider_key_id=provider_key_id,
+			team_id=ctx.team_id, provider_key_id=provider_key_id, hold=ctx.hold,
 		)
 
 		answer = response.choices[0].message.content or "" if response.choices else ""
@@ -1527,6 +1561,9 @@ class LLMService:
 				detail={"error": "provider_error", "detail": _provider_error_public_detail(exc)},
 				headers=ctx.rl_headers,
 			) from exc
+		finally:
+			if ctx.hold is not None and not ctx.hold_owned_by_stream:
+				await ctx.hold.release()  # nothing to do once settled
 
 	# ------------------------------------------------------------------
 	# Embedding endpoint (uses _execute_with_fallback)

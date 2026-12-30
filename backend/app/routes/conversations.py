@@ -51,6 +51,7 @@ from app.services.routing_service import clearance, load_candidates
 from app.services.conversation_turns import DEFAULT_CONTEXT_TOKENS, PreparedTurn, TurnResult, begin_turn, run_turn, stream_turn
 from app.services.policy_service import POLICY_BLOCK_STATUS, policy_store
 from app.services.rate_limiter import rate_limiter_service
+from app.services.spend_holds import SpendHold, estimate_cost_usd
 
 router = APIRouter(prefix="/api/v1/conversations", tags=["Conversations"])
 
@@ -349,12 +350,17 @@ def _context_summary(package: ConversationContextPackage) -> ContextSummary:
 	)
 
 
-async def _rate_limit(redis, user, policy, model: str, estimated_tokens: int) -> None:
+async def _rate_limit(redis, user, policy, model: str, estimated_tokens: int, answer_tokens: int | None, holds: list[SpendHold]) -> None:
+	hold = SpendHold(
+		redis, str(user.org_id), str(user.id), None,
+		estimate_cost_usd(model, estimated_tokens, answer_tokens or settings.BUDGET_HOLD_COMPLETION_TOKENS),
+	)
+	holds.append(hold)  # released by the caller once the answer is logged
 	ok, _, limit_type, limit_detail, retry_after = await rate_limiter_service.check_limits(
 		redis=redis, org_id=str(user.org_id), user_id=str(user.id), request_tokens_estimate=estimated_tokens,
 		max_rpm=settings.DEFAULT_RATE_LIMIT_RPM, max_tpm=settings.DEFAULT_RATE_LIMIT_TPM,
 		max_daily_budget_usd=Decimal(str(settings.DEFAULT_BUDGET_DAILY_USD)), user_daily_budget_usd=getattr(user, "budget_daily_usd", None),
-		model=model, policy_config=policy,
+		model=model, policy_config=policy, hold=hold,
 	)
 	if not ok:
 		raise HTTPException(
@@ -393,7 +399,12 @@ async def _release(redis, lock_key: str, token: str) -> None:
 		await redis.delete(lock_key)
 
 
-async def _events(prepared: PreparedTurn, redis, lock_key: str, token: str):
+async def _release_holds(holds: list[SpendHold]) -> None:
+	for hold in holds:
+		await hold.release()
+
+
+async def _events(prepared: PreparedTurn, redis, lock_key: str, token: str, holds: list[SpendHold]):
 	"""The SSE body. The lock is renewed each time the answer makes progress, so it outlives a long answer but not a stalled one,
 	and it is released however the stream ends."""
 	try:
@@ -410,6 +421,7 @@ async def _events(prepared: PreparedTurn, redis, lock_key: str, token: str):
 			else:
 				yield _sse(event, data)
 	finally:
+		await _release_holds(holds)  # the call has logged its own spend by now
 		await _release(redis, lock_key, token)
 
 
@@ -445,28 +457,32 @@ async def add_turn(
 			status_code=status.HTTP_409_CONFLICT,
 			detail={"error": "turn_in_progress", "detail": "Another message in this conversation is still being answered."},
 		)
+	holds: list[SpendHold] = []
 	options = dict(
 		user_id=current_user.id, model=payload.model, content=payload.content, asserted_class=payload.data_class, policy=policy,
 		system_prompt=payload.system_prompt or conversation.system_prompt, temperature=payload.temperature, max_tokens=payload.max_tokens,
 		behavior=behavior, token_budget=payload.max_context_tokens or DEFAULT_CONTEXT_TOKENS,
-		before_call=lambda tokens: _rate_limit(redis, current_user, policy, payload.model, tokens),
+		before_call=lambda tokens: _rate_limit(redis, current_user, policy, payload.model, tokens, payload.max_tokens, holds),
 	)
 	if payload.stream:
 		try:
 			prepared = await begin_turn(db, redis, conversation=conversation, **options)
 		except BaseException:
+			await _release_holds(holds)
 			await _release(redis, lock_key, token)
 			raise
 		if isinstance(prepared, TurnResult):  # refused, or no key: the same errors as without streaming, before any stream starts
+			await _release_holds(holds)
 			await _release(redis, lock_key, token)
 			_raise_for_failure(prepared)
 		return StreamingResponse(
-			_events(prepared, redis, lock_key, token), media_type="text/event-stream",
+			_events(prepared, redis, lock_key, token, holds), media_type="text/event-stream",
 			headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no", "X-OpenProxyAI-Request-Id": str(prepared.plan.request_id), **behavior_headers(behavior)},
 		)
 	try:
 		result = await run_turn(db, redis, conversation=conversation, **options)
 	finally:
+		await _release_holds(holds)
 		await _release(redis, lock_key, token)
 	_raise_for_failure(result)
 	response.headers.update(behavior_headers(behavior))
