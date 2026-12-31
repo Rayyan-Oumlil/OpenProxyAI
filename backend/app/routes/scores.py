@@ -16,11 +16,12 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel
-from sqlalchemy import and_, func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser, get_db
 from app.models.request_log import RequestLog
+from app.models.request_payload import RequestPayload
 from app.models.request_score import RequestScore
 
 router = APIRouter(prefix="/api/v1/scores", tags=["Scores"])
@@ -42,6 +43,7 @@ class ScoreItem(BaseModel):
 	variant_id: uuid.UUID | None
 	model: str | None
 	created_at: datetime
+	question: str | None = None  # the start of the captured (masked) question, when this request's payload was kept
 
 
 class ScoreGroup(BaseModel):
@@ -57,6 +59,31 @@ class ScoreSummary(BaseModel):
 	since: datetime
 	until: datetime
 	groups: list[ScoreGroup]
+
+
+QUESTION_PREVIEW_CHARS = 200
+
+
+def _last_question(messages: list) -> str | None:
+	for message in reversed(messages):
+		if message.get("role") != "user":
+			continue
+		content = message.get("content")
+		if isinstance(content, list):
+			content = " ".join(part.get("text", "") for part in content if isinstance(part, dict))
+		return str(content or "")[:QUESTION_PREVIEW_CHARS] or None
+	return None
+
+
+async def _questions(db: AsyncSession, org_id: uuid.UUID, request_ids: list[uuid.UUID]) -> dict[uuid.UUID, str | None]:
+	if not request_ids:
+		return {}
+	rows = await db.execute(
+		select(RequestPayload.request_id, RequestPayload.messages).where(
+			RequestPayload.org_id == org_id, RequestPayload.request_id.in_(request_ids), RequestPayload.expires_at > func.now(),
+		)
+	)
+	return {request_id: _last_question(messages) for request_id, messages in rows.all()}
 
 
 def _naive_utc(moment: datetime) -> datetime:
@@ -101,6 +128,7 @@ async def list_scores(
 	experiment_id: uuid.UUID | None = None,
 	since: datetime | None = None,
 	until: datetime | None = None,
+	q: str | None = Query(None, max_length=200),
 	limit: int = Query(100, ge=1, le=500),
 	offset: int = Query(0, ge=0),
 	db: AsyncSession = Depends(get_db),
@@ -118,11 +146,15 @@ async def list_scores(
 	)
 	if request_id:
 		query = query.where(RequestScore.request_id == request_id)
+	if q:
+		query = query.where(or_(RequestScore.comment.icontains(q, autoescape=True), RequestScore.score_name.icontains(q, autoescape=True)))
 	rows = (await db.execute(query)).all()
+	questions = await _questions(db, current_user.org_id, [s.request_id for s, _ in rows])
 	return [
 		ScoreItem(
 			id=s.id, request_id=s.request_id, score_name=s.score_name, value=float(s.value), source=s.source, comment=s.comment,
 			user_id=s.user_id, experiment_id=s.experiment_id, variant_id=s.variant_id, model=model_name, created_at=s.created_at,
+			question=questions.get(s.request_id),
 		)
 		for s, model_name in rows
 	]

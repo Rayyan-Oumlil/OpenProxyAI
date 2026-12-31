@@ -13,7 +13,9 @@ from app.models.organization import Organization
 from app.models.team import Team, team_members
 from app.schemas.auth import APIKeyCreateRequest, APIKeyCreatedResponse, APIKeyResponse
 from app.services.auth_service import create_api_key
+from app.models.request_log import RequestLog
 from app.services.plan_service import check_api_key_limit
+from app.services.usage_stats import Usage, usage_by
 
 router = APIRouter(prefix="/api/v1/api-keys", tags=["API Keys"])
 
@@ -28,7 +30,8 @@ async def list_api_keys(
 		.where(ApiKey.org_id == current_user.org_id, ApiKey.user_id == current_user.id)
 		.order_by(ApiKey.created_at.desc())
 	)
-	return [APIKeyResponse.model_validate(row) for row in rows]
+	usage = await usage_by(db, current_user.org_id, RequestLog.api_key_id)
+	return [APIKeyResponse.model_validate(row).model_copy(update=usage.get(str(row.id), Usage()).model_dump()) for row in rows]
 
 
 @router.post("", response_model=APIKeyCreatedResponse, status_code=status.HTTP_201_CREATED)

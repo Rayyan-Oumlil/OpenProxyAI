@@ -16,6 +16,8 @@ from app.services.adaptive_sampling_service import get_error_rate, get_latency_p
 from app.services.circuit_breaker_service import get_open_until, is_enabled as circuit_breaker_enabled
 from app.services import vault_client as vault
 from app.services.crypto_service import decrypt, encrypt
+from app.models.request_log import RequestLog
+from app.services.usage_stats import Usage, usage_by
 from app.services import aws_secrets as aws
 from app.services.key_secrets import display_label, is_external
 from app.services.provider_key_service import rotate_key as rotate_key_service
@@ -143,6 +145,7 @@ async def list_provider_keys(
 		.order_by(LLMProviderKey.created_at)
 	)
 	adaptive = getattr(settings, "ADAPTIVE_LB_ENABLED", False) and redis is not None
+	usage = await usage_by(db, current_user.org_id, RequestLog.provider_key_id)
 	result: list[ProviderKeyResponse] = []
 	for key in rows:
 		raw = _stored_secret_or_placeholder(key)
@@ -169,7 +172,7 @@ async def list_provider_keys(
 				latency_p99_ms=latency_p99_ms,
 				error_rate=error_rate,
 				effective_weight=effective_weight,
-			),
+			).model_copy(update=usage.get(str(key.id), Usage()).model_dump(include={"requests_30d", "spend_30d", "p99_ms_30d"})),
 		)
 	return result
 

@@ -48,6 +48,10 @@ class APIKeyResponse(BaseModel):
 	expires_at: datetime | None
 	created_at: datetime
 	team_id: uuid.UUID | None = None
+	requests_30d: int = 0
+	spend_30d: float = 0.0
+	p99_ms_30d: int | None = None
+	error_rate_30d: float | None = None
 
 
 class APIKeyCreatedResponse(APIKeyResponse):

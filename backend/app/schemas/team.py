@@ -44,6 +44,10 @@ class TeamResponse(BaseModel):
     budget_monthly_usd: Decimal | None
     created_at: datetime
     member_count: int = 0
+    requests_30d: int = 0
+    spend_30d: float = 0.0
+    p99_ms_30d: int | None = None
+    error_rate_30d: float | None = None
 
 
 class TeamDetailResponse(TeamResponse):

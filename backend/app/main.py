@@ -49,6 +49,7 @@ from app.routes.batch_admin import router as batch_admin_router
 from app.routes.batches import router as batches_router
 from app.routes.policy_plugins import router as policy_plugins_router
 from app.routes.analytics_query import router as analytics_query_router
+from app.routes.setup import router as setup_router
 from app.routes.conversations import router as conversations_router
 from app.routes.spaces import router as spaces_router
 from app.routes.evaluation import evaluators_router, runs_router as eval_runs_router
@@ -482,6 +483,7 @@ app.include_router(evaluators_router, dependencies=[Depends(require_module("conv
 app.include_router(eval_runs_router, dependencies=[Depends(require_module("assurance"))])
 app.include_router(prompt_promotion_router, dependencies=[Depends(require_module("assurance"))])
 app.include_router(teams_router)
+app.include_router(setup_router)
 app.include_router(proxy_router)
 app.include_router(realtime_router)
 app.include_router(analytics_router)

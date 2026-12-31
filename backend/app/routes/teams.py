@@ -16,7 +16,9 @@ from app.schemas.team import (
     TeamResponse,
     TeamUpdateRequest,
 )
+from app.models.request_log import RequestLog
 from app.services.admin_audit_service import get_ip, log_admin_action, serialize_team
+from app.services.usage_stats import Usage, usage_by
 
 router = APIRouter(prefix="/api/v1/teams", tags=["Teams"])
 
@@ -58,7 +60,11 @@ async def list_teams(
         my_teams = select(team_members.c.team_id).where(team_members.c.user_id == current_user.id)
         stmt = stmt.where(Team.id.in_(my_teams))
     rows = (await db.execute(stmt)).all()
-    return [_to_response(team, member_count=int(cnt) if cnt is not None else 0) for team, cnt in rows]
+    usage = await usage_by(db, current_user.org_id, RequestLog.request_metadata["team_id"].astext)
+    return [
+        _to_response(team, member_count=int(cnt) if cnt is not None else 0).model_copy(update=usage.get(str(team.id), Usage()).model_dump())
+        for team, cnt in rows
+    ]
 
 
 @router.post("", response_model=TeamResponse, status_code=status.HTTP_201_CREATED)
