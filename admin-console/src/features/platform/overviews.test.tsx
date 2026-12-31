@@ -20,20 +20,21 @@ describe("DlpOverview", () => {
     enforcement_mode: "enforce", pii_detection_enabled: true, pii_entities: [], prompt_injection_detection_enabled: false,
     blocked_keywords: [], response_pii_redact: false, allowed_models: [],
   };
-  const row = { id: "r1", created_at: "2026-12-29T10:00:00Z", model: "openai/gpt-4o", policy_action: "block", policy_reason: "pii_detected" };
+  const row = { id: "r1", rule_name: "Client names", person: "ada@example.com", action_taken: "block", created_at: "2026-12-29T10:00:00Z" };
 
   it("shows what was stopped, the newest incidents and how many rules are on", async () => {
     serve({
       "/api/v1/analytics/overview": { overview: { policy_blocked_requests: 32, policy_flagged_requests: 14 } },
       "/api/v1/analytics/policy": { by_reason: [{ reason_code: "pii_detected", action: "block", count: 32 }] },
-      "/api/v1/analytics/logs?policy_action=block": { items: [row], total: 32 },
-      "/api/v1/analytics/logs?policy_action=log_only": { items: [], total: 0 },
+      "/api/v1/dlp/incidents": { items: [row], total: 32 },
+      "/api/v1/dlp/overview": { masked: 7, top_people: [{ person: "ada@example.com", incidents: 9 }] },
       "/api/v1/organizations/current/policy": policy,
     });
     renderScreen(<DlpOverview />);
     expect((await (await figure("Stopped")).findByRole("link", { name: "32" })).getAttribute("href")).toBe("/logs?result=stopped");
     expect(await (await figure("Rules on")).findByText("1")).not.toBeNull();
-    expect((await screen.findByRole("link", { name: /Review PII detected/ })).getAttribute("href")).toBe("/incidents/r1");
+    expect(await (await figure("Masked before sending")).findByText("7")).not.toBeNull();
+    expect((await screen.findByRole("link", { name: /Review Client names/ })).getAttribute("href")).toBe("/incidents/r1");
   });
 });
 

@@ -397,6 +397,40 @@ function alertList() {
   return { headline, rules: alertRules };
 }
 
+type DemoDlpRule = { id: string; name: string; kind: string; config: object; applies_to: string; action: string; enabled: boolean };
+let dlpRules: DemoDlpRule[] = [
+  { id: "d1", name: "Client names", kind: "words", config: { words: ["Northwind", "Contoso"] }, applies_to: "prompts", action: "mask", enabled: true },
+  { id: "d2", name: "Secrets", kind: "builtin", config: { detector: "secrets" }, applies_to: "both", action: "block", enabled: true },
+];
+const incidentStates = new Map<string, string>();
+
+/** One incident for each request the policy stopped or flagged, newest first. */
+function incidents() {
+  return traffic
+    .filter((row) => row.reason)
+    .sort((a, b) => b.at.getTime() - a.at.getTime())
+    .map((row) => {
+      const log = toLog(row);
+      const blocked = row.outcome === "refused";
+      return {
+        id: log.id, log_id: log.id, rule_name: row.reason!.replace(/_/g, " "), person: db.users.find((user) => user.id === row.userId)?.email ?? null,
+        channel: "api", severity: blocked ? "high" : "low", action_taken: blocked ? "block" : "monitor", state: incidentStates.get(log.id) ?? "open",
+        excerpt_masked: "Please send [REDACTED] to the client", note: null, created_at: log.created_at,
+      };
+    });
+}
+
+function dlpOverview() {
+  const all = incidents();
+  const people = new Map<string, number>();
+  for (const { person } of all) if (person) people.set(person, (people.get(person) ?? 0) + 1);
+  return {
+    incidents: all.length, blocked: all.filter((i) => i.action_taken === "block").length, masked: all.filter((i) => i.action_taken === "mask").length,
+    open: all.filter((i) => i.state === "open").length,
+    top_people: [...people].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([person, count]) => ({ person, incidents: count })),
+  };
+}
+
 const ROUTES: Route[] = [
   ["GET", /^\/api\/v1\/auth\/me$/, () => ME],
   ["POST", /^\/api\/v1\/auth\/logout$/, () => undefined],
@@ -412,6 +446,31 @@ const ROUTES: Route[] = [
   // The demo keeps six months of traffic, so the period before always exists.
   ["GET", /^\/api\/v1\/overview\/governance$/, () => ({ cost_per_request_change: -0.06, budget_share: 0.42 })],
   ["GET", /^\/api\/v1\/budgets$/, () => budgetList()],
+  ["GET", /^\/api\/v1\/dlp\/rules$/, () => dlpRules],
+  ["POST", /^\/api\/v1\/dlp\/rules$/, ({ body }) => {
+    const rule = { ...(body as object), id: newId(), enabled: true } as DemoDlpRule;
+    dlpRules = [...dlpRules, rule];
+    return rule;
+  }],
+  ["PATCH", /^\/api\/v1\/dlp\/rules\/([^/]+)$/, ({ ids: [id], body }) => {
+    dlpRules = dlpRules.map((rule) => (rule.id === id ? { ...rule, ...(body as { enabled: boolean }) } : rule));
+    return dlpRules.find((rule) => rule.id === id);
+  }],
+  ["DELETE", /^\/api\/v1\/dlp\/rules\/([^/]+)$/, ({ ids: [id] }) => {
+    dlpRules = dlpRules.filter((rule) => rule.id !== id);
+    return undefined;
+  }],
+  ["POST", /^\/api\/v1\/dlp\/rules\/([^/]+)\/list$/, ({ ids: [id] }) => dlpRules.find((rule) => rule.id === id)],
+  ["GET", /^\/api\/v1\/dlp\/overview$/, () => dlpOverview()],
+  ["GET", /^\/api\/v1\/dlp\/incidents$/, ({ query }) => {
+    const all = incidents();
+    return { items: all.slice(0, Number(query.get("limit") ?? 50)), next_cursor: null, total: all.length };
+  }],
+  ["GET", /^\/api\/v1\/dlp\/incidents\/([^/]+)$/, ({ ids: [id] }) => incidents().find((incident) => incident.id === id)],
+  ["PATCH", /^\/api\/v1\/dlp\/incidents\/([^/]+)$/, ({ ids: [id], body }) => {
+    incidentStates.set(id, (body as { state: string }).state);
+    return incidents().find((incident) => incident.id === id);
+  }],
   ["GET", /^\/api\/v1\/alert-rules$/, () => alertList()],
   ["POST", /^\/api\/v1\/alert-rules$/, ({ body }) => {
     const rule = { ...(body as object), id: newId(), enabled: true, state: "new" } as DemoRule;

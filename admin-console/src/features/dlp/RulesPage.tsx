@@ -9,6 +9,7 @@ import { useApi } from "../../components/screen/useApi";
 import type { Column } from "../../components/ui/DataTable";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { STATE_TONES } from "../home/ProtectionPanel";
+import { CustomRules } from "./CustomRules";
 import { contentRules, type Rule } from "./rules";
 import { SentenceTest } from "./SentenceTest";
 
@@ -39,7 +40,7 @@ export function RulesPage() {
           <>
             <Panel flush>
               <SearchTable
-                caption="Content rules"
+                caption="Policy checks"
                 noun="rules"
                 rows={contentRules(data)}
                 columns={COLUMNS}
@@ -49,6 +50,7 @@ export function RulesPage() {
                 empty={{ title: "No rules", detail: "" }}
               />
             </Panel>
+            <CustomRules />
             <SentenceTest model={data.allowed_models[0] ?? "openai/gpt-4o-mini"} />
           </>
         )}

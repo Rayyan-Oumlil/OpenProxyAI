@@ -43,15 +43,6 @@ export interface Discovery {
   suggestion: string;
 }
 
-export interface DlpActivity {
-  masked: number;
-  top_people: { person: string; incidents: number }[];
-}
-
-export type IncidentState = "open" | "false_alarm" | "closed";
-export type IncidentReviews = Record<string, IncidentState>;
-export const NO_REVIEWS: IncidentReviews = {};
-
 export const EMPLOYEE_NOTICES: EmployeeNotice[] = [
   { id: "n1", title: "Try the company chat", level: "nudge", lines: ["This works there too, and your data stays covered."], actions: [{ label: "Open company chat", outcome: "", to: "/conversations" }, { label: "Dismiss", outcome: "Dismissed. The visit is recorded." }] },
   { id: "n2", title: "This looks like internal notes", level: "warning", lines: ["You can continue. It will be recorded."], actions: [{ label: "Edit my message", outcome: "Back to the message. Nothing was sent." }, { label: "Send anyway", outcome: "Sent, and recorded for review." }] },
@@ -110,14 +101,4 @@ export const DISCOVERY: Discovery = {
     { id: "s4", name: "Risk models bucket", kind: "Storage", sensitive_files: 3, readers: "Risk analytics", risk: "low" },
   ],
   suggestion: "Restrict the claims shared drive to Customer support before it is connected to any assistant.",
-};
-
-export const DLP_ACTIVITY: DlpActivity = {
-  masked: 148,
-  top_people: [
-    { person: "support-bot@northwind.example", incidents: 12 },
-    { person: "maya@northwind.example", incidents: 8 },
-    { person: "nina@northwind.example", incidents: 7 },
-    { person: "louis@northwind.example", incidents: 5 },
-  ],
 };

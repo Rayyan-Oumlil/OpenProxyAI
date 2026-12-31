@@ -1,69 +1,50 @@
 import { useNavigate, useParams } from "react-router-dom";
 
-import type { Page, RequestLogItem } from "../../api/types";
 import { Chip } from "../../components/screen/Chip";
 import { Panel } from "../../components/screen/Panel";
 import { SearchTable } from "../../components/screen/SearchTable";
 import { useApi } from "../../components/screen/useApi";
 import type { Column } from "../../components/ui/DataTable";
 import { PageHeader } from "../../components/ui/PageHeader";
-import { StatusBadge, verdictForPolicyAction } from "../../components/ui/StatusBadge";
 import { formatDateTime } from "../../lib/utils";
-import { reasonLabel } from "../dashboard/RefusalReasons";
 import { IncidentPanel } from "./IncidentPanel";
-import { INCIDENT_STATE, useIncidentReviews } from "./useIncidentReviews";
-import { showSamples } from "../../samples";
+import { INCIDENT_ACTION, INCIDENT_STATE, INCIDENTS_PATH, type Incident, type IncidentPage } from "./incidents";
 
-/** The most the logs API returns at once. */
-const LIMIT = 100;
-const logsPath = (action: string) => `/api/v1/analytics/logs?policy_action=${action}&page=1&page_size=${LIMIT}`;
+/** The most the incidents API returns at once. */
+const LIMIT = 200;
 
-export const incidentReason = (row: RequestLogItem): string => (row.policy_reason ? reasonLabel(row.policy_reason) : "No recorded reason");
-
-const COLUMNS: Column<RequestLogItem>[] = [
+const COLUMNS: Column<Incident>[] = [
   { key: "when", header: "When", nowrap: true, cell: (r) => formatDateTime(r.created_at) },
-  { key: "what", header: "What", cell: incidentReason },
-  { key: "model", header: "Model", mono: true, cell: (r) => r.model },
-  { key: "action", header: "Action", cell: (r) => <StatusBadge verdict={verdictForPolicyAction(r.policy_action)} /> },
+  { key: "what", header: "What", cell: (r) => r.rule_name },
+  { key: "person", header: "Person", cell: (r) => r.person ?? "—" },
+  { key: "action", header: "Action", cell: (r) => <Chip tone={INCIDENT_ACTION[r.action_taken].tone}>{INCIDENT_ACTION[r.action_taken].text}</Chip> },
+  { key: "state", header: "State", cell: (r) => <Chip tone={INCIDENT_STATE[r.state].tone}>{INCIDENT_STATE[r.state].text}</Chip> },
 ];
 
 export function IncidentsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const stopped = useApi<Page<RequestLogItem>>(logsPath("block"));
-  const flagged = useApi<Page<RequestLogItem>>(logsPath("log_only"));
-  const { stateOf } = useIncidentReviews();
-  const stateColumn: Column<RequestLogItem> = {
-    key: "state",
-    header: "State",
-    cell: (r) => <Chip tone={INCIDENT_STATE[stateOf(r.id)].tone}>{INCIDENT_STATE[stateOf(r.id)].text}</Chip>,
-  };
-
-  const failed = stopped.error ?? flagged.error;
-  const loaded = stopped.data && flagged.data;
-  const rows = loaded
-    ? [...stopped.data.items, ...flagged.data.items].sort((a, b) => b.created_at.localeCompare(a.created_at))
-    : undefined;
-  const hidden = loaded ? stopped.data.total + flagged.data.total - (rows?.length ?? 0) : 0;
+  const query = useApi<IncidentPage>(`${INCIDENTS_PATH}?limit=${LIMIT}`);
+  const hidden = query.data ? query.data.total - query.data.items.length : 0;
 
   return (
     <section className="page-wrap">
-      <PageHeader title="Incidents" description="Requests the policy stopped or flagged." />
+      <PageHeader title="Incidents" description="What the rules and the policy caught." />
       <Panel flush>
         <SearchTable
-          caption="Stopped and flagged requests"
+          caption="Incidents"
           noun="incidents"
-          rows={rows}
-          isLoading={!loaded && !failed}
-          error={failed ? { title: "Unable to load incidents", detail: failed.message } : null}
-          columns={showSamples() ? [...COLUMNS, stateColumn] : COLUMNS}
+          rows={query.data?.items}
+          isLoading={query.isLoading}
+          error={query.error ? { title: "Unable to load incidents", detail: query.error.message } : null}
+          columns={COLUMNS}
           getRowId={(r) => r.id}
-          searchText={(r) => `${incidentReason(r)} ${r.model}`}
+          searchText={(r) => `${r.rule_name} ${r.person ?? ""}`}
           onRowClick={(r) => navigate(`/incidents/${r.id}`)}
-          empty={{ title: "Nothing was stopped or flagged", detail: "The policy has not acted on any request." }}
+          empty={{ title: "No incidents", detail: "Nothing has matched a rule or been stopped by the policy." }}
         />
       </Panel>
-      {hidden > 0 ? <p className="trace-note">Showing the newest of each kind. {hidden} older ones are in the request logs.</p> : null}
+      {hidden > 0 ? <p className="trace-note">Showing the newest {LIMIT}. {hidden} older incidents are not listed.</p> : null}
       {id ? <IncidentPanel id={id} onClose={() => navigate("/incidents")} /> : null}
     </section>
   );

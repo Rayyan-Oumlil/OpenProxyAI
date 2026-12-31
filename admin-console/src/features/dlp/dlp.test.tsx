@@ -2,7 +2,9 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { apiClient } from "../../api/client";
+import { ConfirmProvider } from "../../components/ui/ConfirmDialog";
 import { renderScreen, serve, teardown } from "../../test/screen";
+import { CustomRules } from "./CustomRules";
 import { IncidentsPage } from "./IncidentsPage";
 import { RulePage } from "./RulePage";
 import { RulesPage } from "./RulesPage";
@@ -11,13 +13,12 @@ vi.mock("../../state/AuthContext", () => ({ useAuth: () => ({ token: "t", user: 
 
 afterEach(teardown);
 
-const LOGS = "/api/v1/analytics/logs";
-const entry = (id: string, at: string, action: string, reason: string) => ({ id, created_at: at, model: "openai/gpt-4o", policy_action: action, policy_reason: reason });
-
-const incidents = {
-  [`${LOGS}?policy_action=block`]: { items: [entry("b1", "2026-12-29T21:20:00Z", "block", "pii_detected")], total: 1 },
-  [`${LOGS}?policy_action=log_only`]: { items: [entry("f1", "2026-12-30T08:00:00Z", "log_only", "blocked_keyword")], total: 1 },
-};
+const INCIDENTS = "/api/v1/dlp/incidents";
+const incident = (id: string, rule: string, action: string, state = "open") => ({
+  id, log_id: "log-1", rule_name: rule, person: "ada@example.com", channel: "api", severity: "high", action_taken: action, state,
+  excerpt_masked: "ship [REDACTED] today", note: null, created_at: "2026-12-30T08:00:00Z",
+});
+const list = { items: [incident("i1", "Code names", "block"), incident("i2", "Blocked keyword", "monitor", "closed")], total: 2 };
 
 const policy = {
   enforcement_mode: "log_only",
@@ -30,32 +31,37 @@ const policy = {
 };
 
 describe("IncidentsPage", () => {
-  it("lists stopped and flagged requests together, newest first", async () => {
-    serve(incidents);
+  it("lists what was caught, by whom, and where its review stands", async () => {
+    serve({ [INCIDENTS]: list });
     renderScreen(<IncidentsPage />);
-    await screen.findByText("PII detected");
-    const rows = screen.getAllByRole("row").slice(1);
-    expect(within(rows[0]).getByText("Blocked keyword")).not.toBeNull();
-    expect(within(rows[1]).getByText("PII detected")).not.toBeNull();
+    const row = (await screen.findByText("Code names")).closest("tr")!;
+    expect(within(row).getByText("ada@example.com")).not.toBeNull();
+    expect(within(row).getByText("Stopped")).not.toBeNull();
+    expect(within(row).getByText("Open")).not.toBeNull();
   });
 
-  it("opens one over the list and marks it reviewed", async () => {
-    serve({ ...incidents, [`${LOGS}/b1`]: { ...entry("b1", "2026-12-29T21:20:00Z", "block", "pii_detected"), policy_triggered_rules: ["ssn"], total_tokens: 0, cost_usd: 0 } });
-    renderScreen(<IncidentsPage />, "/incidents/b1", "/incidents/:id");
+  it("opens one over the list and saves its review", async () => {
+    serve({ [INCIDENTS]: list, [`${INCIDENTS}/i1`]: list.items[0] });
+    const patch = vi.spyOn(apiClient, "patch").mockResolvedValue({});
+    renderScreen(<IncidentsPage />, "/incidents/i1", "/incidents/:id");
     const panel = await screen.findByRole("dialog");
-    expect(await within(panel).findByText("ssn")).not.toBeNull();
+    expect(await within(panel).findByText("ship [REDACTED] today")).not.toBeNull();
+    expect(within(panel).getByRole("link", { name: "Open full trace" }).getAttribute("href")).toBe("/logs/log-1");
     fireEvent.click(within(panel).getByRole("button", { name: "Close incident" }));
-    expect(await within(panel).findByRole("button", { name: "Reopen incident" })).not.toBeNull();
-    expect(within(panel).getByText("Closed")).not.toBeNull();
-    expect(within(panel).getByRole("link", { name: "Open full trace" }).getAttribute("href")).toBe("/logs/b1");
+    await waitFor(() => expect(patch).toHaveBeenCalledWith(`${INCIDENTS}/i1`, { state: "closed" }, "t"));
   });
 });
 
 describe("RulesPage", () => {
   it("shows what each rule does under the current policy", async () => {
     serve({ "/api/v1/organizations/current/policy": policy });
-    renderScreen(<RulesPage />);
-    const row = (await screen.findByText("Personal data")).closest("tr")!;
+    renderScreen(
+      <ConfirmProvider>
+        <RulesPage />
+      </ConfirmProvider>,
+    );
+    const checks = await screen.findByRole("table", { name: "Policy checks" });
+    const row = within(checks).getByText("Personal data").closest("tr")!;
     expect(within(row).getByText("Log only")).not.toBeNull();
   });
 
@@ -66,13 +72,54 @@ describe("RulesPage", () => {
       data_class: { class: "secret", entities: ["ssn"] },
       policy: { explanation: "The prompt holds a Social Security number.", triggered_rules: ["ssn"] },
     });
-    renderScreen(<RulesPage />);
+    renderScreen(
+      <ConfirmProvider>
+        <RulesPage />
+      </ConfirmProvider>,
+    );
     fireEvent.change(await screen.findByRole("textbox", { name: "Sentence to test" }), { target: { value: "My SSN is 123-45-6789" } });
     fireEvent.click(screen.getByRole("button", { name: "Test" }));
     expect(await screen.findByText("Sent today, stopped if enforced")).not.toBeNull();
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith("/api/v1/policy/preview", { model: "openai/gpt-4o-mini", messages: [{ role: "user", content: "My SSN is 123-45-6789" }] }, "t"),
     );
+  });
+});
+
+describe("CustomRules", () => {
+  const RULES = "/api/v1/dlp/rules";
+  const rule = { id: "r1", name: "Code names", kind: "words", config: { words: ["falcon", "owl"] }, applies_to: "prompts", action: "mask", enabled: true };
+  const show = () =>
+    renderScreen(
+      <ConfirmProvider>
+        <CustomRules />
+      </ConfirmProvider>,
+    );
+
+  it("lists the organization's rules and adds one", async () => {
+    serve({ [RULES]: [rule] });
+    const post = vi.spyOn(apiClient, "post").mockResolvedValue({});
+    show();
+    expect(await screen.findByText("2 words or names")).not.toBeNull();
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Clients" } });
+    fireEvent.change(screen.getByLabelText("Words, separated by commas"), { target: { value: "Northwind, Contoso" } });
+    fireEvent.change(screen.getByLabelText("Then"), { target: { value: "block" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add rule" }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(RULES, { name: "Clients", kind: "words", config: { words: ["Northwind", "Contoso"] }, action: "block", applies_to: "prompts" }, "t"),
+    );
+  });
+
+  it("turns a rule off and deletes it after confirming", async () => {
+    serve({ [RULES]: [rule] });
+    const patch = vi.spyOn(apiClient, "patch").mockResolvedValue({});
+    const del = vi.spyOn(apiClient, "del").mockResolvedValue(undefined);
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Turn off Code names" }));
+    await waitFor(() => expect(patch).toHaveBeenCalledWith(`${RULES}/r1`, { enabled: false }, "t"));
+    fireEvent.click(screen.getByRole("button", { name: "Delete Code names" }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete rule" }));
+    await waitFor(() => expect(del).toHaveBeenCalledWith(`${RULES}/r1`, "t"));
   });
 });
 

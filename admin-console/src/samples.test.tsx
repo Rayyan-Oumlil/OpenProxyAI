@@ -10,7 +10,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "./api/client";
 import { LoginPage } from "./features/auth/LoginPage";
 import { ReportsPage } from "./features/detection/ReportsPage";
-import { DlpOverview } from "./features/dlp/DlpOverview";
 import { FoundryOverview } from "./features/foundry/FoundryOverview";
 import { ChannelsPage } from "./features/gateway/ChannelsPage";
 import { InventoryPage } from "./features/governance/InventoryPage";
@@ -25,9 +24,6 @@ vi.mock("./state/AuthContext", () => ({ useAuth: () => ({ token: "t", user: { ro
 const SAMPLE_READERS = [
   "features/auth/LoginPage.tsx",
   "features/detection/ReportsPage.tsx",
-  "features/dlp/DlpOverview.tsx",
-  "features/dlp/TopPeople.tsx",
-  "features/dlp/useIncidentReviews.ts",
   "features/foundry/FoundryOverview.tsx",
   "features/gateway/ChannelsPage.tsx",
   "features/governance/InventoryPage.tsx",
@@ -54,7 +50,6 @@ function files(dir: string): string[] {
 const PAGES: [string, ReactElement, RegExp][] = [
   ["login", <LoginPage />, /How requests are decided/],
   ["weekly report", <ReportsPage />, /In one line|Send to the board list/],
-  ["DLP overview", <DlpOverview />, /Masked before sending/],
   ["knowledge foundry", <FoundryOverview />, /Silver|Generate synthetic data|Approvals/],
   ["channels", <ChannelsPage />, /Browser extension|VS Code extension/],
   ["inventory", <InventoryPage />, /Agents|Data connectors|agents/i],
