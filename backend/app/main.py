@@ -78,6 +78,7 @@ from app.services.conversation_retention import purge_expired_conversations
 from app.services.adaptive_sampling_service import run_adaptive_sampling_job
 from app.services.mcp_tool_sync import run_mcp_tool_sync
 from app.services.telemetry import telemetry
+from app.services.budget_alerts import run_budget_alerts
 from app.services.jobs import run_due_jobs
 from app.services import notify as _notify  # noqa: F401  (registers its job handlers)
 from app.services.spend_report_service import run_monthly_spend_reports, run_weekly_spend_reports
@@ -266,6 +267,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         "interval",
         minutes=5,
         id="refresh_mv_daily_spend",
+        max_instances=1,
+        coalesce=True,
+    )
+    scheduler.add_job(
+        run_budget_alerts,
+        "interval",
+        minutes=5,
+        id="budget_alerts",
         max_instances=1,
         coalesce=True,
     )
