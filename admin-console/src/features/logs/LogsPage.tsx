@@ -6,7 +6,7 @@ import { useSearchParams } from "react-router-dom";
 
 import { apiClient } from "../../api/client";
 import { apiFetch } from "../../api/transport";
-import type { Page, PolicyAnalyticsResponse, RequestLogItem, TeamResponse, UserResponse } from "../../api/types";
+import type { LogPage, PolicyAnalyticsResponse, RequestLogItem, TeamResponse, UserResponse } from "../../api/types";
 import { usePeriod } from "../../components/screen/period";
 import { PeriodPicker } from "../../components/screen/PeriodPicker";
 import { DataTable, type Column } from "../../components/ui/DataTable";
@@ -28,7 +28,8 @@ function buildLogsPath(
   endDate: string,
   teamId: string,
   sessionId: string,
-  userId: string
+  userId: string,
+  search: string
 ): string {
   const params = new URLSearchParams({ page: String(page), page_size: "20" });
   if (status !== "all") params.set("status", status);
@@ -41,6 +42,8 @@ function buildLogsPath(
   const s = sessionId.trim();
   if (s) params.set("session_id", s);
   if (userId) params.set("user_id", userId);
+  const q = search.trim();
+  if (q) params.set("q", q);
   return `/api/v1/analytics/logs?${params.toString()}`;
 }
 
@@ -99,6 +102,7 @@ function LogsView() {
   const [endDate, setEndDate] = useState("");
   const [teamFilter, setTeamFilter] = useState("");
   const [sessionFilter, setSessionFilter] = useState("");
+  const [search, setSearch] = useState("");
   const [selectedLogId, setSelectedLogId] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
 
@@ -117,11 +121,11 @@ function LogsView() {
   const logsQuery = useQuery({
     queryKey: [
       "analytics", "logs", token, page,
-      statusFilter, policyActionFilter, policyReasonFilter, startDate, endDate, teamFilter, sessionFilter, userId,
+      statusFilter, policyActionFilter, policyReasonFilter, startDate, endDate, teamFilter, sessionFilter, userId, search,
     ],
     queryFn: () =>
-      apiClient.get<Page<RequestLogItem>>(
-        buildLogsPath(page, statusFilter, policyActionFilter, policyReasonFilter, startDate, endDate, teamFilter, sessionFilter, userId),
+      apiClient.get<LogPage>(
+        buildLogsPath(page, statusFilter, policyActionFilter, policyReasonFilter, startDate, endDate, teamFilter, sessionFilter, userId, search),
         token!
       ),
     enabled: Boolean(token),
@@ -215,6 +219,10 @@ function LogsView() {
       ) : null}
 
       <div className="surface-panel filters-grid">
+        <label className="inline-control">
+          Search
+          <input type="search" value={search} maxLength={200} placeholder="Model, error or refusal reason" onChange={(e) => { resetPage(); setSearch(e.target.value); }} />
+        </label>
         <label className="inline-control">
           Status
           <select value={statusFilter} onChange={(e) => { resetPage(); setStatusFilter(e.target.value); }}>
@@ -313,6 +321,7 @@ function LogsView() {
             <>
               <p className="text-muted-sm">
                 Page {data.page} of {data.total_pages} &nbsp;·&nbsp; {data.total.toLocaleString()} total
+                {data.p95_latency_ms != null ? <> &nbsp;·&nbsp; 95 in 100 within {formatLatency(data.p95_latency_ms)}</> : null}
               </p>
               <div className="pager-actions">
                 <button type="button" onClick={() => setPage((p) => Math.max(p - 1, 1))} disabled={data.page <= 1} aria-label="Previous page">

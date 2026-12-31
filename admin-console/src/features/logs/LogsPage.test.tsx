@@ -174,3 +174,13 @@ describe("LogsPage", () => {
     expect(screen.getByText("Try again")).toBeTruthy();
   });
 });
+
+describe("LogsPage search and latency", () => {
+  it("searches on the gateway and says how slow the matches were", async () => {
+    mockApi(() => pageOf([row()], { avg_latency_ms: 120, p95_latency_ms: 900 } as never));
+    renderPage();
+    expect(await screen.findByText(/95 in 100 within 900/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Search"), { target: { value: "timeout" } });
+    await waitFor(() => expect(logCalls().some((path) => path.includes("q=timeout"))).toBe(true));
+  });
+});

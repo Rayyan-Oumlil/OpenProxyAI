@@ -16,7 +16,7 @@ import type { Column } from "../../components/ui/DataTable";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { useConfirm } from "../../components/ui/ConfirmDialog";
 import { DATA_CLASSES, dataClassLabel } from "../../lib/dataClasses";
-import { formatDate } from "../../lib/utils";
+import { formatCost, formatDate, formatNumber } from "../../lib/utils";
 import {
   Dialog,
   DialogContent,
@@ -321,6 +321,13 @@ export function ProviderKeysPage() {
       ]
     : [];
 
+  const usageColumns: Column<ProviderKeyResponse>[] = keys.some((k) => k.requests_30d != null)
+    ? [
+        { key: "requests", header: "Requests, 30 days", align: "right", mono: true, cell: (k) => formatNumber(k.requests_30d ?? 0) },
+        { key: "spend", header: "Spend, 30 days", align: "right", mono: true, cell: (k) => formatCost(k.spend_30d ?? 0) },
+      ]
+    : [];
+
   const columns: Column<ProviderKeyResponse>[] = [
     {
       key: "provider",
@@ -366,6 +373,7 @@ export function ProviderKeysPage() {
     },
     { key: "prefix", header: "Key prefix", mono: true, cell: (k) => (k.secret_source === "vault" || k.secret_source === "aws" ? k.key_prefix : `${k.key_prefix}…`) },
     { key: "weight", header: "Weight", align: "right", mono: true, cell: (k) => k.weight },
+    ...usageColumns,
     ...adaptiveColumns,
     {
       key: "circuit",
