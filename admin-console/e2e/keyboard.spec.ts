@@ -56,7 +56,7 @@ test.beforeEach(async ({ page }, info) => {
 
 test("login form is reachable by Tab in a sensible order, with visible focus", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Operate Your AI Gateway" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   const stops = await tabThrough(page);
   expect(stops.length).toBeGreaterThanOrEqual(3);
   const names = stops.map((s) => s.name.toLowerCase());
@@ -147,7 +147,8 @@ test("command palette: arrow keys move the announced option, Enter navigates", a
   await page.keyboard.press("Control+k");
   const box = page.getByRole("combobox", { name: "Go to page or action" });
   await box.fill("policy");
-  const option = page.getByRole("option", { name: "Policy Overview" });
+  const option = page.getByRole("dialog", { name: "Command palette" }).getByRole("option").first();
+  await expect(option).toContainText("Policy");
   await expect(option).toHaveAttribute("aria-selected", "true");
   const active = await box.getAttribute("aria-activedescendant");
   expect(active).toBe(await option.getAttribute("id"));

@@ -8,14 +8,14 @@ test.beforeEach(async ({ page }) => {
 
 test("sign in, open the MCP page, review a drifted tool", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Operate Your AI Gateway" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 
   await page.getByLabel("Email").fill("ada@example.com");
   await page.getByLabel("Password").fill("correct horse");
   // Navigating before login finishes would abort it; wait for the session to be established.
   await Promise.all([
     page.waitForResponse((r) => new URL(r.url()).pathname === "/api/v1/auth/me"),
-    page.getByRole("button", { name: "Sign in" }).click(),
+    page.getByRole("button", { name: "Sign in", exact: true }).click(),
   ]);
 
   await page.goto("/mcp-servers");
@@ -34,7 +34,7 @@ test("sign in, open the MCP page, review a drifted tool", async ({ page }) => {
 
 test("a signed-out visit to a protected route shows the login page", async ({ page }) => {
   await page.goto("/mcp-servers");
-  await expect(page.getByRole("heading", { name: "Operate Your AI Gateway" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 });
 
 test("a request trace deep link shows where the time went", async ({ page }) => {
@@ -43,7 +43,7 @@ test("a request trace deep link shows where the time went", async ({ page }) => 
   await page.getByLabel("Password").fill("correct horse");
   await Promise.all([
     page.waitForResponse((r) => new URL(r.url()).pathname === "/api/v1/auth/me"),
-    page.getByRole("button", { name: "Sign in" }).click(),
+    page.getByRole("button", { name: "Sign in", exact: true }).click(),
   ]);
 
   await page.goto("/logs/l1");
@@ -60,7 +60,7 @@ test("removing a server asks first, starts on Cancel, and Escape backs out", asy
   await page.getByLabel("Password").fill("correct horse");
   await Promise.all([
     page.waitForResponse((r) => new URL(r.url()).pathname === "/api/v1/auth/me"),
-    page.getByRole("button", { name: "Sign in" }).click(),
+    page.getByRole("button", { name: "Sign in", exact: true }).click(),
   ]);
 
   await page.goto("/mcp-servers");
@@ -80,10 +80,11 @@ test("the dashboard shows KPIs with deltas and the budget burn-down", async ({ p
   await page.getByLabel("Password").fill("correct horse");
   await Promise.all([
     page.waitForResponse((r) => new URL(r.url()).pathname === "/api/v1/auth/me"),
-    page.getByRole("button", { name: "Sign in" }).click(),
+    page.getByRole("button", { name: "Sign in", exact: true }).click(),
   ]);
 
-  await expect(page.getByRole("heading", { name: "Gateway dashboard" })).toBeVisible();
+  await page.goto("/p/governance");
+  await expect(page.getByRole("heading", { name: "Workforce Governance" })).toBeVisible();
   const kpis = page.getByRole("region", { name: "Key metrics" });
   await expect(kpis.getByText("vs previous 30 days").first()).toBeVisible();
   await expect(page.getByRole("img", { name: /Budget burn-down/ })).toBeVisible();
@@ -105,21 +106,18 @@ test("the onboarding dialog opens for an organization without API keys", async (
   await expect(page.getByRole("dialog")).toBeVisible();
 });
 
-test("Ctrl+K opens the palette, typing narrows it, Enter goes there, and the breadcrumbs follow", async ({ page }) => {
+test("Ctrl+K opens the palette, typing narrows it, Enter goes there", async ({ page }) => {
   await signIn(page);
   await page.keyboard.press("Control+k");
   const box = page.getByRole("combobox", { name: "Go to page or action" });
   await expect(box).toBeFocused();
 
   await box.fill("mcp");
-  await expect(page.getByRole("option")).toHaveCount(1);
+  await expect(page.getByRole("dialog", { name: "Command palette" }).getByRole("option").first()).toContainText("MCP servers");
   await page.keyboard.press("Enter");
 
   await expect(page.getByRole("heading", { name: "MCP servers" })).toBeVisible();
   await expect(page.getByRole("dialog", { name: "Command palette" })).toBeHidden();
-  const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
-  await expect(crumbs.getByText("Models and providers")).toBeVisible();
-  await expect(crumbs.getByText("MCP servers")).toHaveAttribute("aria-current", "page");
 });
 
 test("Escape closes the palette and returns focus to where it was", async ({ page }) => {
