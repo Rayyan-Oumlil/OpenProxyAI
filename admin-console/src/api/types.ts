@@ -109,6 +109,8 @@ export type AnalyticsResponse = {
 };
 
 export type RequestLogItem = {
+  /** Filled for admins, and on the caller's own requests. */
+  user_email?: string | null;
   id: string;
   created_at: string;
   model: string;

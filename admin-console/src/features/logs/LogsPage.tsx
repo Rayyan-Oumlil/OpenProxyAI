@@ -187,6 +187,7 @@ function LogsView() {
         ),
     },
     { key: "tokens", header: "Tokens", align: "right", mono: true, cell: (row) => row.total_tokens.toLocaleString() },
+    { key: "person", header: "Person", cell: (row) => row.user_email ?? "—" },
     { key: "latency", header: "Latency", align: "right", mono: true, cell: (row) => (row.latency_ms != null ? formatLatency(row.latency_ms) : "—") },
     { key: "cost", header: "Cost", align: "right", mono: true, cell: (row) => formatCost(row.cost_usd) },
   ];

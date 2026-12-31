@@ -184,3 +184,11 @@ describe("LogsPage search and latency", () => {
     await waitFor(() => expect(logCalls().some((path) => path.includes("q=timeout"))).toBe(true));
   });
 });
+
+describe("LogsPage people", () => {
+  it("says who sent each request, when the gateway says", async () => {
+    mockApi(() => pageOf([row({ user_email: "ada@example.com" } as never)]));
+    renderPage();
+    expect(await screen.findByRole("cell", { name: "ada@example.com" })).toBeTruthy();
+  });
+});
