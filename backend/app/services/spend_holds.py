@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 
 _MICROS = Decimal("1000000")
 _DAILY_TTL_SECONDS = 48 * 3600
-_MONTHLY_TTL_SECONDS = 60 * 24 * 3600
+MONTHLY_TTL_SECONDS = 60 * 24 * 3600
 
 
 def estimate_cost_usd(model: str, prompt_tokens: int, completion_tokens: int, units: int = 1) -> Decimal:
@@ -56,12 +56,18 @@ class Exhausted:
 	only_held: bool  # the money is not spent yet: it is held by requests still in progress
 
 
+def org_month_key(org_id: Any, now: datetime | None = None) -> str:
+	"""What the company has spent this month."""
+	return f"rl:usd:org-month:{org_id}:{(now or datetime.now(UTC)).strftime('%Y-%m')}"
+
+
 def _spend_keys(org_id: Any, user_id: Any, team_id: Any) -> list[tuple[str, int]]:
 	now = datetime.now(UTC)
 	day = now.strftime("%Y-%m-%d")
 	keys = [(f"rl:usd:{org_id}:{day}", _DAILY_TTL_SECONDS), (f"rl:usd:user:{user_id}:{day}", _DAILY_TTL_SECONDS)]
+	keys.append((org_month_key(org_id, now), MONTHLY_TTL_SECONDS))
 	if team_id is not None:
-		keys.append((f"rl:usd:team:{team_id}:{now.strftime('%Y-%m')}", _MONTHLY_TTL_SECONDS))
+		keys.append((f"rl:usd:team:{team_id}:{now.strftime('%Y-%m')}", MONTHLY_TTL_SECONDS))
 	return keys
 
 

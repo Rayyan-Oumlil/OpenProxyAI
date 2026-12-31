@@ -44,6 +44,7 @@ from app.schemas.conversation import (
 	TurnResponse,
 )
 from app.services import behavior as behavior_mod
+from app.services import org_budget
 from app.services.context_reuse import blocks_sharing
 from app.services.admin_audit_service import get_ip, log_admin_action
 from app.services.request_gate import behavior_headers
@@ -367,7 +368,7 @@ def _context_summary(package: ConversationContextPackage) -> ContextSummary:
 	)
 
 
-async def _rate_limit(redis, user, policy, model: str, estimated_tokens: int, answer_tokens: int | None, holds: list[SpendHold]) -> None:
+async def _rate_limit(db: AsyncSession, redis, user, policy, model: str, estimated_tokens: int, answer_tokens: int | None, holds: list[SpendHold]) -> None:
 	hold = SpendHold(
 		redis, str(user.org_id), str(user.id), None,
 		estimate_cost_usd(model, estimated_tokens, answer_tokens or settings.BUDGET_HOLD_COMPLETION_TOKENS),
@@ -378,6 +379,7 @@ async def _rate_limit(redis, user, policy, model: str, estimated_tokens: int, an
 		max_rpm=settings.DEFAULT_RATE_LIMIT_RPM, max_tpm=settings.DEFAULT_RATE_LIMIT_TPM,
 		max_daily_budget_usd=Decimal(str(settings.DEFAULT_BUDGET_DAILY_USD)), user_daily_budget_usd=getattr(user, "budget_daily_usd", None),
 		model=model, policy_config=policy, hold=hold,
+		org_budget_monthly_usd=await org_budget.monthly_budget(db, redis, user.org_id),
 	)
 	if not ok:
 		raise HTTPException(
@@ -479,7 +481,7 @@ async def add_turn(
 		user_id=current_user.id, model=payload.model, content=payload.content, asserted_class=payload.data_class, policy=policy,
 		system_prompt=payload.system_prompt or conversation.system_prompt, temperature=payload.temperature, max_tokens=payload.max_tokens,
 		behavior=behavior, token_budget=payload.max_context_tokens or DEFAULT_CONTEXT_TOKENS,
-		before_call=lambda tokens: _rate_limit(redis, current_user, policy, payload.model, tokens, payload.max_tokens, holds),
+		before_call=lambda tokens: _rate_limit(db, redis, current_user, policy, payload.model, tokens, payload.max_tokens, holds),
 	)
 	if payload.stream:
 		try:

@@ -99,7 +99,7 @@ Yes. Streaming responses pass through, and a streamed request is checked against
 
 ### How do I cap spend?
 
-Set daily dollar budgets for the organization and for users, and monthly budgets for teams. A request over a limit gets HTTP 429 with a `limit_type`, and a streamed request whose estimate exceeds the remaining budget gets 402. See [rate limiting and budgets](/core-concepts/rate-limiting-and-budgets).
+Set daily dollar budgets for the organization and for users, and monthly budgets for the organization and for teams. A request over a limit gets HTTP 429 with a `limit_type`, and a streamed request whose estimate exceeds the remaining budget gets 402. See [rate limiting and budgets](/core-concepts/rate-limiting-and-budgets).
 
 ### What are the default limits?
 

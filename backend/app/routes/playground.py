@@ -22,6 +22,7 @@ from app.schemas.playground import (
     PromptTemplateUpdate,
 )
 from app.services import behavior as behavior_mod
+from app.services import org_budget
 from app.services.classification_service import classify_chat_request
 from app.services.llm_service import llm_service, split_model
 from app.services.model_listing import available_models, is_chat_model
@@ -416,6 +417,7 @@ async def playground_compare(
         model=payload.models[0] if payload.models else "",
         policy_config=policy_config,
         hold=hold,
+        org_budget_monthly_usd=await org_budget.monthly_budget(db, redis, current_user.org_id),
     )
     if not ok:
         raise HTTPException(

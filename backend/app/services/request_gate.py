@@ -30,6 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.services import behavior as behavior_mod
 from app.services import llm_service as ls
+from app.services import org_budget
 from app.services.policy_service import PolicyDecision, policy_store
 from app.services.rate_limiter import rate_limiter_service
 from app.services.spend_holds import SpendHold
@@ -84,11 +85,13 @@ async def admit(
 		return gate
 	with timer.stage("rate_limit"):
 		hold = SpendHold(redis, str(user.org_id), str(user.id), str(team_id) if team_id else None, estimate_cost())
+		company_budget = await org_budget.monthly_budget(db, redis, user.org_id)
 		ok, headers, limit_type, limit_detail, retry_after = await rate_limiter_service.check_limits(
 			redis=redis, org_id=str(user.org_id), user_id=str(user.id), request_tokens_estimate=max(estimate_tokens, 1),
 			max_rpm=settings.DEFAULT_RATE_LIMIT_RPM, max_tpm=settings.DEFAULT_RATE_LIMIT_TPM,
 			max_daily_budget_usd=Decimal(str(settings.DEFAULT_BUDGET_DAILY_USD)), user_daily_budget_usd=getattr(user, "budget_daily_usd", None),
 			team_id=str(team_id) if team_id else None, team_budget_monthly_usd=team_budget, model=model_of(), policy_config=gate.config, hold=hold,
+			org_budget_monthly_usd=company_budget,
 		)
 	gate.hold = hold if ok else None
 	gate.rl_headers = {**headers, "X-OpenProxyAI-Data-Class": gate.classification.data_class, **ls.LLMService._route_headers(gate.routing), **behavior_headers(gate.behavior)}

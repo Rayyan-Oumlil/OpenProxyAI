@@ -38,6 +38,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.schemas.chat import ChatCompletionRequest
 from app.services import behavior as behavior_mod
+from app.services import org_budget
 from app.services.audit_logger import log_request
 from app.services.classification_service import Classification, classify_chat_request
 from app.services.cost_tracker import cost_tracker_service
@@ -148,6 +149,10 @@ async def plan_call(
 
 	metadata: dict[str, Any] = {"source": source, **(extra_metadata or {})}
 	try:
+		# Admission checks this for client requests; eval runs and judge calls only come through here.
+		if await org_budget.used_up(db, redis, org_id):
+			await _log(redis, request_id, org_id, user_id, model, provider, metadata, started, status_code=429, error=org_budget.REFUSAL)
+			return RunOutcome(error=org_budget.REFUSAL, latency_ms=_elapsed_ms(started))
 		if check_policy:
 			decision = await policy_service.evaluate_chat_request(request, policy_config)
 			if not decision.allowed:

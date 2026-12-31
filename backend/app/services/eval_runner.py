@@ -30,6 +30,7 @@ from app.models.dataset import DatasetItem
 from app.models.evaluation import EvalRun, EvalRunItem
 from app.models.organization import Organization
 from app.services import evaluators
+from app.services import org_budget
 from app.services.model_runner import run_prompt
 from app.services.policy_service import policy_store
 
@@ -82,6 +83,9 @@ async def _score_item(
 	async with org_scoped_session(org_id) as db:
 		current = await db.scalar(select(EvalRun.status).where(EvalRun.id == run.id))
 		if state["stop"] or current != "running":
+			return
+		if await org_budget.used_up(db, redis, org_id):
+			state["stop"], state["error"] = "budget_exceeded", "the organization's monthly budget is used up"
 			return
 		messages = ([{"role": "system", "content": run.system_prompt}] if run.system_prompt else []) + list(item.messages)
 		outcome = await run_prompt(
@@ -145,7 +149,7 @@ async def execute_run(run_id: uuid.UUID, org_id: uuid.UUID, user_id: uuid.UUID, 
 			))
 			db.expunge_all()  # the rows are read-only copies from here on
 
-		state: dict[str, Any] = {"stop": None}
+		state: dict[str, Any] = {"stop": None, "error": None}
 		gate = asyncio.Semaphore(CONCURRENCY)
 
 		async def one(item: DatasetItem) -> None:
@@ -153,7 +157,7 @@ async def execute_run(run_id: uuid.UUID, org_id: uuid.UUID, user_id: uuid.UUID, 
 				await _score_item(run, item, org_id, user_id, redis, policy_config, state)
 
 		await asyncio.gather(*(one(item) for item in items))
-		await _finish(org_id, run_id, state["stop"] or "completed")
+		await _finish(org_id, run_id, state["stop"] or "completed", state["error"])
 	except Exception as exc:
 		logger.exception("eval run %s failed", run_id)
 		try:

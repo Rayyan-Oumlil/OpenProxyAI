@@ -323,6 +323,22 @@ async def test_a_batch_stops_when_the_users_own_daily_budget_is_used_up(tenants,
 	assert provider.calls == []
 
 
+async def set_company_budget(org_id, usd: str):
+	from app.models.organization import Organization
+
+	async with SystemSessionLocal() as session:
+		await session.execute(update(Organization).where(Organization.id == org_id).values(budget_monthly_usd=Decimal(usd)))
+		await session.commit()
+
+
+async def test_a_batch_stops_when_the_company_monthly_budget_is_used_up(tenants, provider):
+	await set_company_budget(tenants.a, "0")
+	async with Client(tenants.a, tenants.user_a) as c:
+		job = await run(c, *[line(f"l{i}") for i in range(5)])
+		assert job["status"] == "budget_exceeded" and "monthly budget" in job["error"] and job["request_counts"]["completed"] == 0
+	assert provider.calls == []
+
+
 async def test_a_batch_stops_when_its_owner_is_deactivated_mid_run(tenants, provider):
 	provider.delay = 0.2
 	async with Client(tenants.a, tenants.user_a) as c:

@@ -36,7 +36,7 @@ class Reply:
 
 
 @pytest.fixture
-def case(monkeypatch):
+def case(monkeypatch, no_company_budget):
 	seen = SimpleNamespace(calls=[], key_requests=[], limit_checks=[], policy=PolicyConfig(), registry=[], limited=False, error=None)
 
 	async def provider(**kwargs):

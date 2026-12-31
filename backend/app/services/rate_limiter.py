@@ -1,4 +1,4 @@
-"""Redis rate limiter with fixed-window RPM, TPM, and daily org/user budget checks."""
+"""Redis rate limiter with fixed-window RPM and TPM, and the money budgets (company month, org day, user day, team month)."""
 
 import time
 import uuid
@@ -7,7 +7,7 @@ from decimal import Decimal
 
 from redis.asyncio import Redis
 
-from app.services.spend_holds import Budget, SpendHold
+from app.services.spend_holds import Budget, SpendHold, org_month_key
 
 
 class RateLimiterService:
@@ -27,9 +27,10 @@ class RateLimiterService:
 
 	def _budget_refusal(self, limit_type: str, now: datetime) -> tuple[int, str]:
 		"""When the budget resets, and what to tell the caller."""
-		if limit_type == "team_budget_monthly_usd":
+		monthly = {"org_budget_monthly_usd": "Company", "team_budget_monthly_usd": "Team"}
+		if limit_type in monthly:
 			next_month = (now.replace(day=1) + timedelta(days=32)).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-			return int(next_month.timestamp()), "Team monthly budget reached. Resets at start of next month."
+			return int(next_month.timestamp()), f"{monthly[limit_type]} monthly budget reached. Resets at start of next month."
 		who = "user" if limit_type == "user_budget_daily_usd" else "org"
 		return self._next_day_reset_epoch(now), f"Daily {who} budget reached. Resets in {{retry_after}} seconds."
 
@@ -72,6 +73,7 @@ class RateLimiterService:
 		model: str | None = None,
 		policy_config: object | None = None,
 		hold: SpendHold | None = None,
+		org_budget_monthly_usd: Decimal | None = None,
 	) -> tuple[bool, dict[str, str], str | None, str | None, int | None]:
 		now = datetime.now(UTC)
 		now_ms = int(time.time() * 1000)
@@ -276,6 +278,9 @@ class RateLimiterService:
 
 		# Money budgets, last, so a request refused above holds nothing. Spend plus what requests in flight hold must leave room.
 		budgets = [Budget("budget_daily_usd", org_usd_key, f"rl:hold:org:{org_id}", max_daily_budget_usd)]
+		if org_budget_monthly_usd is not None:
+			# First, so a company out of money for the month is not told to come back tomorrow.
+			budgets.insert(0, Budget("org_budget_monthly_usd", org_month_key(org_id, now), f"rl:hold:org-month:{org_id}", org_budget_monthly_usd))
 		if user_daily_budget_usd is not None:
 			budgets.append(Budget("user_budget_daily_usd", user_usd_key, f"rl:hold:user:{user_id}", user_daily_budget_usd))
 		if team_id is not None and team_budget_monthly_usd is not None:

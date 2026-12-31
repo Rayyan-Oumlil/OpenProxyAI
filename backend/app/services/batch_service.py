@@ -25,12 +25,14 @@ from decimal import Decimal
 from typing import Any, Final
 
 from sqlalchemy import delete, func, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.database import AsyncSessionLocal, org_scoped_session
 from app.models.batch import BatchFile, BatchJob, BatchResult
 from app.models.organization import Organization
 from app.models.user import User
+from app.services import org_budget
 from app.services.cost_tracker import cost_tracker_service
 from app.services.model_runner import run_prompt
 from app.services.policy_service import policy_store
@@ -160,8 +162,10 @@ async def _finish(org_id: uuid.UUID, job_id: uuid.UUID, status: str, error: str 
 		await db.commit()
 
 
-async def _daily_budget_spent(redis: Any, org_id: uuid.UUID, user_id: uuid.UUID, user_budget: Decimal | None) -> str | None:
-	"""Why no more lines may run today, or None. A batch must not be a way around the daily budgets live requests are held to."""
+async def _budget_spent(db: AsyncSession, redis: Any, org_id: uuid.UUID, user_id: uuid.UUID, user_budget: Decimal | None) -> str | None:
+	"""Why no more lines may run, or None. A batch must not be a way around the budgets live requests are held to."""
+	if await org_budget.used_up(db, redis, org_id):
+		return "the organization's monthly budget is used up"
 	if await cost_tracker_service.get_org_spend_today(redis, org_id) >= Decimal(str(settings.DEFAULT_BUDGET_DAILY_USD)):
 		return "the organization's daily budget is used up"
 	if user_budget is not None and not await cost_tracker_service.check_user_budget(redis, user_id, user_budget):
@@ -173,7 +177,7 @@ async def _run_line(line: Line, job_id: uuid.UUID, org_id: uuid.UUID, user_id: u
 	"""One line through the model runner and its recorded result. Never raises.
 
 	The policy is read afresh for every line (it is cached for a minute), and the owner must still be active, so a policy change or
-	a deactivated user takes effect mid-batch instead of after it. The org's and the user's daily budgets are checked first."""
+	a deactivated user takes effect mid-batch instead of after it. The budgets are checked first."""
 	async with org_scoped_session(org_id) as db:
 		status = await db.scalar(select(BatchJob.status).where(BatchJob.id == job_id))
 		if state["stop"] or status != "in_progress":
@@ -182,7 +186,7 @@ async def _run_line(line: Line, job_id: uuid.UUID, org_id: uuid.UUID, user_id: u
 		if owner is None or not owner.is_active:
 			state["stop"], state["error"] = "failed", "the owner of this batch is no longer active"
 			return
-		over = await _daily_budget_spent(redis, org_id, user_id, getattr(owner, "budget_daily_usd", None))
+		over = await _budget_spent(db, redis, org_id, user_id, getattr(owner, "budget_daily_usd", None))
 		if over:
 			state["stop"], state["error"] = "budget_exceeded", over
 			return

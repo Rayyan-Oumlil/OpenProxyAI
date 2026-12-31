@@ -12,20 +12,20 @@ Budgets are daily or monthly spending caps, enforced per request. When a budget 
 
 | Level | Type | Scope | Field |
 |-------|------|-------|-------|
-| Organization | Daily | All users in org | `Organization.budget_monthly_usd` |
+| Organization | Daily | All users in org | `DEFAULT_BUDGET_DAILY_USD` (deployment setting) |
 | Organization | Monthly | All users in org | `Organization.budget_monthly_usd` |
 | User | Daily | Individual user | `User.budget_daily_usd` |
-| User | Monthly | Individual user | `User.budget_monthly_usd` |
+| User | Monthly | Individual user | `User.budget_monthly_usd` (stored, not enforced) |
 | Team | Monthly | Requests with team context | `Team.budget_monthly_usd` |
 | Team | RPM/TPM | Requests with team context | Policy `per_team_limits` |
 
 Currently implemented:
 
+- **Organization monthly budget:** Tracks `rl:usd:org-month:{org_id}:{YYYY-MM}` in Redis; every call to a model is refused once it is used up (`null` is no cap, `0` stops every paid call)
 - **Organization daily budget:** Tracks `rl:usd:{org_id}:{YYYY-MM-DD}` in Redis
 - **User daily budget:** Tracks `rl:usd:user:{user_id}:{YYYY-MM-DD}` in Redis
 - **Team monthly budget:** Tracks `rl:usd:team:{team_id}:{YYYY-MM}` in Redis when request has `team_id`
 - **Team RPM/TPM:** When policy has `per_team_limits: {rpm, tpm}`, requests with team context are rate-limited per team
-- **Organization monthly budget:** Configured but enforced by plan limits
 
 ## Setting Organization Budget
 
@@ -40,7 +40,7 @@ curl -X PATCH http://localhost:8000/api/v1/organizations/current \
   }'
 ```
 
-This budget applies to all users in the organization. Users can have individual daily budgets that supersede the org limit.
+This budget applies to all users in the organization. Users can also have their own daily budget; whichever is reached first refuses the request.
 
 ## Setting User Budget
 
@@ -195,7 +195,7 @@ curl -X GET http://localhost:8000/api/v1/analytics/overview \
 
 ## Budget Exceeded Response
 
-When a budget is exceeded (daily or user), the request is rejected:
+When a budget is exceeded, the request is rejected. `limit_type` names it: `org_budget_monthly_usd`, `budget_daily_usd`, `user_budget_daily_usd` or `team_budget_monthly_usd`.
 
 ```
 HTTP 429 Too Many Requests

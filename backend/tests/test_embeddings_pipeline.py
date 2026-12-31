@@ -36,7 +36,7 @@ def entry(model_id=MODEL, level="internal", key_id=None):
 
 
 @pytest.fixture
-def world(monkeypatch):
+def world(monkeypatch, no_company_budget):
 	seen = SimpleNamespace(calls=[], key_requests=[], limit_checks=[], policy=PolicyConfig(), registry=[], limited=False, reply=None, error=None, key_error=None)
 
 	async def aembedding(**kwargs):

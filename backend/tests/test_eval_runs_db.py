@@ -295,6 +295,16 @@ async def test_the_run_stops_when_its_spending_cap_is_reached(tenants, started, 
 	assert final["cost_usd"] == pytest.approx(1.2)  # the third item crossed the cap; no fourth started
 
 
+async def test_a_run_stops_when_the_company_monthly_budget_is_used_up(tenants, started, models):
+	async with SystemSessionLocal() as session:
+		await session.execute(text("UPDATE organizations SET budget_monthly_usd = 0 WHERE id = :id"), {"id": tenants.a})
+		await session.commit()
+	async with Api(tenants.a, tenants.user_a) as api:
+		dataset_id = await make_dataset(api, [(f"q{i}", f"a{i}") for i in range(3)])
+		final = await run_to_the_end(api, started, tenants.user_a, dataset_id=dataset_id, evaluator_id=await make_evaluator(api))
+	assert final["status"] == "budget_exceeded" and "monthly budget" in final["error"] and models.calls == []
+
+
 async def test_a_cancelled_run_starts_no_new_items_and_stays_cancelled(tenants, started, models):
 	async with Api(tenants.a, tenants.user_a) as api:
 		dataset_id = await make_dataset(api, [(f"q{i}", f"a{i}") for i in range(5)])

@@ -25,7 +25,7 @@ def completion(text="4", prompt_tokens=7, completion_tokens=2):
 
 
 @pytest.fixture
-def world(monkeypatch):
+def world(monkeypatch, no_company_budget):
 	"""The provider, key selection, policy, metering and audit log, all replaced, recording what happens."""
 	seen = SimpleNamespace(calls=[], logs=[], key_requests=[])
 

@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi import HTTPException
 
-from app.services import rate_limiter, request_gate
+from app.services import org_budget, rate_limiter, request_gate
 from app.services.policy_service import PolicyConfig, PolicyDecision, policy_store
 from app.services.routing_service import RoutingDecision
 from app.services.stage_timing import StageTimer
@@ -36,7 +36,11 @@ def steps(monkeypatch):
 		s.limit_kwargs = kwargs
 		return (False, {"X-RL": "1"}, "rpm", "slow", 3) if s.limited else (True, {"X-RL": "1"}, None, None, None)
 
+	async def monthly_budget(db, redis, org_id):
+		return Decimal("60")
+
 	monkeypatch.setattr(policy_store, "load", load)
+	monkeypatch.setattr(org_budget, "monthly_budget", monthly_budget)
 	monkeypatch.setattr(rate_limiter.rate_limiter_service, "check_limits", check_limits)
 	return s
 
@@ -71,6 +75,7 @@ async def test_the_steps_run_in_order_and_the_result_carries_what_each_decided(s
 	assert steps.order == ["load", "evaluate", "classify", "route", "between", "rate_limit"] and gate.refusal is None
 	assert gate.classification.data_class == "internal" and gate.rl_headers["X-OpenProxyAI-Data-Class"] == "internal" and gate.rl_headers["X-RL"] == "1"
 	assert steps.limit_kwargs["request_tokens_estimate"] == 7 and steps.limit_kwargs["team_budget_monthly_usd"] == Decimal("9")
+	assert steps.limit_kwargs["org_budget_monthly_usd"] == Decimal("60")
 	assert gate.hold is not None and gate.hold is steps.limit_kwargs["hold"]  # the caller settles what the limits held
 
 

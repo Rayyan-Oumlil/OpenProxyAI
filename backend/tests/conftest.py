@@ -241,3 +241,14 @@ async def tenants():
 	async with SystemSessionLocal() as session:
 		await session.execute(text("DELETE FROM organizations WHERE id IN (:a, :b)"), {"a": ids.a, "b": ids.b})
 		await session.commit()
+
+
+@pytest.fixture
+def no_company_budget(monkeypatch):
+	"""For tests whose database is a mock: the organization has no monthly budget."""
+	from app.services import org_budget
+
+	async def monthly_budget(db, redis, org_id):
+		return None
+
+	monkeypatch.setattr(org_budget, "monthly_budget", monthly_budget)

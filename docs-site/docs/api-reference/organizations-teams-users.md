@@ -36,7 +36,7 @@ The `GET` returns your plan, data region, monthly budget, settings and billing s
 |---|---|
 | `id`, `name`, `slug` | Identity of the organization |
 | `plan` | `community`, `team`, `business`, `enterprise` or `metered` |
-| `budget_monthly_usd` | Organization-wide monthly budget, or `null` |
+| `budget_monthly_usd` | Organization-wide monthly budget: paid calls are refused once it is used up. `null` is no cap, `0` stops them all |
 | `data_region` | `us`, `eu`, `ap` or `null` (see [Data residency](/security/data-residency)) |
 | `settings` | Free-form settings object. Webhook secrets are never included |
 | `is_active` | Whether the organization is active |

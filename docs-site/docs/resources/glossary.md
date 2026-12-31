@@ -29,7 +29,7 @@ A batch API runs many requests as one asynchronous job, usually at lower priorit
 
 ### Budget
 
-A budget is a spending ceiling for a period. OpenProxyAI enforces a daily dollar budget for the organization, a daily budget per user and a monthly budget per team, and answers with HTTP 429 and a `limit_type` when one is reached. See [rate limiting and budgets](/core-concepts/rate-limiting-and-budgets).
+A budget is a spending ceiling for a period. OpenProxyAI enforces a daily and a monthly dollar budget for the organization, a daily budget per user and a monthly budget per team, and answers with HTTP 429 and a `limit_type` when one is reached. See [rate limiting and budgets](/core-concepts/rate-limiting-and-budgets).
 
 ### Caching (exact and semantic)
 

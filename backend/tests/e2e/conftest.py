@@ -109,13 +109,14 @@ def make_tenant() -> Callable[..., Tenant]:
         org_settings: dict[str, Any] | None = None,
         data_region: str = "us",
         user_budget_daily_usd: str | None = None,
+        org_budget_monthly_usd: str | None = None,
     ) -> Tenant:
         full_key, key_hash, key_prefix = generate_api_key()
         suffix = uuid.uuid4().hex[:10]
         admin_password = f"E2e-{secrets.token_urlsafe(12)}-1!"
 
         async def seed(session: AsyncSession) -> uuid.UUID:
-            org = Organization(name=f"e2e-{suffix}", slug=f"e2e-{suffix}", settings=org_settings or {}, data_region=data_region)
+            org = Organization(name=f"e2e-{suffix}", slug=f"e2e-{suffix}", settings=org_settings or {}, data_region=data_region, budget_monthly_usd=org_budget_monthly_usd)
             session.add(org)
             await session.flush()
             user = User(org_id=org.id, email=f"{suffix}@e2e.example.com", password_hash=hash_password(admin_password), role="admin", is_active=True, budget_daily_usd=user_budget_daily_usd)

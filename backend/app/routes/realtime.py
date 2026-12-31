@@ -27,6 +27,7 @@ from starlette.websockets import WebSocketDisconnect
 from app.config import settings
 from app.database import AsyncSessionLocal
 from app.services import llm_service as ls
+from app.services import org_budget
 from app.services import realtime_pricing
 from app.services.auth_service import validate_api_key
 from app.services.classification_service import classify_text
@@ -164,6 +165,7 @@ async def realtime(ws: WebSocket) -> None:
 		started = time.perf_counter()
 		state: dict[str, Any] = {"config": await policy_store.load(org_id, db, redis), "checked": time.monotonic(), "classification": None}
 		config = state["config"]
+		company_budget = await org_budget.monthly_budget(db, redis, org_id)
 
 		def log(**fields: Any) -> Any:
 			return ls.log_request(
@@ -204,6 +206,7 @@ async def realtime(ws: WebSocket) -> None:
 				max_rpm=settings.DEFAULT_RATE_LIMIT_RPM, max_tpm=settings.DEFAULT_RATE_LIMIT_TPM,
 				max_daily_budget_usd=Decimal(str(settings.DEFAULT_BUDGET_DAILY_USD)), user_daily_budget_usd=user_budget,
 				team_id=str(team_id) if team_id else None, team_budget_monthly_usd=team_budget, model=model, policy_config=state["config"], hold=hold,
+				org_budget_monthly_usd=company_budget,
 			)
 			if ok:
 				holds.append(hold)

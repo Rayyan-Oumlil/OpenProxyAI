@@ -83,7 +83,7 @@ CASES = [
 
 
 @pytest.fixture(params=CASES, ids=lambda c: c[0])
-def case(request, monkeypatch):
+def case(request, monkeypatch, no_company_budget):
 	name, modality, make, fn, reply, model, level = request.param
 	seen = SimpleNamespace(calls=[], key_requests=[], limit_checks=[], policy=PolicyConfig(), registry=[], limited=False, error=None, reply=reply)
 

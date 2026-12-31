@@ -193,6 +193,17 @@ async def test_the_gateways_own_limits_stop_a_response_but_not_the_session(tenan
 	assert [e["type"] for e in provider.received] == ["response.create"]
 
 
+async def test_a_used_up_company_budget_refuses_the_session_before_the_provider(tenants, key, gateway, provider, logs):
+	async with SystemSessionLocal() as session:
+		from app.models.organization import Organization
+
+		await session.execute(update(Organization).where(Organization.id == tenants.a).values(budget_monthly_usd=0))
+		await session.commit()
+	async with await connect(gateway, key) as ws:
+		_code, reason = await closed_with(ws)
+	assert reason == "rate_limited:org_budget_monthly_usd" and provider.opened == 0
+
+
 async def test_a_key_revoked_while_a_session_is_open_ends_it(tenants, key, gateway, provider, monkeypatch):
 	monkeypatch.setattr(settings, "REALTIME_CHECK_SECONDS", 0.2)
 	async with await connect(gateway, key) as ws:
