@@ -19,7 +19,7 @@ class WebhookConfigRequest(BaseModel):
     @field_validator("events")
     @classmethod
     def valid_events(cls, v: list[str]) -> list[str]:
-        allowed = {"policy.violation", "budget.alert"}
+        allowed = {"policy.violation", "budget.alert", "alert.firing"}
         for event in v:
             if event not in allowed:
                 raise ValueError(f"Unknown event type: {event}. Allowed: {allowed}")

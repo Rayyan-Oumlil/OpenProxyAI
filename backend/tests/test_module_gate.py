@@ -21,6 +21,7 @@ GATED = {
 	"/api/v1/analytics/saved-queries": "governance",
 	"/api/v1/overview/governance": "governance",
 	"/api/v1/policy-plugins": "dlp",
+	"/api/v1/alert-rules": "observability",
 	"/api/v1/scores": "conversation_intelligence",
 	"/api/v1/evaluators": "conversation_intelligence",
 	"/api/v1/datasets": "knowledge_foundry",

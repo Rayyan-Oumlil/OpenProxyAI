@@ -52,6 +52,8 @@ from app.routes.analytics_query import router as analytics_query_router
 from app.routes.setup import router as setup_router
 from app.routes.overview import router as overview_router
 from app.routes.budgets import router as budgets_router
+from app.routes.alert_rules import router as alert_rules_router
+from app.services.alert_rules import run_alert_rules
 from app.routes.conversations import router as conversations_router
 from app.routes.spaces import router as spaces_router
 from app.routes.evaluation import evaluators_router, runs_router as eval_runs_router
@@ -267,6 +269,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         "interval",
         minutes=5,
         id="refresh_mv_daily_spend",
+        max_instances=1,
+        coalesce=True,
+    )
+    scheduler.add_job(
+        run_alert_rules,
+        "interval",
+        minutes=1,
+        id="alert_rules",
         max_instances=1,
         coalesce=True,
     )
@@ -497,6 +507,7 @@ app.include_router(teams_router)
 app.include_router(setup_router)
 app.include_router(overview_router)
 app.include_router(budgets_router)
+app.include_router(alert_rules_router)
 app.include_router(proxy_router)
 app.include_router(realtime_router)
 app.include_router(analytics_router)

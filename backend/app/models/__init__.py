@@ -8,6 +8,7 @@ from app.models.llm_provider_key import LLMProviderKey
 from app.models.request_log import RequestLog
 from app.models.request_decision import RequestDecision
 from app.models.job import Job
+from app.models.alert_rule import AlertFiring, AlertRule
 from app.models.notification import Notification
 from app.models.saved_query import SavedQuery
 from app.models.sso_connection import SSOConnection
@@ -54,6 +55,8 @@ __all__ = [
     "RequestDecision",
     "Job",
     "Notification",
+    "AlertRule",
+    "AlertFiring",
     "SavedQuery",
     "SSOConnection",
     "UserInvite",
