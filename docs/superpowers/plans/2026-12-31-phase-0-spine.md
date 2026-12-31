@@ -22,8 +22,7 @@ Not covered: requests refused before authentication (no organization), and MCP t
 
 ## 0.2 Lists and time series
 
-1. `tests/test_paging.py`: cursor round trip, `limit` capped at 200, a bad cursor is a 400. Then `app/schemas/paging.py`.
-2. `tests/test_timeseries.py`: empty hour and day buckets are zero, another org's rows are not counted, one parser for `from` and `to`. Then `app/services/timeseries.py`.
+Built. `app/schemas/paging.py` (`CursorPage`, `list_params`, `paginate`) and `app/services/timeseries.py` (`parse_range`, `bucketed`). The page class is not called `Page` because the numbered one in `schemas/logs.py` still serves three screens; task 1.4 starts moving them. Times are naive UTC.
 
 ## 0.3 Durable jobs
 

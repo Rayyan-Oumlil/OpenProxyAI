@@ -6,7 +6,7 @@ Full plan: [superpowers/plans/2026-12-31-console-backend.md](superpowers/plans/2
 
 Work from the `feat/console-screens` branch: the new console screens are there and not yet on `main`. Then paste:
 
-> Read docs/BUILD_PLAN.md and the full plan it links. Continue phase 0 at task 0.2, test first. Do not push or deploy without asking me.
+> Read docs/BUILD_PLAN.md and the full plan it links. Continue phase 0 at task 0.3, test first. Do not push or deploy without asking me.
 
 ## Where things stand (2026-12-31)
 
@@ -15,7 +15,7 @@ Work from the `feat/console-screens` branch: the new console screens are there a
 | Product modules (turn features on per organization) | Committed, off by default |
 | Company monthly budget (part of phase 2) | Live on the API since 31 Dec |
 | New console screens in `admin-console/` | Built (31 Dec), checked in demo mode only. On branch `feat/console-screens`; keep it off `main` until task 1.13 |
-| Backend plan, phases 0 to 9 | Task 0.1 (decision records) built on `feat/console-screens`, not deployed; migration `f3a4b5c6d7e8`. Next: 0.2, steps in [the phase 0 plan](superpowers/plans/2026-12-31-phase-0-spine.md) |
+| Backend plan, phases 0 to 9 | Task 0.1 (decision records) built on `feat/console-screens`, not deployed; migration `f3a4b5c6d7e8`. 0.2 (lists and time series) built too. Next: 0.3, steps in [the phase 0 plan](superpowers/plans/2026-12-31-phase-0-spine.md) |
 
 ## Order
 
