@@ -12,6 +12,7 @@ from app.database import org_scoped_session
 from app.models.request_log import RequestLog
 from app.services.cost_tracker import cost_tracker_service
 from app.services.decision_log import decide, record
+from app.services.dlp_check import incident_of
 from app.services.policy_service import POLICY_BLOCK_STATUS
 from app.services.spend_batch_service import push_to_batch_queue, _serialize_log_entry
 from app.services.spend_holds import SpendHold, record_spend
@@ -85,6 +86,8 @@ async def _record_decision(**fields) -> None:
 		decision = decide(**fields)
 		async with org_scoped_session(decision.org_id) as db:
 			await record(db, decision)
+			for entry in (fields["metadata"].get("policy") or {}).get("dlp", []):
+				db.add(incident_of(decision, entry))
 			await db.commit()
 	except Exception:
 		import logging as _logging

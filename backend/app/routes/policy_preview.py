@@ -58,7 +58,7 @@ async def preview_policy(
 		classification = await classify_chat_request(request, enforcing, payload.data_class)
 	except ValueError as exc:  # InvalidDataClass; the schema already rejects unknown classes, so this is defence in depth
 		raise HTTPException(status_code=422, detail={"error": "invalid_data_class", "detail": str(exc)}) from exc
-	policy = await policy_service.evaluate_chat_request(request, enforcing)
+	policy = await policy_service.evaluate_chat_request(request, enforcing, can_mask=True)
 
 	candidates, region = await llm_service.routing_inputs(db, current_user.org_id, enforcing)
 	decision = route_decision(candidates, region, enforcing, classification.data_class, payload.model)

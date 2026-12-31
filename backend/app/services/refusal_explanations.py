@@ -26,6 +26,7 @@ _POLICY: Final[dict[str, str]] = {
 	"model_not_allowed": "The model you asked for is not approved by your organization's policy.",
 	"blocked_keyword": "This request contains wording that your organization's policy does not allow.",
 	"pii_detected": "This request appears to contain personal or sensitive data that your organization's policy does not allow to be sent.",
+	"dlp_blocked": "This request contains something one of your organization's data protection rules does not allow.",
 	"tool_blocked": "A tool in this request is not allowed by your organization's policy.",
 	"tool_not_allowed": "A tool in this request is not allowed by your organization's policy.",
 	"tool_taint_forced_sink": "A tool with side effects cannot be used right after untrusted tool output.",

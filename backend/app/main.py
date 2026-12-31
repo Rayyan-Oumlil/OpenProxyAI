@@ -52,6 +52,7 @@ from app.routes.analytics_query import router as analytics_query_router
 from app.routes.setup import router as setup_router
 from app.routes.overview import router as overview_router
 from app.routes.budgets import router as budgets_router
+from app.routes.dlp import router as dlp_router
 from app.routes.alert_rules import router as alert_rules_router
 from app.services.alert_rules import run_alert_rules
 from app.routes.conversations import router as conversations_router
@@ -507,6 +508,7 @@ app.include_router(teams_router)
 app.include_router(setup_router)
 app.include_router(overview_router)
 app.include_router(budgets_router)
+app.include_router(dlp_router)
 app.include_router(alert_rules_router)
 app.include_router(proxy_router)
 app.include_router(realtime_router)

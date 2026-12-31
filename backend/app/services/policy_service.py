@@ -9,7 +9,7 @@ import math
 import re
 import re as _re
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any, Optional
 
@@ -21,6 +21,7 @@ from app.config import settings
 from app.schemas.chat import ChatCompletionRequest, EmbeddingRequest
 from app.utils.logging import get_logger
 from app.services import behavior, pii_detection, presidio_service
+from app.services import dlp_check, dlp_engine, dlp_store
 from app.services.data_class import DATA_CLASSES, DEFAULT_DATA_CLASS
 from app.services.refusal_explanations import explain_policy
 
@@ -122,6 +123,13 @@ class PolicyConfig:
 	wasm_plugins: list[dict] = field(default_factory=list)
 	# Set when the policy is loaded for an org (not stored): which org's plugins to read.
 	org_id: uuid.UUID | None = field(default=None, compare=False, repr=False)
+	# The org's data protection rules, loaded with the policy (not stored in it). They apply whatever the enforcement mode.
+	dlp_rules: list = field(default_factory=list, compare=False, repr=False)
+
+	@property
+	def checks_answers(self) -> bool:
+		"""Whether an answer has to be read whole before any of it is delivered."""
+		return self.response_guardrails_enabled or any(r.applies_to in ("answers", "both") for r in self.dlp_rules)
 
 	@classmethod
 	def from_settings(cls) -> "PolicyConfig":
@@ -205,6 +213,17 @@ class PolicyStore:
 	"""Load and persist per-org policy config via Redis cache + PostgreSQL."""
 
 	async def load(
+		self,
+		org_id: uuid.UUID,
+		db: AsyncSession,
+		redis: Redis,
+	) -> PolicyConfig:
+		"""The effective policy for org_id, with its data protection rules."""
+		config = await self._load_policy(org_id, db, redis)
+		config.dlp_rules = await dlp_store.load(org_id, db, redis)
+		return config
+
+	async def _load_policy(
 		self,
 		org_id: uuid.UUID,
 		db: AsyncSession,
@@ -301,6 +320,9 @@ class PolicyDecision:
 	triggered_rules: list[str] | None = None
 	_mode: str = "off"
 	redacted_text: Optional[str] = None
+	findings: list[dict] = field(default_factory=list)  # data protection entries, see services/dlp_check.py
+	needs_mask: bool = False  # allowed only if the caller sends the masked text
+	enforced: bool = False  # a data protection rule's block holds in every enforcement mode
 
 	def as_metadata(self) -> dict[str, object]:
 		policy: dict[str, object] = {
@@ -313,6 +335,8 @@ class PolicyDecision:
 		}
 		if not self.allowed:
 			policy["explanation"] = explain_policy(self.reason_code)
+		if self.findings:
+			policy["dlp"] = self.findings
 		return {"policy": policy}
 
 
@@ -339,12 +363,16 @@ class PolicyService:
 		self,
 		request: ChatCompletionRequest,
 		config: PolicyConfig | None = None,
+		*,
+		can_mask: bool = False,
 	) -> PolicyDecision:
 		cfg = config or PolicyConfig.from_settings()
 		try:
 			text = self._extract_chat_text(request)
 		except PolicyScanLimitExceeded:
 			mode = cfg.enforcement_mode.lower().strip()
+			if any(r.action in ("mask", "block") for r in cfg.dlp_rules):
+				mode = "enforce"  # text that cannot be read cannot be shown to be free of what a rule stops
 			if mode == "off":
 				return PolicyDecision(allowed=True, action="allow", _mode=mode)
 			return self._decision_for_violation(
@@ -354,10 +382,47 @@ class PolicyService:
 				triggered_rules=["scan_limit"],
 			)
 		decision = await self._evaluate_off_loop(model=request.model, text=text, config=cfg)
-		if self._skip_injection(decision, cfg):
+		if not self._skip_injection(decision, cfg):
+			decision = await self._check_injection_async(text, cfg) or decision
+		return await self._apply_dlp_off_loop(decision, text, cfg, can_mask)
+
+	async def _apply_dlp_off_loop(self, decision: "PolicyDecision", text: str, config: PolicyConfig, can_mask: bool) -> "PolicyDecision":
+		"""Scanning with an org's patterns can take a while, so it leaves the event loop, like Presidio."""
+		if not config.dlp_rules and not decision.triggered_rules:
 			return decision
-		injection = await self._check_injection_async(text, cfg)
-		return injection if injection is not None else decision
+		return await asyncio.to_thread(self._apply_dlp, decision, text, config, can_mask)
+
+	def _apply_dlp(self, decision: "PolicyDecision", text: str, config: PolicyConfig, can_mask: bool) -> "PolicyDecision":
+		"""Add the data protection rules to the policy's verdict. They only ever restrict it."""
+		from_policy = dlp_check.policy_entries(text, decision.triggered_rules or [], config.blocked_keywords, not decision.allowed)
+		if not decision.allowed:
+			return replace(decision, findings=from_policy)
+		normalized, findings = dlp_engine.scan(text, config.dlp_rules, "prompts")
+		action = dlp_engine.strongest(findings)
+		if action is None:
+			return replace(decision, findings=from_policy) if from_policy else decision
+		found = from_policy + dlp_check.entries(normalized, findings)
+		triggered = list(decision.triggered_rules or []) + [f"dlp:{rule_id}" for rule_id in dict.fromkeys(f.rule_id for f in findings)]
+		names = ", ".join(dict.fromkeys(f.rule_name for f in findings if f.action == action))
+		if action == "block" or (action == "mask" and not can_mask):
+			return PolicyDecision(
+				allowed=False, action="block", reason_code="dlp_blocked", detail=f"Stopped by a data protection rule: {names}",
+				triggered_rules=triggered, findings=found, _mode=decision._mode,
+			)
+		return replace(
+			decision, action="log_only", reason_code=decision.reason_code or f"dlp_{action}", detail=decision.detail or f"Data protection rule: {names}",
+			triggered_rules=triggered, findings=found, needs_mask=action == "mask",
+		)
+
+	async def mask_and_check(self, request: Any, config: PolicyConfig, decision: "PolicyDecision", evaluate: Any) -> tuple[Any, "PolicyDecision"]:
+		"""When a rule masks, the request with its matches replaced. It is checked again as it will be sent: a match that could
+		not be replaced (inside encoded JSON, say) stops the request."""
+		if not (decision.allowed and decision.needs_mask):
+			return request, decision
+		rules = [r for r in config.dlp_rules if r.action == "mask"]
+		masked = type(request).model_validate(_mask_strings(request.model_dump(exclude_unset=True), rules))
+		again = await evaluate(masked)
+		return (masked, decision) if again.allowed else (request, again)
 
 	async def _evaluate_off_loop(self, model: str, text: str, config: PolicyConfig) -> PolicyDecision:
 		"""Presidio's NLP pass takes tens of milliseconds and would stall every other request on the event loop."""
@@ -419,14 +484,15 @@ class PolicyService:
 	) -> PolicyDecision:
 		return await self.evaluate_text_request(request.model, self.embedding_text(request), config)
 
-	async def evaluate_text_request(self, model: str, text: str, config: PolicyConfig | None = None) -> PolicyDecision:
+	async def evaluate_text_request(
+		self, model: str, text: str, config: PolicyConfig | None = None, *, can_mask: bool = False,
+	) -> PolicyDecision:
 		"""Policy for any request whose content is plain text: allowlist, keywords, PII, then the injection check."""
 		cfg = config or PolicyConfig.from_settings()
 		decision = await self._evaluate_off_loop(model=model, text=text, config=cfg)
-		if self._skip_injection(decision, cfg):
-			return decision
-		injection = await self._check_injection_async(text, cfg)
-		return injection if injection is not None else decision
+		if not self._skip_injection(decision, cfg):
+			decision = await self._check_injection_async(text, cfg) or decision
+		return await self._apply_dlp_off_loop(decision, text, cfg, can_mask)
 
 	@staticmethod
 	def _skip_injection(decision: "PolicyDecision", config: "PolicyConfig") -> bool:
@@ -493,7 +559,11 @@ class PolicyService:
 		return PolicyDecision(allowed=True, action="allow", _mode=mode)
 
 	def evaluate_tool_call(self, tool_name: str, arguments: dict, config: PolicyConfig) -> PolicyDecision:
-		"""Policy for an MCP tool call: block/allow patterns, then keyword and PII checks on the arguments."""
+		"""Policy for an MCP tool call: block/allow patterns, then keyword and PII checks on the arguments, then the rules."""
+		decision = self._evaluate_tool_call(tool_name, arguments, config)
+		return self._apply_dlp(decision, json.dumps(arguments, ensure_ascii=False, sort_keys=True), config, can_mask=False)
+
+	def _evaluate_tool_call(self, tool_name: str, arguments: dict, config: PolicyConfig) -> PolicyDecision:
 		mode = config.enforcement_mode.lower().strip()
 		if mode == "off":
 			return PolicyDecision(allowed=True, action="allow", _mode=mode)
@@ -619,6 +689,22 @@ class PolicyService:
 		return pii_detection.redact(text, pii_detection.selected_kinds(config.pii_entities))
 
 	def evaluate_response(self, response_text: str, config: "PolicyConfig") -> "PolicyDecision":
+		"""The rules that read answers, then the response guardrails on what is left after masking."""
+		normalized, findings = dlp_engine.scan(response_text, config.dlp_rules, "answers")
+		action = dlp_engine.strongest(findings)
+		if action is None:
+			return self._evaluate_guardrails(response_text, config)
+		found = dlp_check.entries(normalized, findings)
+		if action == "block":
+			return PolicyDecision(
+				allowed=False, action="block", reason_code="dlp_blocked", detail="Stopped by a data protection rule",
+				findings=found, enforced=True,
+			)
+		masked = dlp_engine.mask(normalized, findings) if action == "mask" else None
+		decision = self._evaluate_guardrails(masked or response_text, config)
+		return replace(decision, findings=found, redacted_text=decision.redacted_text or masked)
+
+	def _evaluate_guardrails(self, response_text: str, config: "PolicyConfig") -> "PolicyDecision":
 		"""
 		Evaluate policy on response text (after LLM completion).
 		Returns PolicyDecision with allowed=True if no violation.
@@ -681,6 +767,23 @@ class PolicyService:
 		_collect_strings(request.model_extra, parts)
 		_collect_strings(request.stop, parts)
 		return "\n".join(parts)
+
+
+_NEVER_MASKED = frozenset({"model", "role", "type", "id", "tool_call_id"})
+
+
+def _mask_strings(value: Any, rules: list) -> Any:
+	"""A copy of ``value`` with what the masking rules find replaced in every string it carries. Inline files are left as they are."""
+	if isinstance(value, str):
+		if value.startswith("data:"):
+			return value
+		normalized, findings = dlp_engine.scan(value, rules, "prompts")
+		return dlp_engine.mask(normalized, findings) if findings else value
+	if isinstance(value, list):
+		return [_mask_strings(item, rules) for item in value]
+	if isinstance(value, dict):
+		return {key: item if key in _NEVER_MASKED else _mask_strings(item, rules) for key, item in value.items()}
+	return value
 
 
 _MAX_JSON_LAYERS = 8  # JSON-inside-a-string nesting we will unwrap

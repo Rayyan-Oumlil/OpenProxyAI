@@ -1,0 +1,48 @@
+"""An organization's data protection rules, and each time one of them (or a policy check) caught something."""
+
+import uuid
+from datetime import datetime
+
+from sqlalchemy import Boolean, ForeignKey, Index, Integer, String, Text, text
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.sql import func
+
+from app.models.base import Base, UUIDPrimaryKeyMixin
+
+
+class DlpRule(UUIDPrimaryKeyMixin, Base):
+	__tablename__ = "dlp_rules"
+
+	org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
+	name: Mapped[str] = mapped_column(String(120), nullable=False)
+	kind: Mapped[str] = mapped_column(String(20), nullable=False)
+	config: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+	applies_to: Mapped[str] = mapped_column(String(10), nullable=False, server_default="prompts")
+	action: Mapped[str] = mapped_column(String(10), nullable=False, server_default="monitor")
+	enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+	version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
+	created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+	created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
+	updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now(), nullable=False)
+
+
+class DlpIncident(UUIDPrimaryKeyMixin, Base):
+	__tablename__ = "dlp_incidents"
+	__table_args__ = (Index("ix_dlp_incidents_org_created", "org_id", "created_at", "id"),)
+
+	org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
+	request_id: Mapped[uuid.UUID] = mapped_column(nullable=False)
+	rule_id: Mapped[str] = mapped_column(String(100), nullable=False)  # a rule's id, or the name of a policy check
+	rule_name: Mapped[str] = mapped_column(String(120), nullable=False)  # kept, so a deleted rule's incidents stay readable
+	rule_version: Mapped[int] = mapped_column(Integer, nullable=False)
+	severity: Mapped[str] = mapped_column(String(10), nullable=False)
+	user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+	channel: Mapped[str] = mapped_column(String(20), nullable=False)
+	action_taken: Mapped[str] = mapped_column(String(10), nullable=False)
+	state: Mapped[str] = mapped_column(String(20), nullable=False, server_default="open")
+	assignee_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+	note: Mapped[str | None] = mapped_column(Text)
+	excerpt_masked: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
+	created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
+	closed_at: Mapped[datetime | None] = mapped_column()

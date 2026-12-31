@@ -10,6 +10,7 @@ from app.models.request_decision import RequestDecision
 from app.models.job import Job
 from app.models.alert_rule import AlertFiring, AlertRule
 from app.models.notification import Notification
+from app.models.dlp import DlpIncident, DlpRule
 from app.models.saved_query import SavedQuery
 from app.models.sso_connection import SSOConnection
 from app.models.user_invite import UserInvite
@@ -56,6 +57,8 @@ __all__ = [
     "Job",
     "Notification",
     "AlertRule",
+    "DlpRule",
+    "DlpIncident",
     "AlertFiring",
     "SavedQuery",
     "SSOConnection",
