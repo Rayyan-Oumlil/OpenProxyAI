@@ -11,6 +11,7 @@ from app.services.telemetry import telemetry
 from app.database import org_scoped_session
 from app.models.request_log import RequestLog
 from app.services.cost_tracker import cost_tracker_service
+from app.services.decision_log import decide, record
 from app.services.policy_service import POLICY_BLOCK_STATUS
 from app.services.spend_batch_service import push_to_batch_queue, _serialize_log_entry
 from app.services.spend_holds import SpendHold, record_spend
@@ -76,6 +77,18 @@ async def _fire_anomaly_check(
 		_logging.getLogger(__name__).warning(
 			"Cost anomaly check failed for org %s: %s", org_id, exc,
 		)
+
+
+async def _record_decision(**fields) -> None:
+	"""Its own transaction: a failure here must not lose the request log or the spend that follows."""
+	try:
+		decision = decide(**fields)
+		async with org_scoped_session(decision.org_id) as db:
+			await record(db, decision)
+			await db.commit()
+	except Exception:
+		import logging as _logging
+		_logging.getLogger(__name__).exception("could not record the decision for request %s", fields.get("request_id"))
 
 
 async def log_request(
@@ -155,6 +168,11 @@ async def log_request(
 			)
 			db.add(row)
 			await db.commit()
+
+	await _record_decision(
+		org_id=org_id, request_id=request_id, user_id=user_id, api_key_id=api_key_id, team_id=team_id,
+		status_code=status_code, error_message=error_message, metadata=metadata,
+	)
 
 	# A request admitted with a hold has its spend recorded by settling it, usually before the response went out.
 	if hold is not None and await hold.settle(cost_usd):
