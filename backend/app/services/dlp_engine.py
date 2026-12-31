@@ -97,12 +97,21 @@ def _words_pattern(words: tuple[str, ...]) -> regex.Pattern:
 	return regex.compile(r"(?<!\w)(?:" + "|".join(regex.escape(w) for w in longest_first) + r")(?!\w)", regex.IGNORECASE)
 
 
+# The secret half of an AWS key has no prefix, so it is only looked for beside a key id. Asking for all three
+# kinds of character keeps commit hashes and other hex strings out.
+_AWS_KEY_ID = regex.compile(r"(?<![A-Z0-9])(?:AKIA|ASIA)[A-Z0-9]{16}(?![A-Z0-9])")
+_AWS_SECRET = regex.compile(r"(?<![A-Za-z0-9/+])(?=[A-Za-z0-9/+]{0,39}?[A-Z])(?=[A-Za-z0-9/+]{0,39}?[a-z])(?=[A-Za-z0-9/+]{0,39}?[0-9])[A-Za-z0-9/+]{40}(?![A-Za-z0-9/+=])")
+
+
 def _secret_spans(text: str) -> Iterator[tuple[int, int, str]]:
 	for header in {value for line in text.split("\n") for value in _PRIVATE_KEY.analyze_string(line)}:
 		for found in regex.finditer(regex.escape(header), text):
 			start = max(text.rfind("-----BEGIN", 0, found.end()), 0)
 			end = _KEY_BLOCK_END.search(text, found.end())
 			yield start, end.end() if end else len(text), "private_key"
+	if _AWS_KEY_ID.search(text):
+		for found in _AWS_SECRET.finditer(text):
+			yield found.start(), found.end(), "aws_secret_key"
 	for found in _PROVIDER_KEYS.finditer(text):
 		yield found.start(), found.end(), "provider_key"
 	for plugin in _SECRET_PLUGINS:

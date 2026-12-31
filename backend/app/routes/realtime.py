@@ -286,7 +286,7 @@ async def realtime(ws: WebSocket) -> None:
 					await validate_api_key(db=check_db, redis=redis, api_key=credential)
 				except HTTPException:
 					return False
-				set_session_org_id(check_db, org_id)
+				await set_session_org_id(check_db, org_id)
 				state["config"] = await policy_store.load(org_id, check_db, redis)
 			cfg = state["config"]
 			if _cannot_check_answers(cfg):

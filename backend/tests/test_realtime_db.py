@@ -16,6 +16,7 @@ from app.config import settings
 from app.database import SystemSessionLocal, org_scoped_session
 from app.main import app
 from app.models.api_key import ApiKey
+from app.models.dlp import DlpRule
 from app.routes import realtime as rt
 from app.services import auth_service as auth
 from app.services.llm_service import ProviderKeyCandidate, llm_service
@@ -230,6 +231,20 @@ async def test_a_policy_tightened_while_a_session_is_open_applies_to_the_next_me
 				continue
 			break
 	assert reply is not None and reply["type"] == "error"
+
+
+async def test_data_protection_rules_still_apply_after_an_open_session_reloads_them(tenants, key, gateway, provider, monkeypatch):
+	async with org_scoped_session(tenants.a) as db:
+		db.add(DlpRule(org_id=tenants.a, name="Projects", kind="words", config={"words": ["falcon"]}, applies_to="prompts", action="block"))
+		await db.commit()
+	monkeypatch.setattr(settings, "REALTIME_CHECK_SECONDS", 0.2)
+	async with await connect(gateway, key) as ws:
+		await ws.recv()
+		await gateway.redis.delete(f"policy:config:{tenants.a}")  # the cached copy expires while the session is open
+		await asyncio.sleep(0.6)
+		await ws.send(say("falcon"))
+		reply = json.loads(await asyncio.wait_for(ws.recv(), 5))
+	assert reply["type"] == "error" and provider.received == []
 
 
 async def test_the_session_cap_is_per_org_and_freed_when_a_session_ends(tenants, key, gateway, provider, monkeypatch):

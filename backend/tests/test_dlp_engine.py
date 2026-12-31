@@ -102,3 +102,20 @@ def test_current_openai_and_anthropic_keys_are_found_whole(key):
 @pytest.mark.parametrize("text", ["sk-proj-YOUR_KEY_HERE", "the sk-ant- prefix", "risk-project-" + _BODY, "task-admin-" + _BODY])
 def test_placeholders_and_look_alikes_are_not_keys(text):
 	assert found(text, rule("builtin", detector="secrets")) == []
+
+
+AWS_ID, AWS_SECRET = "AKIA" + "IOSFODNN7EXAMPLE", "wJalrXUtnFEMI/K7MDENG/" + "bPxRfiCYEXAMPLEKEY"
+
+
+def test_the_secret_half_of_an_aws_key_is_found_next_to_its_id():
+	text = f"aws key {AWS_ID} and secret {AWS_SECRET}."
+	assert found(text, rule("builtin", detector="secrets")) == [AWS_ID, AWS_SECRET]
+
+
+@pytest.mark.parametrize("text", [
+	"commit 3f786850e387550fdab836ed7e6dc881de23001b",
+	f"{AWS_ID} built at commit 3f786850e387550fdab836ed7e6dc881de23001b",
+	f"see {AWS_SECRET} without any key id",
+])
+def test_other_forty_character_strings_are_left_alone(text):
+	assert AWS_SECRET not in found(text, rule("builtin", detector="secrets")) and not any(len(v) == 40 for v in found(text, rule("builtin", detector="secrets")))
