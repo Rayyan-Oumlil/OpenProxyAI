@@ -10,6 +10,7 @@ import { shortDay } from "../../components/screen/format";
 import { useApi } from "../../components/screen/useApi";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { formatNumber, formatPercent } from "../../lib/utils";
+import { showSamples } from "../../samples";
 import { QUESTION_INSIGHTS, REVIEW_QUEUE, type QuestionInsights } from "../../sample-data/intelligence";
 import { useSample } from "../../sample-data/useSample";
 import { AverageScores, type ScoreGroup } from "./AverageScores";
@@ -29,8 +30,12 @@ function stats(groups: ScoreGroup[], insights: QuestionInsights, toReview: numbe
   return [
     { label: "Rated helpful", value: thumbs ? formatPercent(thumbs.mean, 0) : "—", note: thumbs ? `${formatNumber(thumbs.count)} ratings` : "No ratings yet", to: "/scores" },
     { label: "Scores recorded", value: formatNumber(groups.reduce((sum, g) => sum + g.count, 0)), to: "/scores" },
-    { label: "Judge score", value: `${insights.judge_score} of 5`, note: `Passing is ${insights.passing_score}`, to: "/scores" },
-    { label: "Answers to review", value: formatNumber(toReview), to: "/review-queue" },
+    ...(showSamples()
+      ? [
+          { label: "Judge score", value: `${insights.judge_score} of 5`, note: `Passing is ${insights.passing_score}`, to: "/scores" },
+          { label: "Answers to review", value: formatNumber(toReview), to: "/review-queue" },
+        ]
+      : []),
   ];
 }
 
@@ -64,7 +69,7 @@ export function IntelligenceOverview() {
             {({ groups }) => <TrendBars name="Share rated helpful per day" format={(v) => formatPercent(v, 0)} points={inDateOrder(groups).map((g) => ({ label: shortDay(g.group), value: g.mean }))} />}
           </Loaded>
         </Panel>
-        <TopicsPanel topics={insights.topics} />
+        {showSamples() ? <TopicsPanel topics={insights.topics} /> : null}
       </div>
       <Panel title="Average scores" flush>
         <Loaded query={byName}>{({ groups }) => <AverageScores groups={groups} />}</Loaded>

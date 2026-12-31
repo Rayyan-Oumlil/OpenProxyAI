@@ -2,7 +2,7 @@ import { useId } from "react";
 import { Link } from "react-router-dom";
 
 import { PageHeader } from "../../components/ui/PageHeader";
-import { PRODUCTS, type Product } from "../layout/nav";
+import { visibleProducts, type Product } from "../layout/nav";
 import { CATALOG, STATUS_LABELS, type CatalogEntry } from "./catalog";
 import { useModules } from "./useModules";
 
@@ -28,9 +28,10 @@ export function PlatformPage() {
     <section className="page-wrap">
       <PageHeader title="Platform" description="One gateway, and the modules built on it." />
       <div className="module-grid">
-        {CATALOG.map((entry) => (
-          <ModuleCard key={entry.key} entry={entry} product={PRODUCTS.find((p) => p.key === entry.key)!} locked={!has(entry.key)} />
-        ))}
+        {CATALOG.map((entry) => {
+          const product = visibleProducts().find((p) => p.key === entry.key);
+          return product ? <ModuleCard key={entry.key} entry={entry} product={product} locked={!has(entry.key)} /> : null;
+        })}
       </div>
     </section>
   );

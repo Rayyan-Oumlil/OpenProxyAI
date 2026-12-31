@@ -7,6 +7,7 @@ import { StatStrip, type Stat } from "../../components/screen/StatStrip";
 import { useApi } from "../../components/screen/useApi";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { formatNumber } from "../../lib/utils";
+import { showSamples } from "../../samples";
 import { DLP_ACTIVITY } from "../../sample-data/dlp";
 import { useSample } from "../../sample-data/useSample";
 import { RefusalReasons } from "../dashboard/RefusalReasons";
@@ -27,7 +28,7 @@ export function DlpOverview() {
   const stats: Stat[] = [
     { label: "Stopped", value: figure(totals?.policy_blocked_requests), note: `In the last ${period} days`, to: "/logs?result=stopped" },
     { label: "Flagged", value: figure(totals?.policy_flagged_requests), note: "Sent, and logged for review", to: "/logs?result=flagged" },
-    { label: "Masked before sending", value: formatNumber(activity.masked), note: `In the last ${period} days`, to: "/incidents" },
+    ...(showSamples() ? [{ label: "Masked before sending", value: formatNumber(activity.masked), note: `In the last ${period} days`, to: "/incidents" }] : []),
     { label: "Rules on", value: figure(rulesOn), to: "/rules" },
   ];
 
@@ -53,7 +54,7 @@ export function DlpOverview() {
       <StatStrip stats={stats} />
       <div className="split">
         <RefusalReasons summary={reasons.data} failed={reasons.isError} blocked={totals?.policy_blocked_requests ?? 0} />
-        <TopPeople people={activity.top_people} />
+        {showSamples() ? <TopPeople people={activity.top_people} /> : null}
       </div>
     </section>
   );

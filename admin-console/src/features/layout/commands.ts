@@ -1,5 +1,5 @@
 import { THEME_MODES, type ThemeMode } from "../../lib/theme";
-import { isAvailable, PRODUCTS } from "./nav";
+import { isAvailable, visibleProducts } from "./nav";
 
 export interface Command {
   id: string;
@@ -21,7 +21,7 @@ export function themeCommands(): Command[] {
 
 /** Every page the organization can open, in sidebar order. */
 export function navigationCommands(has: (moduleKey: string) => boolean = () => true): Command[] {
-  return PRODUCTS.flatMap((product) =>
+  return visibleProducts().flatMap((product) =>
     product.groups.flatMap((group) =>
       group.items
         .filter((item) => isAvailable(item.module ?? product.key, has))

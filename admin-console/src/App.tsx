@@ -6,6 +6,7 @@ import { AdminLayout } from "./features/layout/AdminLayout";
 import { LoadingState } from "./components/LoadingState";
 import { OnboardingModal } from "./features/onboarding/OnboardingModal";
 import { SCREEN_PATHS } from "./features/screens/paths";
+import { showSamples } from "./samples";
 import { useAuth } from "./state/AuthContext";
 
 // Each page is its own chunk: the console no longer ships every screen (and recharts) up front.
@@ -109,7 +110,7 @@ export function App() {
             <Route path="data-privacy" element={<DataPrivacyPage />} />
             <Route path="integrations" element={<IntegrationsPage />} />
             <Route path="reports" element={<ReportsPage />} />
-            {SCREEN_PATHS.map((path) => (
+            {(showSamples() ? SCREEN_PATHS : []).map((path) => (
               <Route key={path} path={path} element={<ScreenRoute />} />
             ))}
             <Route path="platform" element={<PlatformPage />} />

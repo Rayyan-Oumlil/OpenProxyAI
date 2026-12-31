@@ -343,7 +343,7 @@ export function AnalyticsQueryPage() {
           </div>
         </section>
       ) : null}
-      <SavedQuestions />
+      <SavedQuestions spec={run.isSuccess ? run.variables : undefined} onRun={(spec) => run.mutate(spec)} />
     </div>
   );
 }

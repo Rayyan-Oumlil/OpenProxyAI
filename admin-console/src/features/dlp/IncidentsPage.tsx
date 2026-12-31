@@ -12,6 +12,7 @@ import { formatDateTime } from "../../lib/utils";
 import { reasonLabel } from "../dashboard/RefusalReasons";
 import { IncidentPanel } from "./IncidentPanel";
 import { INCIDENT_STATE, useIncidentReviews } from "./useIncidentReviews";
+import { showSamples } from "../../samples";
 
 /** The most the logs API returns at once. */
 const LIMIT = 100;
@@ -55,7 +56,7 @@ export function IncidentsPage() {
           rows={rows}
           isLoading={!loaded && !failed}
           error={failed ? { title: "Unable to load incidents", detail: failed.message } : null}
-          columns={[...COLUMNS, stateColumn]}
+          columns={showSamples() ? [...COLUMNS, stateColumn] : COLUMNS}
           getRowId={(r) => r.id}
           searchText={(r) => `${incidentReason(r)} ${r.model}`}
           onRowClick={(r) => navigate(`/incidents/${r.id}`)}

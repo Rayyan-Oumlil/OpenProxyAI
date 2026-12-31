@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import type { ApiKeyResponse } from "../../api/types";
 import { Chip, type Tone } from "../../components/screen/Chip";
 import { useApi } from "../../components/screen/useApi";
+import { showSamples } from "../../samples";
 import { CHANNEL_COVERAGE } from "../../sample-data/channels";
 import { useSample } from "../../sample-data/useSample";
 import { PageHeader } from "../../components/ui/PageHeader";
@@ -55,12 +56,16 @@ export function ChannelsPage() {
         <Channel name="Company chat" state="Available" tone="ok" links={[{ label: "Open", to: "/conversations" }]}>
           The place for people to ask questions, with the same rules and logs.
         </Channel>
-        <Channel name="Browser extension" state={`${coverage.extension_computers} of ${coverage.computers} computers`} tone="warn" links={[{ label: "See what employees see", to: "/employee-view" }]}>
-          Sees AI websites. Shows nudges, warnings and blocks.
-        </Channel>
-        <Channel name="VS Code extension" state={`${coverage.ide_developers} developers`} tone="ok">
-          Routes coding assistants through the gateway and collects their feedback.
-        </Channel>
+        {showSamples() ? (
+          <>
+            <Channel name="Browser extension" state={`${coverage.extension_computers} of ${coverage.computers} computers`} tone="warn" links={[{ label: "See what employees see", to: "/employee-view" }]}>
+              Sees AI websites. Shows nudges, warnings and blocks.
+            </Channel>
+            <Channel name="VS Code extension" state={`${coverage.ide_developers} developers`} tone="ok">
+              Routes coding assistants through the gateway and collects their feedback.
+            </Channel>
+          </>
+        ) : null}
       </div>
     </section>
   );

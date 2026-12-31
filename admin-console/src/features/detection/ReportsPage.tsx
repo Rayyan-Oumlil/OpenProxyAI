@@ -7,6 +7,7 @@ import { Panel } from "../../components/screen/Panel";
 import { useApi } from "../../components/screen/useApi";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { formatCost, formatNumber } from "../../lib/utils";
+import { showSamples } from "../../samples";
 import { WEEKLY_REPORT, type WeeklyReport } from "../../sample-data/detection";
 import { useSample } from "../../sample-data/useSample";
 import { useComplianceExport } from "../dashboard/useComplianceExport";
@@ -26,14 +27,15 @@ function ReportTable({ usage, areas }: { usage: UsageOverview; areas: WeeklyRepo
     { area: "Policy", figure: `${formatNumber(usage.policy_blocked_requests)} stopped, ${formatNumber(usage.policy_flagged_requests)} flagged` },
     { area: "Cost", figure: formatCost(usage.total_cost_usd) },
   ];
+  const compared = areas.length > 0; // the change and the state come with the sample areas only
   return (
     <table className="report-table">
       <thead>
         <tr>
           <th scope="col">Area</th>
           <th scope="col">This week</th>
-          <th scope="col">Change</th>
-          <th scope="col">State</th>
+          {compared ? <th scope="col">Change</th> : null}
+          {compared ? <th scope="col">State</th> : null}
         </tr>
       </thead>
       <tbody>
@@ -41,8 +43,8 @@ function ReportTable({ usage, areas }: { usage: UsageOverview; areas: WeeklyRepo
           <tr key={area}>
             <th scope="row">{area}</th>
             <td>{figure}</td>
-            <td>—</td>
-            <td>—</td>
+            {compared ? <td>—</td> : null}
+            {compared ? <td>—</td> : null}
           </tr>
         ))}
         {areas.map(({ area, figure, change, state }) => (
@@ -75,17 +77,21 @@ export function ReportsPage() {
             <button type="button" className="btn-outline" onClick={() => void download()} disabled={isExporting}>
               {isExporting ? "Exporting…" : "Export compliance CSV"}
             </button>
-            <button type="button" onClick={() => toast.error(NOT_SENT)}>
-              Send to the board list
-            </button>
+            {showSamples() ? (
+              <button type="button" onClick={() => toast.error(NOT_SENT)}>
+                Send to the board list
+              </button>
+            ) : null}
           </>
         }
       />
-      <Panel title="In one line">
-        <p>{report.summary}</p>
-      </Panel>
+      {showSamples() ? (
+        <Panel title="In one line">
+          <p>{report.summary}</p>
+        </Panel>
+      ) : null}
       <Panel title="This week">
-        <Loaded query={overview}>{(data) => <ReportTable usage={data.overview} areas={report.areas} />}</Loaded>
+        <Loaded query={overview}>{(data) => <ReportTable usage={data.overview} areas={showSamples() ? report.areas : []} />}</Loaded>
       </Panel>
     </section>
   );

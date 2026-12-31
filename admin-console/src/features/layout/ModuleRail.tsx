@@ -1,7 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 
 import { useModules } from "../platform/useModules";
-import { isAvailable, PRODUCTS, productForPath } from "./nav";
+import { isAvailable, productForPath, visibleProducts } from "./nav";
 
 /** The first menu: one entry per module. The sidebar beside it lists that module's pages. */
 export function ModuleRail() {
@@ -15,7 +15,7 @@ export function ModuleRail() {
         O<span>AI</span>
       </span>
       <ul>
-        {PRODUCTS.map(({ key, name, short, icon: Icon, home }) => {
+        {visibleProducts().map(({ key, name, short, icon: Icon, home }) => {
           const locked = !isAvailable(key, has);
           return (
             <li key={key} className={key === "settings" ? "modules__last" : undefined}>

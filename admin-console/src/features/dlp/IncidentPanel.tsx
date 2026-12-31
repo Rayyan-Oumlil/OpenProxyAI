@@ -7,6 +7,7 @@ import { SidePanel } from "../../components/screen/SidePanel";
 import { useApi } from "../../components/screen/useApi";
 import { StatusBadge, verdictForPolicyAction } from "../../components/ui/StatusBadge";
 import { formatDateTime } from "../../lib/utils";
+import { showSamples } from "../../samples";
 import { reasonLabel } from "../dashboard/RefusalReasons";
 import { INCIDENT_STATE, useIncidentReviews } from "./useIncidentReviews";
 
@@ -72,7 +73,7 @@ export function IncidentPanel({ id, onClose }: { id: string; onClose: () => void
           </>
         )}
       </Loaded>
-      <ReviewActions id={id} />
+      {showSamples() ? <ReviewActions id={id} /> : null}
     </SidePanel>
   );
 }

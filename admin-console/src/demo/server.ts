@@ -334,6 +334,11 @@ const refuse = (): never => {
 };
 
 const API = "/api/v1";
+type SavedQuery = { id: string; name: string; spec: unknown; schedule: string; last_run_at: string | null };
+let savedQueries: SavedQuery[] = [
+  { id: "q1", name: "Requests by model", spec: { view: "requests", select: ["model", { agg: "count" }], group_by: ["model"], limit: 100 }, schedule: "weekly", last_run_at: null },
+];
+
 const ROUTES: Route[] = [
   ["GET", /^\/api\/v1\/auth\/me$/, () => ME],
   ["POST", /^\/api\/v1\/auth\/logout$/, () => undefined],
@@ -343,6 +348,17 @@ const ROUTES: Route[] = [
   ["GET", /^\/api\/v1\/analytics\/policy$/, ({ query }) => policyReport(traffic, days(query), new Date())],
   ["GET", /^\/api\/v1\/analytics\/policy\/export$/, ({ query }) => csv(findLogs(query).filter((r) => r.reason))],
   ["GET", /^\/api\/v1\/analytics\/compliance\/export$/, () => csv(traffic.filter((r) => r.reason))],
+  ["GET", /^\/api\/v1\/organizations\/current\/retention$/, () => ({ request_log_days: 90, stored_prompt_days: 90, idle_conversation_days: 90 })],
+  ["GET", /^\/api\/v1\/analytics\/saved-queries$/, () => savedQueries],
+  ["POST", /^\/api\/v1\/analytics\/saved-queries$/, ({ body }) => {
+    const saved = { ...(body as object), id: newId(), last_run_at: null };
+    savedQueries = [...savedQueries, saved as SavedQuery];
+    return saved;
+  }],
+  ["DELETE", /^\/api\/v1\/analytics\/saved-queries\/([^/]+)$/, ({ ids: [id] }) => {
+    savedQueries = savedQueries.filter((q) => q.id !== id);
+    return undefined;
+  }],
   ["GET", /^\/api\/v1\/analytics\/logs$/, ({ query }) => {
     const page = pageOf(findLogs(query), query, 20);
     return { ...page, items: page.items.map(toLog) };

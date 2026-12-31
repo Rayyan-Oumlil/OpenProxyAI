@@ -82,8 +82,8 @@ describe("DataPrivacyPage", () => {
     expect(screen.getByText("Europe")).not.toBeNull();
   });
 
-  it("keeps logs, stored prompts and idle conversations as long as the plan says", async () => {
-    serve({ "/api/v1/organizations/current/policy": {}, "/api/v1/organizations/current": { plan: "enterprise" } });
+  it("shows how long the gateway keeps logs, stored prompts and idle conversations", async () => {
+    serve({ "/api/v1/organizations/current/policy": {}, "/api/v1/organizations/current": {}, "/api/v1/organizations/current/retention": { request_log_days: 365, stored_prompt_days: 365, idle_conversation_days: 365 } });
     renderScreen(<DataPrivacyPage />);
     await waitFor(() => expect(screen.getAllByText("365 days")).toHaveLength(3));
   });

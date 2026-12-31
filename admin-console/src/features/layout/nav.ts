@@ -50,6 +50,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { showSamples } from "../../samples";
+import { SCREEN_PATHS } from "../screens/paths";
+
 export interface NavItem {
   label: string;
   to: string;
@@ -203,12 +206,27 @@ export const PRODUCTS: Product[] = [
 
 export const NAV_GROUPS: NavGroup[] = PRODUCTS.flatMap((entry) => entry.groups);
 
+/** A page built only on sample data. */
+const isSample = (to: string): boolean => (SCREEN_PATHS as readonly string[]).includes(to.slice(1));
+
+/** The products and pages this build offers: sample screens are left out of production. */
+export function visibleProducts(): Product[] {
+  if (showSamples()) return PRODUCTS;
+  return PRODUCTS.flatMap((product) => {
+    const groups = product.groups
+      .map((group) => ({ ...group, items: group.items.filter((entry) => !isSample(entry.to)) }))
+      .filter((group) => group.items.length > 0);
+    if (groups.length === 0) return [];
+    return [{ ...product, groups, home: isSample(product.home) ? groups[0].items[0].to : product.home }];
+  });
+}
+
 const owns = (pathname: string, to: string): boolean => (to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`));
 
 /** The sidebar page this path is, or sits under. */
 export function itemForPath(pathname: string): { product: Product; group: NavGroup; item: NavItem } | null {
   let best: { product: Product; group: NavGroup; item: NavItem } | null = null;
-  for (const entry of PRODUCTS) {
+  for (const entry of visibleProducts()) {
     for (const group of entry.groups) {
       for (const candidate of group.items) {
         if (owns(pathname, candidate.to) && (!best || candidate.to.length > best.item.to.length)) best = { product: entry, group, item: candidate };

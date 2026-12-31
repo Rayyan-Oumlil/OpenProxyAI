@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { Chip } from "../../components/screen/Chip";
 import { DEMO_PATH } from "../../demo/mode";
 import { LOGIN_EXAMPLES } from "../../sample-data/login";
+import { showSamples } from "../../samples";
 import { useAuth } from "../../state/AuthContext";
 
 const SSO_HINT = "Use the sign-in link your company gave you.";
@@ -57,22 +58,24 @@ export function LoginPage() {
         </p>
       </section>
 
-      <section className="auth-aside" aria-labelledby="examples-title">
-        <p className="auth-aside__claim">Every request is checked before it leaves.</p>
-        <h2 id="examples-title">How requests are decided</h2>
-        <ul className="plain-list">
-          {LOGIN_EXAMPLES.map((sample) => (
-            <li key={sample.prompt}>
-              <span className="plain-list__main">
-                {sample.prompt}
-                <br />
-                <span className="text-muted">{sample.found}</span>
-              </span>
-              <Chip tone={sample.tone}>{sample.state}</Chip>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {showSamples() ? (
+        <section className="auth-aside" aria-labelledby="examples-title">
+          <p className="auth-aside__claim">Every request is checked before it leaves.</p>
+          <h2 id="examples-title">How requests are decided</h2>
+          <ul className="plain-list">
+            {LOGIN_EXAMPLES.map((sample) => (
+              <li key={sample.prompt}>
+                <span className="plain-list__main">
+                  {sample.prompt}
+                  <br />
+                  <span className="text-muted">{sample.found}</span>
+                </span>
+                <Chip tone={sample.tone}>{sample.state}</Chip>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </main>
   );
 }
