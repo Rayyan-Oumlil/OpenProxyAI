@@ -20,10 +20,14 @@
 - No external fetch without an SSRF guard. Connector secrets are encrypted with `utils/crypto`.
 - Backend files use tabs. Tests: real Postgres and Redis (`tests/e2e`), fake provider. Coverage 80% or more.
 - New head migration chains from `e2f3a4b5c6d7`.
+- The console already states each response shape, in `admin-console/src/sample-data/` (one module per feature, snake_case). Use those interfaces for the response models, or change both in one commit. To connect a screen, swap its `useSample(key, DATA)` call for the request, then delete the data.
+- When a phase ships, set its module to `available` in `backend/app/modules.py`.
 
 ## Do not deploy before
 
-The console shows sample data as if it were real. These screens state that something is protected, watched or blocked. Keep each one off any server real people use until its phase is done: Dlp, Incidents, Incident, Rules, Rule, Employee, Protected, RagGuard, Discovery, Shadow, Sites, Detect, Cases, Case, Baselines, Redteam, Agents, Alerts, Report, Home ("Needs your attention", "What is protecting you").
+The console shows sample data as if it were real. These screens state that something is protected, watched or blocked. Keep each one off any server real people use until its phase is done: Dlp, Incidents, Incident, Rules, Rule, Employee, Protected, RagGuard, Discovery, Shadow, Sites, Detect, Cases, Case, Baselines, Redteam, Agents, Alerts, Report, Home ("Needs your attention", "What is protecting you"), Channels, Privacy, Inventory, Scorecard (release check), Foundry, Investigate, Intel, Review, Approval, Profiles, Query (saved questions), Factory, Wizard, Sources, Builder, Deploy, BotDash.
+
+The console ships as one build, so this rule needs task 1.13 before it can be followed.
 
 ## Screen coverage
 
@@ -35,7 +39,7 @@ The console shows sample data as if it were real. These screens state that somet
 | Start | Ready | `provider-keys`, `api-keys`, `auth/me` | setup-progress endpoint | 1 |
 | Dashboard | Partial | `analytics/overview`, `analytics/policy` | attention feed, protections list | 1, 2 |
 | Govern | Partial | `analytics/overview` | active people, models in use, cost per request | 1 |
-| Query | Ready | `analytics/query` | CSV export | 1 |
+| Query | Partial | `analytics/query` | CSV export, saved questions | 1 |
 | Logs, LogsFailed, LogsStopped | Ready | `analytics/logs` | filters, search, cursor, p95 | 1 |
 | Trace | Ready | `analytics/logs/{id}` | decision steps | 1 |
 | Perf | Partial | `metrics`, provider health | time series, by-hour, per-provider errors | 1 |
@@ -51,7 +55,8 @@ The console shows sample data as if it were real. These screens state that somet
 | Playground | Ready | `playground`, `prompt-templates` | nothing | 1 |
 | Conversations | Ready | `conversations`, `spaces` | nothing | 1 |
 | Batch | Ready | `batch-jobs` | nothing | 1 |
-| Org, Privacy, Integrations, Billing, Sso, Audit | Ready | `organizations`, webhooks, `billing`, `sso`, `audit-log` | webhook test send; audit search | 1 |
+| Org, Integrations, Billing, Sso, Audit | Ready | `organizations`, webhooks, `billing`, `sso`, `audit-log` | webhook test send; audit search | 1 |
+| Privacy | Partial | `organizations`; retention follows the plan | retention endpoint | 1 |
 | Scores | Partial | `scores`, `feedback` | search, question preview | 1 |
 | Dataset, Evaluators | Ready | `datasets`, `evaluators` | "came from" column | 1 |
 | Assure, Run | Partial | `eval-runs`, `prompt-templates/{id}/promote` | release gates, model promotion | 7 |
@@ -97,7 +102,7 @@ Tests: `test_two_workers_never_run_one_job`, `test_an_expired_lease_is_retried_u
 
 ### Task 0.4: Notifications
 
-**Files:** create `app/services/notify.py`; modify `webhook_service.py`. **Produces:** `notify(db, org_id, event: str, payload, dedupe_key)` to webhook, email (SMTP setting) and Slack incoming webhook. Used by budgets, alert rules, detection, approvals.
+**Files:** create `app/services/notify.py`; modify `webhook_service.py`. **Produces:** `notify(db, org_id, event: str, payload, dedupe_key)` to webhook, email and Slack incoming webhook. Email already exists (SendGrid, `_send_email` in `services/spend_report_service.py`): move it here rather than adding SMTP. Used by budgets, alert rules, detection, approvals.
 
 ---
 
@@ -116,6 +121,10 @@ No new product behaviour. New endpoints only, each with an org-isolation test.
 | 1.7 | `GET /api/v1/api-keys`, `teams`, `provider-keys` (extend) | `requests_30d, spend_30d, p99_ms, error_rate` |
 | 1.8 | `GET /api/v1/scores` (extend), `audit-log` (extend) | search and paging |
 | 1.9 | `POST /api/v1/organizations/current/webhooks/test`, `GET /analytics/query.csv` | delivery result; CSV |
+| 1.10 | `GET\|POST\|DELETE /api/v1/analytics/saved-queries` (table `saved_queries(id, org_id, name, spec JSONB, schedule: none\|daily\|weekly, created_by, last_run_at)`; schedules run as 0.3 jobs) | `SavedQuestion[]` |
+| 1.11 | `GET /api/v1/organizations/current/retention` | `Retention`; all three periods are the plan's `audit_retention_days` today |
+| 1.12 | `GET /api/v1/analytics/logs` (extend) | the person on each row (`user_id`, `user_email`); Incidents needs it too |
+| 1.13 | console only: one build flag, on for development and `/demo`, off in production builds | removes the route, menu entry and panel of everything still reading sample data. Test: `a_production_build_shows_no_sample_data` |
 
 Test per task: the numbers equal what was seeded, and org B sees none of org A's.
 
@@ -133,6 +142,8 @@ Table `budget_alerts(id, org_id, scope, scope_id, period, threshold, sent_at)`, 
 
 ### Task 2.3: Alert rules (screen Alerts)
 Tables `alert_rules(id, org_id, name, metric: error_rate|p95_ms|spend|blocked_count, filter JSONB, threshold, window_minutes, channel, enabled)`, `alert_firings(id, org_id, rule_id, started_at, ended_at, value)`. Job every minute evaluates them. CRUD `/api/v1/alert-rules`. Tests `test_a_rule_fires_after_its_window_and_resolves`, `test_it_does_not_refire_while_firing`.
+
+**The screen also needs:** two of its rules do not fit that table. "Daily spend doubles" compares with the previous period and "No requests for 30 minutes on a weekday" fires below a count. Add metric `request_count`, `comparison: above|below|times_previous` and `weekdays_only`. The headline sentence and each rule's `firing|quiet|new` state come from the server.
 
 ---
 
@@ -152,6 +163,11 @@ Tests: `test_block_stops_before_the_provider`, `test_mask_sends_the_placeholder_
 
 Migration note: today's policy PII and injection switches become built-in rules. Write the converter and a test that an org's behaviour is unchanged.
 
+**The screens also need:**
+- The console uses `open|false_alarm|closed`. Keep the four states above and change the console's `IncidentState`.
+- `GET /api/v1/dlp/overview` returns `DlpActivity`: the masked count and the people who trigger most.
+- The employee notices collect a business reason and an "I think this is wrong" report: add `reason_given` and `disputed_at` to `dlp_incidents`.
+
 ---
 
 ## Phase 4: Channels, Shadow AI, access rules, inventory
@@ -168,6 +184,12 @@ Tests: `test_a_device_token_only_reaches_ext_routes`, `test_replayed_events_coun
 
 Privacy: this is employee monitoring. Decide retention and what an employee is told before building it (Quebec Law 25 applies).
 
+**The screens also need:**
+- Each app has a status (approved, not approved, in review) and a risk for this organization: add `org_apps(org_id, app_id, status, risk)`.
+- Access rules offer Allow, Warn, Ask for a reason, Block and Audit: `action: allow|warn|reason|block|audit`.
+- Repeat violations (3 blocked in an hour quarantines the browser; 5 in a day opens a case) have no table or task. Add `escalation_rules(id, org_id, count, window_minutes, response)`; cases come from phase 8.
+- "38 of 42 computers": enrolled devices are known, the total is not. Count active people with a device out of all active people, and reword the screen.
+
 ---
 
 ## Phase 5: Agents
@@ -180,6 +202,8 @@ API: CRUD `/api/v1/agents`, `POST /api/v1/agents/{id}/pause`, `GET /api/v1/appro
 
 Tests: `test_a_paused_agent_cannot_call_a_tool_or_a_model`, `test_an_approval_is_single_use_and_expires`, `test_nobody_approves_their_own_request`, `test_the_loop_stop_counts_across_workers`.
 
+**The screen also needs:** `healthy|under_review|new|paused` (derived: paused from `status`, under review from an open detection, new from age), actions today, approvals waiting, loops stopped. "Saved" in dollars has no honest formula yet: define one or remove the tile.
+
 ---
 
 ## Phase 6: Protected content, RAG protection, discovery
@@ -191,6 +215,10 @@ Tables: `protected_documents(id, org_id, name, added_by, created_at)`, `protecte
 - RAG protection is an API the customer's pipeline calls: `POST /v1/guard/ingest` (scan and label chunks), `POST /v1/guard/retrieval` (drop chunks the reader may not see, strip hidden instructions).
 
 Tests: `test_a_reworded_paragraph_is_caught`, `test_an_unrelated_paragraph_is_not`, `test_retrieval_never_returns_another_teams_chunk`, `test_a_deleted_file_is_purged`.
+
+**The screens also need:**
+- Protected content is grouped in collections, each with its own action (block, warn, escalate): add `protected_collections(id, org_id, name, action)`.
+- Discovery lists a help desk and a wiki. No connector above covers them: build them or remove those rows.
 
 ---
 
@@ -207,6 +235,12 @@ Tables: `scoring_policies(id, org_id, evaluator_id, sample_rate, scope)`, `revie
 
 Tests: `test_sampling_respects_the_rate_and_the_budget`, `test_a_gold_item_needs_an_approver`, `test_a_failing_gate_blocks_promotion`, `test_a_deleted_profile_is_no_longer_added_to_prompts`.
 
+**The screens also need:**
+- "What people ask about" has no task. A job labels captured questions with a topic from the organization's list and counts toward the budget; `GET /api/v1/intelligence/insights` returns `QuestionInsights`.
+- Silver needs its cleaning job (mask personal data, drop duplicates and failures, make question and answer pairs) and `POST /api/v1/knowledge/synthetic`.
+- The review queue shows signals (copied the answer, no rephrasing, accepted code, asked for a person). Nothing records them: the chat clients must send them.
+- Items are `waiting|approved|rejected|sent_back` and several can be approved at once.
+
 ---
 
 ## Phase 8: Detection, cases, baselines, report
@@ -216,6 +250,12 @@ Tables: `detections(id, org_id, kind: repeated_blocks|unusual_volume|new_tool|ne
 Detectors are small pure functions over decision records and agent actions, run every five minutes; start with repeated blocks, volume or hour outside baseline, first use of a tool, key from a new country (needs a GeoIP file and a decision about storing IPs). Responses: revoke key, pause agent, close case, each audited. Weekly report is assembled from real queries only and exported as PDF.
 
 Tests: `test_five_blocks_in_ten_minutes_raise_one_alert`, `test_a_quiet_subject_has_no_baseline_and_no_alert`, `test_revoking_from_a_case_revokes_the_key`, `test_the_report_numbers_match_the_logs`.
+
+**The screens also need:**
+- Baselines draw 30 daily values per measure; the table holds only mean and spread. Return the series with `bucketed` from 0.2.
+- Detection has a sensitivity setting and a median time to close.
+- The report gives each area a change against the previous week and a `good|watch|act` state: write the thresholds down first.
+- A weekly spend report is already sent by `spend_report_service`, to one address. Extend it to a recipient list and replace it; do not send two.
 
 ---
 
@@ -228,6 +268,10 @@ Tables: `knowledge_sources`, `source_documents`, `source_chunks(embedding vector
 Pipeline: ingest job (parse, scan with `dlp_engine`, label, embed) → retrieval filtered by the reader's access → answer with citations through the normal gateway (so policy, budget and logs apply) → release check (quality and attack suites from phase 7) → publish → live stats from decision records and scores.
 
 Tests: `test_an_assistant_never_cites_a_document_its_reader_cannot_open`, `test_a_held_source_is_not_indexed`, `test_publish_needs_a_passing_release_check`, `test_a_widget_token_is_bound_to_its_origin`.
+
+**The screens also need:**
+- Publish offers nine channels; `assistant_deployments` covers portal, Teams, API and widget. Build ServiceNow, SharePoint, mobile, Copilot and VS Code, or remove them.
+- Assistants can be paused, keep versions with a note each, and report escalations and unanswered questions.
 
 ---
 

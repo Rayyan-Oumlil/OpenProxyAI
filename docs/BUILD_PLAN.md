@@ -14,12 +14,12 @@ Open it in the project folder itself, not in a new worktree: nothing is pushed y
 |---|---|
 | Product modules (turn features on per organization) | Committed, off by default |
 | Company monthly budget (part of phase 2) | Committed, not deployed |
-| New console screens in `admin-console/` | Being built in another session, not committed. Check `git status` first |
+| New console screens in `admin-console/` | Built (31 Dec), checked in demo mode only, not committed. Commit them before starting phase 0 |
 | Backend plan, phases 0 to 9 | Written. Nothing else in it is built |
 
 ## Order
 
-Phase 0 (decision records), 1 (connect the screens that already have a backend), 2 (budgets and alerts), 3 (data protection). Then show it to real companies before phases 4 to 9.
+Commit the console screens. Then phase 0 (decision records), 1 (connect the screens that already have a backend), 2 (budgets and alerts), 3 (data protection). Then show it to real companies before phases 4 to 9.
 
 ## Rules
 
