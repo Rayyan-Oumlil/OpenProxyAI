@@ -192,6 +192,8 @@ export type OrganizationResponse = {
   stripe_subscription_status?: string | null;
   /** Set for usage-metered plans — monthly included token allowance. */
   included_tokens_monthly?: number | null;
+  /** Keys of the modules this organization can use. Absent from older APIs and demo mode. */
+  modules?: string[];
 };
 
 export type OrganizationUpdateRequest = {

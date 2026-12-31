@@ -16,10 +16,10 @@ const COMMANDS: Command[] = [
 const ids = (list: Command[]) => list.map((c) => c.id);
 
 describe("navigationCommands", () => {
-  it("has one command per sidebar item, in sidebar order, each with its route and group", () => {
+  it("has one command per page of every product, in sidebar order, each with its route and group", () => {
     const commands = navigationCommands();
     expect(commands.map((c) => c.to)).toEqual(NAV_GROUPS.flatMap((g) => g.items.map((i) => i.to)));
-    expect(commands[0]).toMatchObject({ group: "Overview", to: "/" });
+    expect(commands[0]).toMatchObject({ group: "Home", to: "/" });
     expect(new Set(commands.map((c) => c.id)).size).toBe(commands.length);
   });
 });
@@ -59,16 +59,16 @@ describe("filterCommands", () => {
 
 describe("breadcrumbsFor", () => {
   it("is group then page for a sidebar page, with the page as the current item", () => {
-    expect(breadcrumbsFor("/policy")).toEqual([{ label: "Overview" }, { label: "Policy" }]);
-    expect(breadcrumbsFor("/")).toEqual([{ label: "Overview" }, { label: "Dashboard" }]);
+    expect(breadcrumbsFor("/policy")).toEqual([{ label: "Access and rules" }, { label: "Policy" }]);
+    expect(breadcrumbsFor("/")).toEqual([{ label: "Home" }, { label: "Overview" }]);
   });
 
   it("adds the sub-page for a request trace, linking back to the list", () => {
-    expect(breadcrumbsFor("/logs/abc-123")).toEqual([{ label: "Overview" }, { label: "Request logs", to: "/logs" }, { label: "Request trace" }]);
+    expect(breadcrumbsFor("/logs/abc-123")).toEqual([{ label: "360 Observability" }, { label: "Request logs", to: "/logs" }, { label: "Request trace" }]);
   });
 
   it("tolerates a trailing slash", () => {
-    expect(breadcrumbsFor("/policy/")).toEqual([{ label: "Overview" }, { label: "Policy" }]);
+    expect(breadcrumbsFor("/policy/")).toEqual([{ label: "Access and rules" }, { label: "Policy" }]);
   });
 
   it("does not let / match everything, and gives nothing for an unknown path", () => {
@@ -77,7 +77,7 @@ describe("breadcrumbsFor", () => {
   });
 
   it("falls back to group and page for an unknown child of a known page", () => {
-    expect(breadcrumbsFor("/policy/whatever")).toEqual([{ label: "Overview" }, { label: "Policy" }]);
+    expect(breadcrumbsFor("/policy/whatever")).toEqual([{ label: "Access and rules" }, { label: "Policy" }]);
   });
 
   it("covers every sidebar page", () => {

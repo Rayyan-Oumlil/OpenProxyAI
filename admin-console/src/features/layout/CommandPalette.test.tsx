@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -32,12 +33,14 @@ function Harness({ startOpen = true }: { startOpen?: boolean }) {
 
 function renderPalette(startOpen = true) {
   return render(
+    <QueryClientProvider client={new QueryClient()}>
     <ThemeProvider>
       <MemoryRouter initialEntries={["/"]}>
         <Harness startOpen={startOpen} />
         <ThemeToggle />
       </MemoryRouter>
-    </ThemeProvider>,
+    </ThemeProvider>
+    </QueryClientProvider>,
   );
 }
 
@@ -72,7 +75,7 @@ describe("CommandPalette", () => {
     renderPalette();
     await screen.findByRole("dialog");
     fireEvent.change(input(), { target: { value: "policy" } });
-    expect(options().map((o) => o.textContent)).toEqual(["PolicyOverview", "Policy pluginsTools"]);
+    expect(options().map((o) => o.textContent)).toEqual(["PolicyAccess and rules", "Policy pluginsAccess and rules"]);
 
     fireEvent.change(input(), { target: { value: "zzz" } });
     expect(screen.queryAllByRole("option")).toHaveLength(0);

@@ -79,6 +79,31 @@ describe("LogsPage", () => {
     expect(screen.queryByText(/Showing requests from/)).toBeNull();
   });
 
+  it.each([
+    ["passed", "status=success&policy_action=allow"],
+    ["flagged", "policy_action=log_only"],
+    ["stopped", "policy_action=block"],
+    ["failed", "status=error&policy_action=allow"],
+  ])("opens on the %s requests when the link asks for them", async (result, query) => {
+    mockApi(() => pageOf([row()]));
+    renderPage(`/logs?result=${result}`);
+    await waitFor(() => expect(get.mock.calls.some(([path]) => path === `/api/v1/analytics/logs?page=1&page_size=20&${query}`)).toBe(true));
+  });
+
+  it("shows the period's totals, with the failures one click away", async () => {
+    mockApi(() => pageOf([row()]));
+    const answer = get.getMockImplementation()!;
+    get.mockImplementation(async (path: string, token: string) =>
+      path.startsWith("/api/v1/analytics/overview")
+        ? { overview: { total_requests: 1019, failed_requests: 63, policy_blocked_requests: 32, avg_latency_ms: 860, p95_latency_ms: 3000 } }
+        : answer(path, token),
+    );
+    renderPage();
+    const figures = await screen.findByRole("region", { name: "Key figures" });
+    expect(within(figures).getByText("1,019")).not.toBeNull();
+    expect(within(figures).getByRole("link", { name: "31" }).getAttribute("href")).toBe("/logs?result=failed");
+  });
+
   it("lists requests with status, policy verdict, tokens, latency and cost", async () => {
     mockApi(() => pageOf([row(), row({ id: "l2", status: "error", policy_action: "block", policy_reason: "blocked_keyword", total_tokens: 0, latency_ms: 4, cost_usd: 0 })]));
     renderPage();

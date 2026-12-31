@@ -11,7 +11,8 @@ import type {
   UpdateProviderKeyRequest,
 } from "../../api/types";
 import { Badge } from "../../components/ui/badge";
-import { DataTable, type Column } from "../../components/ui/DataTable";
+import { SearchTable } from "../../components/screen/SearchTable";
+import type { Column } from "../../components/ui/DataTable";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { useConfirm } from "../../components/ui/ConfirmDialog";
 import { DATA_CLASSES, dataClassLabel } from "../../lib/dataClasses";
@@ -438,7 +439,9 @@ export function ProviderKeysPage() {
         </select>
       </div>
 
-      <DataTable
+      <SearchTable
+        noun="keys"
+        searchText={(k) => `${k.provider} ${k.key_alias ?? ""} ${k.alias ?? ""}`}
         caption="Provider keys"
         columns={columns}
         rows={filteredKeys}

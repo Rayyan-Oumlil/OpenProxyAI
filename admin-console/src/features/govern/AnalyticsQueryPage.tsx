@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { apiClient } from "../../api/client";
 import { PageHeader } from "../../components/ui/PageHeader";
+import { SavedQuestions } from "./SavedQuestions";
 import { useAuth } from "../../state/AuthContext";
 
 const BASE = "/api/v1/analytics/query";
@@ -342,6 +343,7 @@ export function AnalyticsQueryPage() {
           </div>
         </section>
       ) : null}
+      <SavedQuestions />
     </div>
   );
 }

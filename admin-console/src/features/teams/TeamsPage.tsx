@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2, Users, Copy, Check, Mail } from "lucide-react";
+import { Plus, Copy, Check, Mail } from "lucide-react";
 import { toast } from "sonner";
 
 import { apiClient } from "../../api/client";
 import type {
+  AnalyticsResponse,
   TeamResponse,
   TeamDetailResponse,
   CreateTeamRequest,
@@ -13,7 +14,9 @@ import type {
   InviteCreatedResponse,
   InviteCreateRequest,
 } from "../../api/types";
-import { DataTable, type Column } from "../../components/ui/DataTable";
+import { EmptyState } from "../../components/EmptyState";
+import { ErrorState } from "../../components/ErrorState";
+import { LoadingState } from "../../components/LoadingState";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { formatDate } from "../../lib/utils";
 import { useConfirm } from "../../components/ui/ConfirmDialog";
@@ -25,6 +28,7 @@ import {
   DialogFooter,
 } from "../../components/ui/dialog";
 import { useAuth } from "../../state/AuthContext";
+import { TeamCards } from "./TeamCards";
 
 function AddTeamModal({
   open,
@@ -394,6 +398,12 @@ export function TeamsPage() {
     onError: (err) => toast.error(err instanceof Error ? err.message : "Failed to remove member"),
   });
 
+  const usageQuery = useQuery({
+    queryKey: ["teams-usage", token],
+    queryFn: () => apiClient.get<AnalyticsResponse>("/api/v1/analytics/overview?period_days=30", token!),
+    enabled: Boolean(token) && user?.role === "admin",
+  });
+
   const canManage = user?.role === "admin";
 
   const confirm = useConfirm();
@@ -408,33 +418,6 @@ export function TeamsPage() {
     if (!ok) return;
     deleteMutation.mutate(id);
   }
-
-  const columns: Column<TeamResponse>[] = [
-    { key: "name", header: "Name", cell: (t) => t.name },
-    {
-      key: "budget",
-      header: "Monthly budget",
-      align: "right",
-      mono: true,
-      cell: (t) => (t.budget_monthly_usd != null ? `$${parseFloat(t.budget_monthly_usd).toFixed(2)}` : "—"),
-    },
-    { key: "members", header: "Members", align: "right", mono: true, cell: (t) => t.member_count },
-    { key: "created", header: "Created", nowrap: true, cell: (t) => formatDate(t.created_at) },
-    {
-      key: "actions",
-      header: "Actions",
-      cell: (t) => (
-        <div className="flex items-center gap-2">
-          <button type="button" className="btn-icon-only" aria-label={`Manage members of ${t.name}`} onClick={() => setManageTeamId(t.id)}>
-            <Users size={18} style={{ color: "var(--accent-sky)" }} aria-hidden />
-          </button>
-          <button type="button" className="btn-icon-only" aria-label={`Delete ${t.name}`} onClick={() => void handleDelete(t.id)}>
-            <Trash2 size={14} style={{ color: "var(--accent-rose)" }} aria-hidden />
-          </button>
-        </div>
-      ),
-    },
-  ];
 
   return (
     <section className="page-wrap">
@@ -456,23 +439,29 @@ export function TeamsPage() {
           Admin only. Only admins can create and manage teams.
         </p>
       ) : (
-        <DataTable
-          caption="Teams"
-          columns={columns}
-          rows={teamsQuery.data}
-          getRowId={(t) => t.id}
-          isLoading={teamsQuery.isLoading}
-          error={
-            teamsQuery.isError
-              ? {
-                  title: "Unable to load teams",
-                  detail: teamsQuery.error instanceof Error ? teamsQuery.error.message : "Unknown error",
-                  onRetry: () => void teamsQuery.refetch(),
-                }
-              : null
-          }
-          empty={{ title: "No teams", detail: "Create teams to attribute costs by department or project.", action: canManage ? <button type="button" onClick={() => setShowAdd(true)}>Add your first team</button> : undefined }}
-        />
+        teamsQuery.isError ? (
+          <div className="stack">
+            <ErrorState title="Unable to load teams" detail={teamsQuery.error instanceof Error ? teamsQuery.error.message : "Unknown error"} />
+            <div className="row-actions">
+              <button type="button" className="btn-outline" onClick={() => void teamsQuery.refetch()}>
+                Try again
+              </button>
+            </div>
+          </div>
+        ) : !teamsQuery.data ? (
+          <LoadingState label="Loading teams…" />
+        ) : teamsQuery.data.length === 0 ? (
+          <div className="stack">
+            <EmptyState title="No teams" detail="Create teams to attribute costs by department or project." />
+            <div className="row-actions">
+              <button type="button" onClick={() => setShowAdd(true)}>
+                Add your first team
+              </button>
+            </div>
+          </div>
+        ) : (
+          <TeamCards teams={teamsQuery.data} spend={usageQuery.data?.by_team} onManage={setManageTeamId} onDelete={(id) => void handleDelete(id)} />
+        )
       )}
 
       <AddTeamModal

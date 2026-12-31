@@ -1,5 +1,5 @@
 import { Search } from "lucide-react";
-import { Fragment, useMemo } from "react";
+import { Fragment, useMemo, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 import type { Crumb } from "./breadcrumbs";
@@ -7,15 +7,28 @@ import type { Crumb } from "./breadcrumbs";
 interface PageBarProps {
   crumbs: Crumb[];
   onOpenSearch: () => void;
+  /** Before everything else: the wordmark. */
+  leading?: ReactNode;
+  /** Status shown after the search button. */
+  trailing?: ReactNode;
 }
 
-/** Where you are (breadcrumbs, from the same data as the sidebar) and the way to jump elsewhere (the palette). */
-export function PageBar({ crumbs, onOpenSearch }: PageBarProps) {
+/** The way to jump elsewhere (the palette), and the trail back from a page the sidebar does not list. */
+export function PageBar({ crumbs, onOpenSearch, leading, trailing }: PageBarProps) {
   const shortcut = useMemo(() => (/Mac|iPhone|iPad/i.test(navigator.userAgent) ? "⌘K" : "Ctrl K"), []);
   return (
     <div className="pagebar">
+      {leading}
+      <button type="button" className="btn-outline pagebar__search" onClick={onOpenSearch} aria-keyshortcuts="Control+K Meta+K">
+        <Search size={14} aria-hidden="true" />
+        <span className="pagebar__search-text">Search pages and modules</span>
+        <kbd className="pagebar__kbd">
+          {shortcut}
+        </kbd>
+      </button>
+      {trailing}
       {crumbs.length > 0 ? (
-        <nav aria-label="Breadcrumb">
+        <nav aria-label="Breadcrumb" className="pagebar__crumbs">
           <ol className="crumbs">
             {crumbs.map((crumb, index) => {
               const last = index === crumbs.length - 1;
@@ -34,16 +47,7 @@ export function PageBar({ crumbs, onOpenSearch }: PageBarProps) {
             })}
           </ol>
         </nav>
-      ) : (
-        <span />
-      )}
-      <button type="button" className="btn-outline pagebar__search" onClick={onOpenSearch} aria-keyshortcuts="Control+K Meta+K">
-        <Search size={14} aria-hidden="true" />
-        <span className="pagebar__search-text">Search</span>
-        <kbd className="pagebar__kbd">
-          {shortcut}
-        </kbd>
-      </button>
+      ) : null}
     </div>
   );
 }

@@ -5,9 +5,25 @@ import { Toaster } from "sonner";
 import { AdminLayout } from "./features/layout/AdminLayout";
 import { LoadingState } from "./components/LoadingState";
 import { OnboardingModal } from "./features/onboarding/OnboardingModal";
+import { SCREEN_PATHS } from "./features/screens/paths";
 import { useAuth } from "./state/AuthContext";
 
 // Each page is its own chunk: the console no longer ships every screen (and recharts) up front.
+const HomePage = lazy(() => import("./features/home/HomePage").then((m) => ({ default: m.HomePage })));
+const GetStartedPage = lazy(() => import("./features/home/GetStartedPage").then((m) => ({ default: m.GetStartedPage })));
+const BudgetsPage = lazy(() => import("./features/governance/BudgetsPage").then((m) => ({ default: m.BudgetsPage })));
+const InventoryPage = lazy(() => import("./features/governance/InventoryPage").then((m) => ({ default: m.InventoryPage })));
+const IncidentsPage = lazy(() => import("./features/dlp/IncidentsPage").then((m) => ({ default: m.IncidentsPage })));
+const RulesPage = lazy(() => import("./features/dlp/RulesPage").then((m) => ({ default: m.RulesPage })));
+const RulePage = lazy(() => import("./features/dlp/RulePage").then((m) => ({ default: m.RulePage })));
+const PerformancePage = lazy(() => import("./features/observability/PerformancePage").then((m) => ({ default: m.PerformancePage })));
+const RoutingPage = lazy(() => import("./features/gateway/RoutingPage").then((m) => ({ default: m.RoutingPage })));
+const ChannelsPage = lazy(() => import("./features/gateway/ChannelsPage").then((m) => ({ default: m.ChannelsPage })));
+const CompanySignInPage = lazy(() => import("./features/settings/CompanySignInPage").then((m) => ({ default: m.CompanySignInPage })));
+const DataPrivacyPage = lazy(() => import("./features/settings/DataPrivacyPage").then((m) => ({ default: m.DataPrivacyPage })));
+const IntegrationsPage = lazy(() => import("./features/settings/IntegrationsPage").then((m) => ({ default: m.IntegrationsPage })));
+const ReportsPage = lazy(() => import("./features/detection/ReportsPage").then((m) => ({ default: m.ReportsPage })));
+const ScreenRoute = lazy(() => import("./features/screens/ScreenRoute").then((m) => ({ default: m.ScreenRoute })));
 const DashboardPage = lazy(() => import("./features/dashboard/DashboardPage").then((m) => ({ default: m.DashboardPage })));
 const RequestTracePage = lazy(() => import("./features/logs/RequestTracePage").then((m) => ({ default: m.RequestTracePage })));
 const LogsPage = lazy(() => import("./features/logs/LogsPage").then((m) => ({ default: m.LogsPage })));
@@ -35,6 +51,8 @@ const PolicyConfigPage = lazy(() => import("./features/policy/PolicyConfigPage")
 const AuditLogPage = lazy(() => import("./features/audit/AuditLogPage").then((m) => ({ default: m.AuditLogPage })));
 const BillingPage = lazy(() => import("./features/billing/BillingPage").then((m) => ({ default: m.BillingPage })));
 const PlaygroundPage = lazy(() => import("./features/playground/PlaygroundPage").then((m) => ({ default: m.PlaygroundPage })));
+const PlatformPage = lazy(() => import("./features/platform/PlatformPage").then((m) => ({ default: m.PlatformPage })));
+const ProductHome = lazy(() => import("./features/platform/ProductHome").then((m) => ({ default: m.ProductHome })));
 const McpServersPage = lazy(() => import("./features/mcp/McpServersPage").then((m) => ({ default: m.McpServersPage })));
 
 export function App() {
@@ -75,7 +93,27 @@ export function App() {
         <OnboardingModal />
         <Routes>
           <Route path="/" element={<AdminLayout />}>
-            <Route index element={<DashboardPage />} />
+            <Route index element={<HomePage />} />
+            <Route path="get-started" element={<GetStartedPage />} />
+            <Route path="p/governance" element={<DashboardPage />} />
+            <Route path="budgets" element={<BudgetsPage />} />
+            <Route path="inventory" element={<InventoryPage />} />
+            <Route path="incidents" element={<IncidentsPage />} />
+            <Route path="incidents/:id" element={<IncidentsPage />} />
+            <Route path="rules" element={<RulesPage />} />
+            <Route path="rules/:ruleId" element={<RulePage />} />
+            <Route path="performance" element={<PerformancePage />} />
+            <Route path="routing" element={<RoutingPage />} />
+            <Route path="channels" element={<ChannelsPage />} />
+            <Route path="company-sign-in" element={<CompanySignInPage />} />
+            <Route path="data-privacy" element={<DataPrivacyPage />} />
+            <Route path="integrations" element={<IntegrationsPage />} />
+            <Route path="reports" element={<ReportsPage />} />
+            {SCREEN_PATHS.map((path) => (
+              <Route key={path} path={path} element={<ScreenRoute />} />
+            ))}
+            <Route path="platform" element={<PlatformPage />} />
+            <Route path="p/:productKey" element={<ProductHome />} />
             <Route path="logs" element={<LogsPage />} />
             <Route path="logs/:id" element={<RequestTracePage />} />
             <Route path="api-keys" element={<ApiKeysPage />} />

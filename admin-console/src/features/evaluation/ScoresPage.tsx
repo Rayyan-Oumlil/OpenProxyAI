@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "../../api/client";
 import { DataTable, type Column } from "../../components/ui/DataTable";
 import { PageHeader } from "../../components/ui/PageHeader";
+import { SearchTable } from "../../components/screen/SearchTable";
+import { ModelRatings } from "./ModelRatings";
 import { formatDateTime } from "../../lib/utils";
 import { useAuth } from "../../state/AuthContext";
 
@@ -188,8 +190,11 @@ export function ScoresPage() {
       />
       {isAdmin ? (
         <>
+          <ModelRatings />
           <h2>Recent scores</h2>
-          <DataTable
+          <SearchTable
+            noun="scores"
+            searchText={(s) => `${s.score_name} ${s.model ?? ""} ${s.comment ?? ""}`}
             caption="Recent scores"
             columns={scoreColumns}
             rows={recent.data}

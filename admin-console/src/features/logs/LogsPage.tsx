@@ -7,10 +7,15 @@ import { useSearchParams } from "react-router-dom";
 import { apiClient } from "../../api/client";
 import { apiFetch } from "../../api/transport";
 import type { Page, PolicyAnalyticsResponse, RequestLogItem, TeamResponse, UserResponse } from "../../api/types";
+import { usePeriod } from "../../components/screen/period";
+import { PeriodPicker } from "../../components/screen/PeriodPicker";
 import { DataTable, type Column } from "../../components/ui/DataTable";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { StatusBadge, verdictForPolicyAction } from "../../components/ui/StatusBadge";
+import { shiftDay } from "../dashboard/metrics";
 import { LogDetailDrawer } from "./LogDetailDrawer";
+import { LogStats } from "./LogStats";
+import { resultFilters } from "./resultFilters";
 import { useAuth } from "../../state/AuthContext";
 import { formatCost, formatLatency, formatDateTime } from "../../lib/utils";
 
@@ -73,14 +78,22 @@ async function downloadCsv(
   }
 }
 
+/** A link from another page replaces the filters, so each set of URL parameters starts afresh. */
 export function LogsPage() {
+  const [searchParams] = useSearchParams();
+  return <LogsView key={searchParams.toString()} />;
+}
+
+function LogsView() {
   const { token, user } = useAuth();
   const [page, setPage] = useState(1);
   const [searchParams, setSearchParams] = useSearchParams();
   // The dashboard links here with a user, a first day and sometimes a status already chosen.
   const userId = searchParams.get("user_id") ?? "";
-  const [statusFilter, setStatusFilter] = useState(searchParams.get("status") ?? "all");
-  const [policyActionFilter, setPolicyActionFilter] = useState("all");
+  const preset = resultFilters(searchParams.get("result"));
+  const [period, setPeriod] = usePeriod();
+  const [statusFilter, setStatusFilter] = useState(preset?.status ?? searchParams.get("status") ?? "all");
+  const [policyActionFilter, setPolicyActionFilter] = useState(preset?.policyAction ?? "all");
   const [policyReasonFilter, setPolicyReasonFilter] = useState("");
   const [startDate, setStartDate] = useState(searchParams.get("start_date") ?? "");
   const [endDate, setEndDate] = useState("");
@@ -122,6 +135,14 @@ export function LogsPage() {
   });
 
   function resetPage() { setPage(1); }
+
+  /** The one time range also narrows the list to the same days as the figures above it. */
+  function choosePeriod(days: number) {
+    setPeriod(days);
+    resetPage();
+    setStartDate(shiftDay(new Date().toISOString().slice(0, 10), 1 - days));
+    setEndDate("");
+  }
 
   async function handleExport() {
     if (!token) return;
@@ -172,12 +193,17 @@ export function LogsPage() {
         title="Request logs"
         description="Every request through the gateway, with its policy decision, cost and latency."
         actions={
-          <button type="button" onClick={handleExport} disabled={isExporting} className="btn-outline flex items-center gap-1.5">
-            <Download size={14} aria-hidden />
-            {isExporting ? "Exporting…" : "Export Policy Events CSV"}
-          </button>
+          <>
+            <PeriodPicker value={period} onChange={choosePeriod} />
+            <button type="button" onClick={handleExport} disabled={isExporting} className="btn-outline flex items-center gap-1.5">
+              <Download size={14} aria-hidden />
+              {isExporting ? "Exporting…" : "Export Policy Events CSV"}
+            </button>
+          </>
         }
       />
+
+      <LogStats periodDays={period} />
 
       {userId ? (
         <div className="surface-panel policy-strip">

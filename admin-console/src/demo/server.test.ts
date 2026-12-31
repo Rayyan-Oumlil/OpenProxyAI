@@ -33,7 +33,7 @@ describe("demo mode", () => {
 describe("the gateway of the demo", () => {
   it("answers every fixed address the console reads", async () => {
     const paths = Object.values(sources).flatMap((source) => [...source.matchAll(/["`](\/api\/v1\/[a-z/-]+[a-z])(?=["`?])/g)].map((m) => m[1]));
-    const written = /auth\/(login|register|refresh|registration|accept-invite|logout)|sso|billing|compare$|preview$|apply-template$|current\/policy$|analytics\/query$/;
+    const written = /auth\/(login|register|refresh|registration|accept-invite|logout)|sso|billing|compare$|preview$|apply-template$|analytics\/query$/;
     const read = [...new Set(paths)].filter((path) => !written.test(path));
     expect(read.length).toBeGreaterThan(25);
     const answers = await Promise.all(read.map(async (path) => [path, (await apiFetch(path)).status]));
@@ -50,6 +50,17 @@ describe("the gateway of the demo", () => {
     expect(report.by_team.reduce((sum, team) => sum + team.requests, 0)).toBe(logs.total);
     expect(report.daily_trend).toHaveLength(30);
     expect(logs.items).toHaveLength(20);
+  });
+
+  it("reports ratings for the period asked, days in order", async () => {
+    const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
+    const summary = await apiClient.get<{ groups: { group: string }[] }>(`/api/v1/scores/summary?group_by=day&since=${since}`);
+    const days = summary.groups.map((g) => g.group);
+    expect(days.length).toBeGreaterThan(0);
+    expect(days.length).toBeLessThanOrEqual(8);
+    expect(days).toEqual([...days].sort());
+    const listed = await apiClient.get<{ created_at: string }[]>(`/api/v1/scores?since=${since}&limit=500`);
+    expect(listed.every((s) => s.created_at >= since)).toBe(true);
   });
 
   it("applies the rules to what a visitor types, and follows the settings", async () => {

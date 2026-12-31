@@ -6,7 +6,9 @@ import { toast } from "sonner";
 import { apiClient } from "../../api/client";
 import { Badge } from "../../components/ui/badge";
 import { useConfirm } from "../../components/ui/ConfirmDialog";
-import { DataTable, type Column } from "../../components/ui/DataTable";
+import { SearchTable } from "../../components/screen/SearchTable";
+import type { Column } from "../../components/ui/DataTable";
+import { PluginLimits } from "./PluginLimits";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { formatDate } from "../../lib/utils";
 import { useAuth } from "../../state/AuthContext";
@@ -216,7 +218,9 @@ export function PolicyPluginsPage() {
           </button>
         </div>
       </form>
-      <DataTable
+      <SearchTable
+        noun="plugins"
+        searchText={(p) => p.name}
         caption="Policy plugins"
         columns={columns}
         rows={plugins.data}
@@ -236,6 +240,7 @@ export function PolicyPluginsPage() {
           detail: "Upload a module to add your own rule to the policy check.",
         }}
       />
+      <PluginLimits />
     </div>
   );
 }

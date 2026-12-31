@@ -6,15 +6,22 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AdminLayout } from "./AdminLayout";
 import { ThemeProvider } from "../../state/ThemeContext";
-import { NAV_GROUPS } from "./nav";
+import { PRODUCTS } from "./nav";
+
+const HOME_PAGES = PRODUCTS[0].groups.flatMap((g) => g.items);
+
+const policy = vi.hoisted(() => vi.fn());
+vi.mock("../../api/client", () => ({ apiClient: { get: policy } }));
 
 vi.mock("../../state/AuthContext", () => ({
   useAuth: () => ({
+    token: "t",
     user: { name: "Ada Admin", email: "ada@example.com", role: "admin" },
     logout: vi.fn(),
   }),
@@ -44,23 +51,28 @@ function GoToLogs() {
 
 function renderLayout(path = "/") {
   return render(
+    <QueryClientProvider client={new QueryClient()}>
     <ThemeProvider>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/" element={<AdminLayout />}>
             <Route index element={<h1>Dashboard page</h1>} />
             <Route path="logs" element={<h1>Logs page</h1>} />
+            <Route path="logs/:id" element={<h1>Trace page</h1>} />
             <Route path="audit" element={<h1>Audit page</h1>} />
+            <Route path="api-keys" element={<h1>Keys page</h1>} />
           </Route>
         </Routes>
         <GoToLogs />
       </MemoryRouter>
-    </ThemeProvider>,
+    </ThemeProvider>
+    </QueryClientProvider>,
   );
 }
 
 beforeEach(() => {
   window.localStorage.clear();
+  policy.mockReset().mockResolvedValue({ enforcement_mode: "enforce" });
 });
 
 afterEach(cleanup);
@@ -68,42 +80,51 @@ afterEach(cleanup);
 describe("AdminLayout on a wide screen", () => {
   beforeEach(() => setViewport(true));
 
-  it("shows the daily pages first and folds the rest until asked", () => {
-    renderLayout();
+  it("lists every gateway page under its section, with nothing folded away", () => {
+    renderLayout("/api-keys");
     const nav = screen.getByRole("navigation", { name: "Main" });
     expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual([
-      "Dashboard",
-      "Request logs",
-      "Users and roles",
-      "Teams",
-      "API keys",
-      "Policy",
+      "Users and roles", "Teams", "API keys", "Policy", "Policy plugins",
+      "Provider keys", "Model registry", "Provider health", "MCP servers", "Routing and caching",
+      "Channels", "Playground", "Company chat", "Batch jobs",
     ]);
-    for (const group of NAV_GROUPS.filter((g) => g.folded)) {
-      const toggle = within(nav).getByRole("button", { name: group.label });
-      expect(toggle.getAttribute("aria-expanded")).toBe("false");
-      fireEvent.click(toggle);
-      for (const item of group.items)
-        expect(
-          within(nav).getByRole("link", { name: item.label }),
-        ).not.toBeNull();
-    }
-    expect(
-      screen.queryByRole("button", { name: "Open navigation" }),
-    ).toBeNull();
+    for (const name of ["Access and rules", "Models and tools", "Use"])
+      expect(within(nav).getByRole("heading", { name })).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Open navigation" })).toBeNull();
   });
 
-  it("opens the section that holds the current page", () => {
+  it("has a first menu with one entry per module, marking the one you are in", () => {
     renderLayout("/audit");
-    expect(screen.getByRole("button", { name: "Settings" }).getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByRole("button", { name: "Evaluate" }).getAttribute("aria-expanded")).toBe("false");
+    const modules = screen.getByRole("navigation", { name: "Modules" });
+    expect(within(modules).getAllByRole("link").map((a) => a.textContent)).toEqual([
+      "Home", "Gateway", "Governance", "DLP", "Observe", "Intel", "Foundry", "Assure", "Detect", "Factory", "Settings",
+    ]);
+    expect(within(modules).getByRole("link", { name: "Settings" }).getAttribute("aria-current")).toBe("true");
+  });
+
+  it.each([
+    ["enforce", "Enforcing policy"],
+    ["log_only", "Recording only"],
+    ["off", "Policy off"],
+  ])("says in the top bar what the policy does when it is %s", async (mode, label) => {
+    policy.mockResolvedValue({ enforcement_mode: mode });
+    renderLayout();
+    expect(await screen.findByText(label)).not.toBeNull();
+    expect(policy).toHaveBeenCalledWith("/api/v1/organizations/current/policy", "t");
+  });
+
+  it("says nothing about the policy when it cannot be read", async () => {
+    policy.mockRejectedValue(new Error("403"));
+    renderLayout();
+    await waitFor(() => expect(policy).toHaveBeenCalled());
+    expect(screen.queryByText(/Enforcing policy|Recording only|Policy off/)).toBeNull();
   });
 
   it("keeps every page reachable from the icon rail, which has no section buttons", () => {
     renderLayout();
     fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
     expect(within(screen.getByRole("navigation", { name: "Main" })).getAllByRole("link").length).toBe(
-      NAV_GROUPS.flatMap((g) => g.items).length,
+      HOME_PAGES.length,
     );
   });
 
@@ -116,7 +137,7 @@ describe("AdminLayout on a wide screen", () => {
     ).toBe("page");
     expect(
       screen
-        .getByRole("link", { name: "Dashboard" })
+        .getByRole("link", { name: "Organization" })
         .hasAttribute("aria-current"),
     ).toBe(false);
   });
@@ -137,7 +158,7 @@ describe("AdminLayout on a wide screen", () => {
     expect(shell.getAttribute("data-collapsed")).toBe("false");
     fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
     expect(shell.getAttribute("data-collapsed")).toBe("true");
-    expect(screen.getByRole("link", { name: "Request logs" })).not.toBeNull(); // label is sr-only, not removed
+    expect(screen.getByRole("link", { name: "Get started" })).not.toBeNull(); // label is sr-only, not removed
     fireEvent.keyDown(window, { key: "b", ctrlKey: true });
     expect(shell.getAttribute("data-collapsed")).toBe("false");
     expect(window.localStorage.getItem("sidebarCollapsed")).toBe("false");
@@ -168,7 +189,7 @@ describe("AdminLayout below 1024px", () => {
     const drawer = screen.getByRole("dialog", { name: "Navigation" });
     expect(drawer.id).toBe("nav-drawer");
     expect(within(drawer).getAllByRole("link").length).toBe(
-      NAV_GROUPS.filter((g) => !g.folded).flatMap((g) => g.items).length,
+      PRODUCTS.length + HOME_PAGES.length,
     );
     expect(
       within(drawer).getByRole("button", { name: "Close navigation" }),
@@ -202,7 +223,7 @@ describe("AdminLayout below 1024px", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open navigation" }));
     fireEvent.click(
       within(screen.getByRole("dialog")).getByRole("link", {
-        name: "Request logs",
+        name: "Observe",
       }),
     );
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -231,12 +252,16 @@ describe("AdminLayout below 1024px", () => {
 describe("AdminLayout page bar", () => {
   beforeEach(() => setViewport(true));
 
-  it("shows breadcrumbs for the current page, with the page itself as the current item", () => {
+  it("shows a trail only on pages the sidebar does not list", () => {
     renderLayout("/audit");
+    expect(screen.queryByRole("navigation", { name: "Breadcrumb" })).toBeNull();
+    cleanup();
+
+    renderLayout("/logs/abc");
     const crumbs = screen.getByRole("navigation", { name: "Breadcrumb" });
-    expect(within(crumbs).getByText("Settings")).not.toBeNull();
+    expect(within(crumbs).getByRole("link", { name: "Request logs" })).not.toBeNull();
     expect(
-      within(crumbs).getByText("Audit log").getAttribute("aria-current"),
+      within(crumbs).getByText("Request trace").getAttribute("aria-current"),
     ).toBe("page");
   });
 
@@ -273,11 +298,6 @@ describe("AdminLayout page bar", () => {
     fireEvent.keyDown(box, { key: "Enter" });
     expect(
       await screen.findByRole("heading", { name: "Logs page" }),
-    ).not.toBeNull();
-    expect(
-      within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByText(
-        "Request logs",
-      ),
     ).not.toBeNull();
   });
 });

@@ -282,7 +282,8 @@ describe("scores", () => {
   });
 
   it("passes the grouping and the name filter to the server", async () => {
-    get.mockResolvedValue(SUMMARY);
+    // The list endpoint answers with an array, the summary with an object.
+    get.mockImplementation(async (path: string) => (path.startsWith("/api/v1/scores/summary") ? SUMMARY : []));
     renderIt(<ScoresPage />);
     await screen.findByText("thumbs");
     fireEvent.change(screen.getByLabelText("Group by"), {

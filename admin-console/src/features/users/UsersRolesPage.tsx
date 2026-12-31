@@ -3,10 +3,14 @@ import { toast } from "sonner";
 
 import { apiClient } from "../../api/client";
 import type { UserResponse } from "../../api/types";
-import { DataTable, type Column } from "../../components/ui/DataTable";
+import { Link } from "react-router-dom";
+
+import { SearchTable } from "../../components/screen/SearchTable";
+import type { Column } from "../../components/ui/DataTable";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { StatusBadge } from "../../components/ui/StatusBadge";
 import { useAuth } from "../../state/AuthContext";
+import { RoleSummary } from "./RoleSummary";
 import { formatDate } from "../../lib/utils";
 
 export function UsersRolesPage() {
@@ -88,7 +92,11 @@ export function UsersRolesPage() {
 
   return (
     <section className="page-wrap">
-      <PageHeader title="Users & roles" description="Who can sign in to this organization, and what they can do." />
+      <PageHeader
+        title="Users & roles"
+        description="Who can sign in to this organization, and what they can do."
+        actions={canManageUsers ? <Link to="/teams" className="btn-link btn-link--primary">Invite people in Teams</Link> : undefined}
+      />
 
       {!canManageUsers ? (
         <p className="trace-note" role="status">
@@ -96,7 +104,11 @@ export function UsersRolesPage() {
         </p>
       ) : null}
 
-      <DataTable
+      <RoleSummary users={usersQuery.data} />
+
+      <SearchTable
+        noun="people"
+        searchText={(row) => `${row.email} ${row.name ?? ""}`}
         caption="Users"
         columns={columns}
         rows={usersQuery.data}

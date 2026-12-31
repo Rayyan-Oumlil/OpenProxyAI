@@ -1,5 +1,5 @@
 import { THEME_MODES, type ThemeMode } from "../../lib/theme";
-import { NAV_GROUPS } from "./nav";
+import { isAvailable, PRODUCTS } from "./nav";
 
 export interface Command {
   id: string;
@@ -19,9 +19,15 @@ export function themeCommands(): Command[] {
   return THEME_MODES.map((mode) => ({ id: `theme:${mode}`, label: `Theme: ${THEME_LABELS[mode]}`, group: "Appearance", theme: mode }));
 }
 
-/** Every page in the sidebar, in sidebar order. */
-export function navigationCommands(): Command[] {
-  return NAV_GROUPS.flatMap((group) => group.items.map((item) => ({ id: `go:${item.to}`, label: item.label, group: group.label, to: item.to })));
+/** Every page the organization can open, in sidebar order. */
+export function navigationCommands(has: (moduleKey: string) => boolean = () => true): Command[] {
+  return PRODUCTS.flatMap((product) =>
+    product.groups.flatMap((group) =>
+      group.items
+        .filter((item) => isAvailable(item.module ?? product.key, has))
+        .map((item) => ({ id: `go:${item.to}`, label: item.label, group: group.label, to: item.to })),
+    ),
+  );
 }
 
 /** Lower is better: the label starts with the word, a label word starts with it, the label contains it, only the group does. */

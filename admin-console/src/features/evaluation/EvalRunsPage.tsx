@@ -9,7 +9,10 @@ import { isRunActive, type CreateEvalRunRequest, type Dataset, type EvalRun, typ
 import { Badge } from "../../components/ui/badge";
 import { Fact } from "../../components/ui/Fact";
 import { useConfirm } from "../../components/ui/ConfirmDialog";
+import { SearchTable } from "../../components/screen/SearchTable";
 import { DataTable, type Column } from "../../components/ui/DataTable";
+import { ReleaseGate } from "./ReleaseGate";
+import { RunsSummary } from "./RunsSummary";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../components/ui/dialog";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { durationSeconds, money, percent, previewOf, STATUS_LABEL, STATUS_VARIANT } from "../../lib/evaluation";
@@ -176,6 +179,10 @@ function RunDetail({ run }: { run: EvalRun }) {
           {run.scored_items} of {run.total_items}
         </Fact>
         <Fact label="Could not be scored">{run.failed_items}</Fact>
+        <Fact label="Passed">
+          {run.passed_items} of {run.scored_items}
+        </Fact>
+        <Fact label="Cost per answer">{run.completed_items > 0 ? money(run.cost_usd / run.completed_items) : "—"}</Fact>
         <Fact label="Mean score">{run.mean_score == null ? "—" : run.mean_score.toFixed(2)}</Fact>
         <Fact label="Duration">{seconds == null ? "—" : `${seconds}s`}</Fact>
       </dl>
@@ -295,7 +302,7 @@ export function EvalRunsPage() {
     <section className="page-wrap">
       <PageHeader
         title="Eval runs"
-        description="Send a dataset through a model and score the answers. Use it to compare a prompt or a model before you ship it."
+        description="Test a model or prompt before people get it."
         actions={
           <button type="button" onClick={() => setStarting(true)} className="flex items-center gap-1.5 bg-accent-sky">
             <Plus size={15} aria-hidden />
@@ -303,7 +310,10 @@ export function EvalRunsPage() {
           </button>
         }
       />
-      <DataTable
+      <RunsSummary runs={runs.data} />
+      <SearchTable
+        noun="runs"
+        searchText={(r) => `${r.candidate_model} ${r.status}`}
         caption="Eval runs"
         columns={columns}
         rows={runs.data}
@@ -316,6 +326,7 @@ export function EvalRunsPage() {
         expandedId={openId}
         renderExpanded={(r) => <RunDetail run={r} />}
       />
+      <ReleaseGate />
       {starting ? (
         <NewRunDialog
           initialTemplateId={presetTemplate}

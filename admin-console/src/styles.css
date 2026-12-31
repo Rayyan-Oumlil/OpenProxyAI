@@ -93,8 +93,8 @@ select,
 textarea {
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
-  padding: 0.55rem 0.7rem;
-  background: var(--bg-sunken);
+  padding: 0.55rem 0.75rem;
+  background: var(--bg-raised);
   color: var(--text);
 }
 
@@ -105,8 +105,8 @@ textarea {
 
 button {
   border: 0;
-  border-radius: var(--radius-md);
-  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  padding: 0.5rem 1rem;
   cursor: pointer;
   background: var(--accent);
   color: var(--accent-ink);
@@ -560,8 +560,8 @@ code {
 
 .btn-outline {
   border: 1px solid var(--line);
-  background: transparent;
-  color: var(--muted);
+  background: var(--bg-raised);
+  color: var(--text);
 }
 
 .btn-outline:hover:not(:disabled) {
@@ -570,7 +570,7 @@ code {
 
 .btn-period {
   padding: 0.375rem 0.75rem;
-  border-radius: 0.5rem;
+  border-radius: 999px;
   font-size: 0.875rem;
   transition: background-color 150ms, color 150ms, border-color 150ms;
 }
@@ -582,17 +582,17 @@ code {
 }
 
 .btn-period-inactive {
-  background: transparent;
-  color: var(--muted);
+  background: var(--bg-raised);
+  color: var(--text);
   border: 1px solid var(--line);
 }
 
 .select-filter {
   padding: 0.375rem 0.75rem;
-  border-radius: 0.5rem;
+  border-radius: 999px;
   font-size: 0.875rem;
   border: 1px solid var(--line);
-  background: transparent;
+  background: var(--bg-raised);
   color: var(--text);
 }
 

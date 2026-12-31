@@ -166,13 +166,16 @@ const scores = (() => {
 })();
 const scoreLines = (): Line[] => scores.map((s) => ({ score_name: s.score_name, value: s.value, model: s.model, day: s.created_at.slice(0, 10), created_at: s.created_at }));
 
+const scoredSince = <T extends { created_at: string }>(items: T[], query: URLSearchParams): T[] => items.filter((item) => item.created_at >= (query.get("since") ?? ""));
+
 function scoreSummary(query: URLSearchParams): unknown {
   const by = query.get("group_by") ?? "score_name";
   const wanted = query.get("score_name");
-  const lines = scoreLines().filter((l) => !wanted || l.score_name === wanted);
+  const lines = scoredSince(scoreLines() as (Line & { created_at: string })[], query).filter((l) => !wanted || l.score_name === wanted);
   const select = [by, { agg: "count" }, ...["avg", "min", "max"].map((agg) => ({ agg, column: "value" }))];
   const { rows } = runQuery(lines, { view: "scores", select, group_by: [by], limit: 100 });
-  return { group_by: by, groups: rows.map(([group, count, mean, min, max]) => ({ group, count, mean: Math.round(Number(mean) * 1000) / 1000, min, max })) };
+  const groups = rows.map(([group, count, mean, min, max]) => ({ group, count, mean: Math.round(Number(mean) * 1000) / 1000, min, max }));
+  return { group_by: by, groups: by === "day" ? [...groups].sort((a, b) => String(a.group).localeCompare(String(b.group))) : groups };
 }
 
 const CATALOG = {
@@ -351,7 +354,7 @@ const ROUTES: Route[] = [
   }],
   ["GET", /^\/api\/v1\/analytics\/query\/catalog$/, () => CATALOG],
   ["POST", /^\/api\/v1\/analytics\/query$/, ({ body }) => runQuery((body as QuerySpec).view === "scores" ? scoreLines() : requestLines(), body as QuerySpec)],
-  ["GET", /^\/api\/v1\/scores$/, ({ query }) => slice(scores.filter((s) => !query.get("score_name") || s.score_name === query.get("score_name")), query)],
+  ["GET", /^\/api\/v1\/scores$/, ({ query }) => slice(scoredSince(scores, query).filter((s) => !query.get("score_name") || s.score_name === query.get("score_name")), query)],
   ["GET", /^\/api\/v1\/scores\/summary$/, ({ query }) => scoreSummary(query)],
   ["GET", /^\/api\/v1\/admin\/audit-log$/, ({ query }) =>
     pageOf(db.audit.filter((a) => (!query.get("action") || a.action === query.get("action")) && (!query.get("resource_type") || a.resource_type === query.get("resource_type"))), query, 50)],
@@ -362,11 +365,16 @@ const ROUTES: Route[] = [
     record("organization.updated", db.org.id, null, body as Record<string, unknown>);
     return db.org;
   }],
+  ["GET", /^\/api\/v1\/organizations\/current\/policy$/, () => policy()],
   ["PATCH", /^\/api\/v1\/organizations\/current\/policy$/, ({ body }) => changePolicy(body as PolicyConfigRequest)],
   ["GET", /^\/api\/v1\/organizations\/current\/policy\/templates$/, () => TEMPLATES.map(({ name, description, configures }) => ({ name, description, configures }))],
   ["POST", /^\/api\/v1\/organizations\/current\/policy\/apply-template$/, ({ body }) => changePolicy(TEMPLATES.find((t) => t.name === (body as ApplyTemplateRequest).template)!.policy)],
   ["POST", /^\/api\/v1\/policy\/preview$/, ({ body }) => preview(body as PolicyPreviewRequest, policy(), db.models)],
   ["POST", /^\/api\/v1\/playground\/compare$/, ({ body }) => compare(body as PlaygroundCompareRequest)],
+
+  ["GET", /^\/api\/v1\/organizations\/current\/webhooks$/, () => ({ url: "", events: ["policy.violation", "budget.alert"], enabled: false })],
+  ["GET", /^\/api\/v1\/organizations\/current\/webhooks\/deliveries$/, ({ query }) => pageOf([], query, 20)],
+  ["GET", /^\/api\/v1\/sso\/connections$/, () => []],
 
   ["GET", /^\/api\/v1\/scim\/token$/, scimStatus],
   ["POST", /^\/api\/v1\/scim\/token$/, () => {
