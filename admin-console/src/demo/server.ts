@@ -8,7 +8,7 @@ import type { CreateMcpServerRequest } from "../features/mcp/types";
 import { ME, makeRecords, type Records } from "./records";
 import { cacheReport, overview, policyReport, runQuery, type Line, type Names, type QuerySpec } from "./reports";
 import { cleared, preview, refusal } from "./rules";
-import { costOf, dice, makeTraffic, toLog, type Row } from "./traffic";
+import { costOf, DAY, dice, makeTraffic, toLog, type Row } from "./traffic";
 
 /**
  * The gateway of the demo: answers the console's own requests from memory, in the browser.
@@ -125,6 +125,21 @@ const names = (): Names => ({
   keys: new Map(db.apiKeys.map((k) => [k.id, k])),
 });
 const days = (query: URLSearchParams): number => Number(query.get("period_days") ?? 30);
+
+/** Requests by hour, and failures by day, counted from the same rows as every other screen. */
+function performance(from: string | null) {
+  const since = from ? new Date(`${from}T00:00:00Z`).getTime() : Date.now() - 30 * DAY;
+  const byHour = Array.from({ length: 24 }, () => 0);
+  const failures = new Map<string, number>();
+  for (let at = since; at <= Date.now(); at += DAY) failures.set(new Date(at).toISOString().slice(0, 10), 0);
+  for (const row of traffic) {
+    if (row.at.getTime() < since) continue;
+    byHour[row.at.getUTCHours()] += 1;
+    const day = row.at.toISOString().slice(0, 10);
+    if (row.outcome === "failed") failures.set(day, (failures.get(day) ?? 0) + 1);
+  }
+  return { by_hour: byHour, failures: [...failures].map(([day, value]) => ({ at: `${day}T00:00:00`, value })) };
+}
 
 function findLogs(query: URLSearchParams): Row[] {
   const wants = (name: string, of: (r: Row) => string | null): ((r: Row) => boolean) => {
@@ -349,6 +364,10 @@ const ROUTES: Route[] = [
   ["GET", /^\/api\/v1\/analytics\/policy\/export$/, ({ query }) => csv(findLogs(query).filter((r) => r.reason))],
   ["GET", /^\/api\/v1\/analytics\/compliance\/export$/, () => csv(traffic.filter((r) => r.reason))],
   ["GET", /^\/api\/v1\/organizations\/current\/retention$/, () => ({ request_log_days: 90, stored_prompt_days: 90, idle_conversation_days: 90 })],
+  ["GET", /^\/api\/v1\/setup\/progress$/, () => ({ has_provider_key: db.providerKeys.length > 0, has_api_key: db.apiKeys.length > 0, has_request: traffic.length > 0 })],
+  ["GET", /^\/api\/v1\/analytics\/performance$/, ({ query }) => performance(query.get("from"))],
+  // The demo keeps six months of traffic, so the period before always exists.
+  ["GET", /^\/api\/v1\/overview\/governance$/, () => ({ cost_per_request_change: -0.06, budget_share: 0.42 })],
   ["GET", /^\/api\/v1\/analytics\/saved-queries$/, () => savedQueries],
   ["POST", /^\/api\/v1\/analytics\/saved-queries$/, ({ body }) => {
     const saved = { ...(body as object), id: newId(), last_run_at: null };

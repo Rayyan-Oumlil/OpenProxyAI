@@ -33,6 +33,16 @@ export function WebhookForm({ path, config }: { path: string; config: WebhookCon
     },
   });
 
+  const test = useMutation({
+    mutationFn: () => apiClient.post<{ status: string; http_status: number | null }>(`${path}/test`, {}, token!),
+    onSettled: () => client.invalidateQueries({ queryKey: ["api"] }), // the test shows in the deliveries below
+  });
+  const testResult = test.data
+    ? test.data.status === "delivered"
+      ? "The test event was delivered."
+      : `The test event was not accepted${test.data.http_status ? ` (HTTP ${test.data.http_status})` : ""}.`
+    : null;
+
   function submit(event: FormEvent) {
     event.preventDefault();
     save.mutate();
@@ -69,7 +79,14 @@ export function WebhookForm({ path, config }: { path: string; config: WebhookCon
         <button type="submit" disabled={!url.trim() || !secret.trim() || save.isPending}>
           Save webhook
         </button>
+        {config.url ? (
+          <button type="button" className="btn-outline" onClick={() => test.mutate()} disabled={test.isPending}>
+            Send a test event
+          </button>
+        ) : null}
       </div>
+      {testResult ? <p role="status">{testResult}</p> : null}
+      {test.isError ? <p role="alert">{test.error instanceof Error ? test.error.message : "Could not send the test event"}</p> : null}
     </form>
   );
 }

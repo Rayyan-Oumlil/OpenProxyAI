@@ -16,7 +16,10 @@ export function CreateFirstKey() {
 
   const create = useMutation({
     mutationFn: () => apiClient.post<ApiKeyCreatedResponse>("/api/v1/api-keys", { name: name.trim(), permissions: ["proxy:llm"], expires_at: null, team_id: teamId || null }, token!),
-    onSuccess: () => client.invalidateQueries({ queryKey: ["api", "/api/v1/api-keys"] }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["api", "/api/v1/setup/progress"] });
+      return client.invalidateQueries({ queryKey: ["api", "/api/v1/api-keys"] });
+    },
   });
 
   function submit(event: FormEvent) {

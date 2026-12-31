@@ -91,12 +91,7 @@ describe("DataPrivacyPage", () => {
 
 describe("GetStartedPage", () => {
   it("marks the steps already done and creates a key that is shown once", async () => {
-    serve({
-      "/api/v1/provider-keys": [{ id: "p1" }],
-      "/api/v1/api-keys": [],
-      "/api/v1/analytics/logs": { total: 0 },
-      "/api/v1/teams": [],
-    });
+    serve({ "/api/v1/setup/progress": { has_provider_key: true, has_api_key: false, has_request: false }, "/api/v1/teams": [] });
     const post = vi.spyOn(apiClient, "post").mockResolvedValue({ key: "sk-op-shown-once" });
     renderScreen(<GetStartedPage />);
     const steps = await screen.findByRole("list", { name: "Setup steps" });

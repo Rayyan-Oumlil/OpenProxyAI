@@ -7,12 +7,15 @@ import { PeriodPicker } from "../../components/screen/PeriodPicker";
 import { SearchTable } from "../../components/screen/SearchTable";
 import { StatStrip, type Stat } from "../../components/screen/StatStrip";
 import { TrendBars } from "../../components/screen/TrendBars";
-import { shortDay } from "../../components/screen/format";
+import { periodStart, shortDay } from "../../components/screen/format";
 import { useApi } from "../../components/screen/useApi";
 import type { Column } from "../../components/ui/DataTable";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { formatLatency, formatNumber, formatPercent } from "../../lib/utils";
 import { keyState, type KeyHealth } from "../providers/health";
+
+type Point = { at: string; value: number };
+type Performance = { by_hour: number[]; failures: Point[] };
 
 const TONES: Record<KeyHealth, Tone> = { healthy: "ok", degraded: "warn", down: "err", unknown: "neutral", disabled: "neutral" };
 
@@ -32,6 +35,7 @@ export function PerformancePage() {
   const [period, setPeriod] = usePeriod();
   const overview = useApi<AnalyticsResponse>(`/api/v1/analytics/overview?period_days=${period}`);
   const keys = useApi<ProviderKeyResponse[]>("/api/v1/provider-keys");
+  const detail = useApi<Performance>(`/api/v1/analytics/performance?from=${periodStart(period)}`);
   const now = keys.dataUpdatedAt;
 
   const columns: Column<ProviderKeyResponse>[] = [
@@ -60,6 +64,18 @@ export function PerformancePage() {
           </>
         )}
       </Loaded>
+      <Loaded query={detail}>
+        {({ by_hour, failures }) => (
+          <div className="split">
+            <Panel title="Requests by hour of day (UTC)">
+              <TrendBars name="Requests by hour of day" format={(v) => formatNumber(Math.round(v))} points={by_hour.map((value, hour) => ({ label: `${String(hour).padStart(2, "0")}:00`, value }))} />
+            </Panel>
+            <Panel title="Failures per day">
+              <TrendBars name="Failures per day" format={(v) => formatNumber(Math.round(v))} points={failures.map((p) => ({ label: shortDay(p.at), value: p.value }))} />
+            </Panel>
+          </div>
+        )}
+      </Loaded>
       <Panel title="By provider key" flush>
         <SearchTable
           caption="Provider keys"
@@ -73,7 +89,6 @@ export function PerformancePage() {
           empty={{ title: "No provider keys", detail: "Add one to send traffic." }}
         />
       </Panel>
-      <p className="trace-note">Requests by hour of day and the failure rate per day are not recorded in these figures yet.</p>
     </section>
   );
 }

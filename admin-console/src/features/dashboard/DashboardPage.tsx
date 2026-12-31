@@ -174,7 +174,7 @@ export function DashboardPage() {
           Set budgets
         </Link>
       </div>
-      <GovernanceFigures users={isAdmin ? (by_user ?? []).length : undefined} models={by_model ?? []} requests={overview.total_requests} cost={overview.total_cost_usd} budget={budget} />
+      <GovernanceFigures users={isAdmin ? (by_user ?? []).length : undefined} models={by_model ?? []} requests={overview.total_requests} cost={overview.total_cost_usd} budget={budget} periodDays={period} />
 
       <h2 className="dash-heading">Health and policy</h2>
       <section className="kpi-grid kpi-grid--governance" aria-label="Reliability and governance">
