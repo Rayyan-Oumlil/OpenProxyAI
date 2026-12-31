@@ -7,6 +7,7 @@ from app.models.api_key import ApiKey
 from app.models.llm_provider_key import LLMProviderKey
 from app.models.request_log import RequestLog
 from app.models.request_decision import RequestDecision
+from app.models.job import Job
 from app.models.sso_connection import SSOConnection
 from app.models.user_invite import UserInvite
 from app.models.webhook_delivery import WebhookDelivery
@@ -49,6 +50,7 @@ __all__ = [
     "LLMProviderKey",
     "RequestLog",
     "RequestDecision",
+    "Job",
     "SSOConnection",
     "UserInvite",
     "WebhookDelivery",

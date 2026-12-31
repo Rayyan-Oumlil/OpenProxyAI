@@ -26,8 +26,7 @@ Built. `app/schemas/paging.py` (`CursorPage`, `list_params`, `paginate`) and `ap
 
 ## 0.3 Durable jobs
 
-1. Migration for `jobs` with row-level security. The worker scans organization by organization, like the other scheduled jobs.
-2. `tests/e2e/test_jobs_e2e.py`: two workers never run one job; an expired lease is retried up to three times. Then `app/services/jobs.py` and the scheduler entry.
+Built. `app/services/jobs.py`: `enqueue(db, org_id, kind, payload, run_after=None)` and `@handler(kind)`; the scheduler runs due jobs every 15 seconds. A job runs at least once, three times at most; a handler is stopped after 4 minutes. Finished rows are not purged yet.
 
 ## 0.4 Notifications
 
