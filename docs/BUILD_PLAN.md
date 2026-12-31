@@ -6,7 +6,7 @@ Full plan: [superpowers/plans/2026-12-31-console-backend.md](superpowers/plans/2
 
 Work from the `feat/console-screens` branch: the new console screens are there and not yet on `main`. Then paste:
 
-> Read docs/BUILD_PLAN.md and the full plan it links. Start phase 3 at the data protection rules, test first. Do not push or deploy without asking me.
+> Read docs/BUILD_PLAN.md and the full plan it links. Show phases 0 to 3 to real companies before starting phase 4. Do not push or deploy without asking me.
 
 ## Where things stand (2026-12-31)
 
@@ -15,11 +15,11 @@ Work from the `feat/console-screens` branch: the new console screens are there a
 | Product modules (turn features on per organization) | Committed, off by default |
 | Company monthly budget (part of phase 2) | Live on the API since 31 Dec |
 | New console screens in `admin-console/` | Built, on branch `feat/console-screens`. Screens on made-up data now show in development and `/demo` only (task 1.13) |
-| Backend plan, phases 0 to 9 | Phases 0, 1 and 2 built on `feat/console-screens`, not deployed; migration head `e8f9a0b1c2d3`. API keys and teams do not yet show the new usage fields. Alerts go to every channel the organization set up, not one per rule. Next: phase 3 |
+| Backend plan, phases 0 to 9 | Phases 0 to 3 built on `feat/console-screens`, not deployed; migration head `f9a0b1c2d3e4`. API keys and teams do not yet show the new usage fields. Alerts go to every channel the organization set up, not one per rule. Phase 3 left out: classifier rules, rules scoped to a team, and the business reason and dispute on an incident. The policy switches stay in the policy (they were not converted to rules); their hits also become incidents. Where a request cannot be rewritten (playground, realtime, batch, evals, tool calls) a mask rule stops it. Tool results are not checked by the rules. The secret patterns miss current OpenAI and Anthropic key formats. |
 
 ## Order
 
-Phase 0 (decision records), 1 (connect the screens that already have a backend), 2 (budgets and alerts), 3 (data protection). Then show it to real companies before phases 4 to 9.
+Phase 0 (decision records), 1 (connect the screens that already have a backend), 2 (budgets and alerts), 3 (data protection). Then show it to real companies. After that: 10 (coding agent gateway), 11 (policy replay), 12 (red teaming), 5 (agent control), 4 (browser extensions and shadow AI), then 6 to 9.
 
 ## Rules
 

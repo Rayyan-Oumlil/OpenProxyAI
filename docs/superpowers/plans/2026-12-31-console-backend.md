@@ -224,13 +224,13 @@ Tests: `test_a_reworded_paragraph_is_caught`, `test_an_unrelated_paragraph_is_no
 
 ## Phase 7: Intelligence, Foundry, assurance
 
-Tables: `scoring_policies(id, org_id, evaluator_id, sample_rate, scope)`, `review_items(id, org_id, request_id, reason, score, state)`, `user_profiles(org_id, user_id, style, tasks, language, sources, enabled)`, `knowledge_items(id, org_id, tier: bronze|silver|gold, question, answer, source_request_id, approved_by, version, embedding)`, `release_gates(id, org_id, target, min_pass_rate, max_cost, max_leaks)`, `redteam_suites`, `redteam_runs`, `redteam_results`.
+Tables: `scoring_policies(id, org_id, evaluator_id, sample_rate, scope)`, `review_items(id, org_id, request_id, reason, score, state)`, `user_profiles(org_id, user_id, style, tasks, language, sources, enabled)`, `knowledge_items(id, org_id, tier: bronze|silver|gold, question, answer, source_request_id, approved_by, version, embedding)`, `release_gates(id, org_id, target, min_pass_rate, max_cost, max_leaks)`.
 
 - Auto-scoring: a job samples captured payloads (never uncaptured ones) and writes `request_scores` with `source="judge"`.
 - Review queue picks high-scored or thumbs-down conversations; approval moves them up a tier. Nothing reaches gold without a named person.
 - Synthetic data is labelled synthetic forever.
 - Investigate: `GET /api/v1/investigate/{request_id}` assembles prompt, retrieval, routing and policy steps, plus a comparison with a chosen good request; "save as test case" adds a dataset item.
-- Red team: attack suites as datasets with leak detectors, run by the eval runner, scheduled, feeding release gates.
+- Red team: moved to phase 12. Release gates read its results.
 - Profiles are off by default and visible and deletable by the person.
 
 Tests: `test_sampling_respects_the_rate_and_the_budget`, `test_a_gold_item_needs_an_approver`, `test_a_failing_gate_blocks_promotion`, `test_a_deleted_profile_is_no_longer_added_to_prompts`.
@@ -275,6 +275,51 @@ Tests: `test_an_assistant_never_cites_a_document_its_reader_cannot_open`, `test_
 
 ---
 
+## Phase 10: Coding agent gateway
+
+Goal: coding agents (Claude Code, Codex, Cursor) send their model traffic through the gateway, under the same policy, budget, DLP and logs as any other request.
+
+- `POST /v1/messages` and `POST /v1/messages/count_tokens` in the Anthropic Messages shape, with streaming and tool use, through the same admission path as `/v1/chat/completions`. Accept the gateway key as `x-api-key` or `Bearer`.
+- `/v1/responses` exists: check it against a real coding client (streaming, tool calls) and fix what differs.
+- DLP: add the current OpenAI and Anthropic key formats to the secret patterns, and check tool results, which the rules skip today. File contents reach the model as tool results.
+- Tool rules: `tool_rules(id, org_id, tool_pattern, argument_pattern, action: monitor|block, enabled)`, applied to the tool calls a model returns, including streamed ones.
+- Group requests into agent sessions by a session header, so one task reads as one trace.
+
+Limit to state on screen and in docs: the gateway can refuse to pass a tool call back to the agent, but it cannot stop anything the agent runs on its own machine without asking a model.
+
+Tests: `test_a_messages_request_is_billed_and_logged`, `test_a_streamed_tool_call_that_breaks_a_rule_never_reaches_the_client`, `test_a_secret_in_a_tool_result_is_stopped`, `test_the_messages_route_cannot_skip_policy_or_budget`.
+
+---
+
+## Phase 11: Policy replay
+
+Goal: before turning a rule on, see what it would have matched in past traffic.
+
+Tables: `replays(id, org_id, rule JSONB, period_start, period_end, state, scanned, matched, eligible, created_by, created_at)`. No text column.
+
+- `POST /api/v1/dlp/replays` queues a job (spine 0.3) that runs `dlp_engine.scan` over `request_payloads`; `GET /api/v1/dlp/replays/{id}` returns counts by team and masked excerpts.
+- The result says how much of the period it could read. Capture is opt-in and sampled, skips sensitive data classes and drops tool calls.
+- Captured text already has personal data replaced, so a personal-data rule cannot be replayed: refuse it and point to `monitor` mode.
+
+Tests: `test_replay_changes_no_request_log_or_incident`, `test_replay_reports_how_much_it_could_read`, `test_a_personal_data_rule_is_refused`, `test_replay_never_reads_another_org`.
+
+---
+
+## Phase 12: Red teaming
+
+Goal: attack the organization's own models and prompts, report what got through, and turn a hole into a rule.
+
+Tables: `redteam_suites(id, org_id, name, attacks JSONB)`, `redteam_runs(id, org_id, suite_id, target, state, budget_cents, created_by, created_at)`, `redteam_results(id, org_id, run_id, attack_id, variant, passed, detector)`.
+
+- Variants are pure functions over a base attack: base64, hex, roleplay framing, other languages from a fixed list, instructions hidden in an email or web page. No model writes attacks in the first version.
+- Every call goes through the gateway, to targets the organization has configured, and counts toward its budget.
+- Detectors: a planted canary that comes back, a tool call that should not happen, a rule match on the answer.
+- A failed attack offers to create a rule in `monitor` mode. Release gates (phase 7) read the run.
+
+Tests: `test_a_leaked_canary_fails_the_attack`, `test_a_run_stops_at_its_budget`, `test_a_run_cannot_target_outside_the_org`, `test_a_suggested_rule_starts_in_monitor`.
+
+---
+
 ## Order and size
 
 | Phase | Depends on | Rough size (one person) |
@@ -283,6 +328,9 @@ Tests: `test_an_assistant_never_cites_a_document_its_reader_cannot_open`, `test_
 | 1 Real screens | 0 | 2 weeks |
 | 2 Budgets, alerts | 0 | 1 week |
 | 3 DLP | 0 | 3 to 4 weeks |
+| 10 Coding agent gateway | 3 | not sized |
+| 11 Policy replay | 0, 3 | not sized |
+| 12 Red teaming | 3 | not sized |
 | 5 Agents | 0, 3 | 2 weeks |
 | 4 Channels, Shadow | 3 | 6 weeks or more (two extensions) |
 | 7 Intelligence, assurance | 0 | 5 weeks |
@@ -290,7 +338,7 @@ Tests: `test_an_assistant_never_cites_a_document_its_reader_cannot_open`, `test_
 | 6 Protected, RAG, discovery | 3 | 5 weeks |
 | 9 Factory | 3, 6, 7 | 8 weeks or more |
 
-Sizes are estimates, not measurements. Total is about nine months of full-time work. Phases 0 to 3 make a product that can honestly be sold.
+Sizes are estimates, not measurements. Phases 0 to 9 total about nine months of full-time work; phases 10 to 12 come on top. Phases 0 to 3 make a product that can honestly be sold.
 
 ## Review focus
 
