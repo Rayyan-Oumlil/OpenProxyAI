@@ -418,6 +418,7 @@ async def playground_compare(
         policy_config=policy_config,
         hold=hold,
         org_budget_monthly_usd=await org_budget.monthly_budget(db, redis, current_user.org_id),
+        user_budget_monthly_usd=await org_budget.person_budget(db, redis, current_user.org_id, current_user.id),
     )
     if not ok:
         raise HTTPException(

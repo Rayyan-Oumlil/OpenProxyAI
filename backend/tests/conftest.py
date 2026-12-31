@@ -252,3 +252,8 @@ def no_company_budget(monkeypatch):
 		return None
 
 	monkeypatch.setattr(org_budget, "monthly_budget", monthly_budget)
+
+	async def person_budget(db, redis, org_id, user_id):
+		return None
+
+	monkeypatch.setattr(org_budget, "person_budget", person_budget)

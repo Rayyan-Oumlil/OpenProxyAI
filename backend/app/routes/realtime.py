@@ -166,6 +166,7 @@ async def realtime(ws: WebSocket) -> None:
 		state: dict[str, Any] = {"config": await policy_store.load(org_id, db, redis), "checked": time.monotonic(), "classification": None}
 		config = state["config"]
 		company_budget = await org_budget.monthly_budget(db, redis, org_id)
+		person_month = await org_budget.person_budget(db, redis, org_id, user_id)
 
 		def log(**fields: Any) -> Any:
 			return ls.log_request(
@@ -207,6 +208,7 @@ async def realtime(ws: WebSocket) -> None:
 				max_daily_budget_usd=Decimal(str(settings.DEFAULT_BUDGET_DAILY_USD)), user_daily_budget_usd=user_budget,
 				team_id=str(team_id) if team_id else None, team_budget_monthly_usd=team_budget, model=model, policy_config=state["config"], hold=hold,
 				org_budget_monthly_usd=company_budget,
+				user_budget_monthly_usd=person_month,
 			)
 			if ok:
 				holds.append(hold)

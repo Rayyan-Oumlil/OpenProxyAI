@@ -51,6 +51,7 @@ from app.routes.policy_plugins import router as policy_plugins_router
 from app.routes.analytics_query import router as analytics_query_router
 from app.routes.setup import router as setup_router
 from app.routes.overview import router as overview_router
+from app.routes.budgets import router as budgets_router
 from app.routes.conversations import router as conversations_router
 from app.routes.spaces import router as spaces_router
 from app.routes.evaluation import evaluators_router, runs_router as eval_runs_router
@@ -486,6 +487,7 @@ app.include_router(prompt_promotion_router, dependencies=[Depends(require_module
 app.include_router(teams_router)
 app.include_router(setup_router)
 app.include_router(overview_router)
+app.include_router(budgets_router)
 app.include_router(proxy_router)
 app.include_router(realtime_router)
 app.include_router(analytics_router)

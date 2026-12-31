@@ -61,11 +61,17 @@ def org_month_key(org_id: Any, now: datetime | None = None) -> str:
 	return f"rl:usd:org-month:{org_id}:{(now or datetime.now(UTC)).strftime('%Y-%m')}"
 
 
+def user_month_key(user_id: Any, now: datetime | None = None) -> str:
+	"""What one person has spent this month."""
+	return f"rl:usd:user-month:{user_id}:{(now or datetime.now(UTC)).strftime('%Y-%m')}"
+
+
 def _spend_keys(org_id: Any, user_id: Any, team_id: Any) -> list[tuple[str, int]]:
 	now = datetime.now(UTC)
 	day = now.strftime("%Y-%m-%d")
 	keys = [(f"rl:usd:{org_id}:{day}", _DAILY_TTL_SECONDS), (f"rl:usd:user:{user_id}:{day}", _DAILY_TTL_SECONDS)]
 	keys.append((org_month_key(org_id, now), MONTHLY_TTL_SECONDS))
+	keys.append((user_month_key(user_id, now), MONTHLY_TTL_SECONDS))
 	if team_id is not None:
 		keys.append((f"rl:usd:team:{team_id}:{now.strftime('%Y-%m')}", MONTHLY_TTL_SECONDS))
 	return keys

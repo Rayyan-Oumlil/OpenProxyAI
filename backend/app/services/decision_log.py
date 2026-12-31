@@ -63,7 +63,8 @@ def _classify(status_code: int, error: str, metadata: dict, policy: dict) -> tup
 	if status_code == POLICY_BLOCK_STATUS:
 		return _refused(error, metadata, policy)
 	if status_code == 429:
-		limit = "org_budget_monthly_usd" if error == org_budget.REFUSAL else error.removeprefix("rate_limited:")
+		refused_by_runner = {org_budget.REFUSAL: "org_budget_monthly_usd", org_budget.PERSON_REFUSAL: "user_budget_monthly_usd"}
+		limit = refused_by_runner.get(error, error.removeprefix("rate_limited:"))
 		return "stopped", "budget" if "budget" in limit else "rate_limit", limit if limit.replace("_", "").isalnum() else None
 	if status_code == 402:
 		return "stopped", "budget", "budget_exceeded"

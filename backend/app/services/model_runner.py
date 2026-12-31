@@ -150,9 +150,10 @@ async def plan_call(
 	metadata: dict[str, Any] = {"source": source, **(extra_metadata or {})}
 	try:
 		# Admission checks this for client requests; eval runs and judge calls only come through here.
-		if await org_budget.used_up(db, redis, org_id):
-			await _log(redis, request_id, org_id, user_id, model, provider, metadata, started, status_code=429, error=org_budget.REFUSAL)
-			return RunOutcome(error=org_budget.REFUSAL, latency_ms=_elapsed_ms(started))
+		refusal = await org_budget.used_up(db, redis, org_id, user_id)
+		if refusal is not None:
+			await _log(redis, request_id, org_id, user_id, model, provider, metadata, started, status_code=429, error=refusal)
+			return RunOutcome(error=refusal, latency_ms=_elapsed_ms(started))
 		if check_policy:
 			decision = await policy_service.evaluate_chat_request(request, policy_config)
 			if not decision.allowed:

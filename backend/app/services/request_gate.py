@@ -92,6 +92,7 @@ async def admit(
 			max_daily_budget_usd=Decimal(str(settings.DEFAULT_BUDGET_DAILY_USD)), user_daily_budget_usd=getattr(user, "budget_daily_usd", None),
 			team_id=str(team_id) if team_id else None, team_budget_monthly_usd=team_budget, model=model_of(), policy_config=gate.config, hold=hold,
 			org_budget_monthly_usd=company_budget,
+			user_budget_monthly_usd=await org_budget.person_budget(db, redis, user.org_id, user.id),
 		)
 	gate.hold = hold if ok else None
 	gate.rl_headers = {**headers, "X-OpenProxyAI-Data-Class": gate.classification.data_class, **ls.LLMService._route_headers(gate.routing), **behavior_headers(gate.behavior)}
