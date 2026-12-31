@@ -8,6 +8,7 @@ import { useApi } from "../../components/screen/useApi";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { formatNumber } from "../../lib/utils";
 import { RefusalReasons } from "../dashboard/RefusalReasons";
+import { DLP_RULES_PATH, type DlpRule } from "./CustomRules";
 import { LatestIncidents } from "./LatestIncidents";
 import { contentRules } from "./rules";
 import { TopPeople, type DlpActivity } from "./TopPeople";
@@ -21,12 +22,14 @@ export function DlpOverview() {
 
   const totals = overview.data?.overview;
   const figure = (value: number | undefined) => (value == null ? "—" : formatNumber(value));
-  const rulesOn = policy.data && contentRules(policy.data).filter((rule) => rule.state !== "Off").length;
+  const own = useApi<DlpRule[]>(DLP_RULES_PATH);
+  const rulesOn =
+    policy.data && own.data && contentRules(policy.data).filter((rule) => rule.state !== "Off").length + own.data.filter((rule) => rule.enabled).length;
   const stats: Stat[] = [
     { label: "Stopped", value: figure(totals?.policy_blocked_requests), note: `In the last ${period} days`, to: "/logs?result=stopped" },
     { label: "Flagged", value: figure(totals?.policy_flagged_requests), note: "Sent, and logged for review", to: "/logs?result=flagged" },
     { label: "Masked before sending", value: figure(activity.data?.masked), note: `In the last ${period} days`, to: "/incidents" },
-    { label: "Rules on", value: figure(rulesOn), to: "/rules" },
+    { label: "Rules on", value: figure(rulesOn ?? undefined), to: "/rules" },
   ];
 
   return (
@@ -47,7 +50,7 @@ export function DlpOverview() {
         }
       />
       <LatestIncidents />
-      {overview.isError || policy.isError || activity.isError ? <p role="alert">Some figures could not be loaded.</p> : null}
+      {overview.isError || policy.isError || activity.isError || own.isError ? <p role="alert">Some figures could not be loaded.</p> : null}
       <StatStrip stats={stats} />
       <div className="split">
         <RefusalReasons summary={reasons.data} failed={reasons.isError} blocked={totals?.policy_blocked_requests ?? 0} />

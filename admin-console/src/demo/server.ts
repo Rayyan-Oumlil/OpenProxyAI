@@ -404,24 +404,35 @@ let dlpRules: DemoDlpRule[] = [
 ];
 const incidentStates = new Map<string, string>();
 
-/** One incident for each request the policy stopped or flagged, newest first. */
-function incidents() {
+const emailOf = (userId: string): string | null => db.users.find((user) => user.id === userId)?.email ?? null;
+
+/** A request log row with the person who sent it, as the gateway shows it to an admin. */
+const logOf = (row: Row) => ({ ...toLog(row), user_email: emailOf(row.userId) });
+
+/** The policy checks that count as data protection, named as the gateway names them. A routing refusal is not one. */
+const CHECK_NAMES: Record<string, string> = { pii_detected: "Personal data (policy)", blocked_keyword: "Blocked keyword", prompt_injection: "Prompt injection" };
+const MASKED_EVERY = 23;
+
+/** What the policy stopped or flagged, and every so often a request where the client-name rule masked a match; newest first. */
+function incidents(days = 365) {
+  const since = Date.now() - days * DAY;
   return traffic
-    .filter((row) => row.reason)
-    .sort((a, b) => b.at.getTime() - a.at.getTime())
-    .map((row) => {
-      const log = toLog(row);
-      const blocked = row.outcome === "refused";
-      return {
-        id: log.id, log_id: log.id, rule_name: row.reason!.replace(/_/g, " "), person: db.users.find((user) => user.id === row.userId)?.email ?? null,
-        channel: "api", severity: blocked ? "high" : "low", action_taken: blocked ? "block" : "monitor", state: incidentStates.get(log.id) ?? "open",
-        excerpt_masked: "Please send [REDACTED] to the client", note: null, created_at: log.created_at,
-      };
-    });
+    .flatMap((row, index) => {
+      const check = row.reason ? CHECK_NAMES[row.reason] : undefined;
+      const masked = !check && row.outcome === "ok" && index % MASKED_EVERY === 0;
+      if (row.at.getTime() < since || !(check || masked)) return [];
+      const action = masked ? "mask" : row.outcome === "refused" ? "block" : "monitor";
+      return [{
+        id: row.id, log_id: row.id, rule_name: check ?? "Client names", person: emailOf(row.userId), channel: "api",
+        severity: action === "block" ? "high" : action === "mask" ? "medium" : "low", action_taken: action,
+        state: incidentStates.get(row.id) ?? "open", excerpt_masked: "Please send [REDACTED] to the client", note: null, created_at: row.at.toISOString(),
+      }];
+    })
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
-function dlpOverview() {
-  const all = incidents();
+function dlpOverview(period: number) {
+  const all = incidents(period);
   const people = new Map<string, number>();
   for (const { person } of all) if (person) people.set(person, (people.get(person) ?? 0) + 1);
   return {
@@ -461,7 +472,7 @@ const ROUTES: Route[] = [
     return undefined;
   }],
   ["POST", /^\/api\/v1\/dlp\/rules\/([^/]+)\/list$/, ({ ids: [id] }) => dlpRules.find((rule) => rule.id === id)],
-  ["GET", /^\/api\/v1\/dlp\/overview$/, () => dlpOverview()],
+  ["GET", /^\/api\/v1\/dlp\/overview$/, ({ query }) => dlpOverview(days(query))],
   ["GET", /^\/api\/v1\/dlp\/incidents$/, ({ query }) => {
     const all = incidents();
     return { items: all.slice(0, Number(query.get("limit") ?? 50)), next_cursor: null, total: all.length };
@@ -498,12 +509,12 @@ const ROUTES: Route[] = [
   }],
   ["GET", /^\/api\/v1\/analytics\/logs$/, ({ query }) => {
     const page = pageOf(findLogs(query), query, 20);
-    return { ...page, items: page.items.map(toLog) };
+    return { ...page, items: page.items.map(logOf) };
   }],
   ["GET", /^\/api\/v1\/analytics\/logs\/([^/]+)$/, ({ ids: [id] }) => {
     const found = traffic.find((r) => r.id === id);
     if (!found) throw new Refused(404, "Request not found");
-    return toLog(found);
+    return logOf(found);
   }],
   ["GET", /^\/api\/v1\/analytics\/query\/catalog$/, () => CATALOG],
   ["POST", /^\/api\/v1\/analytics\/query$/, ({ body }) => runQuery((body as QuerySpec).view === "scores" ? scoreLines() : requestLines(), body as QuerySpec)],

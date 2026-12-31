@@ -27,12 +27,13 @@ describe("DlpOverview", () => {
       "/api/v1/analytics/overview": { overview: { policy_blocked_requests: 32, policy_flagged_requests: 14 } },
       "/api/v1/analytics/policy": { by_reason: [{ reason_code: "pii_detected", action: "block", count: 32 }] },
       "/api/v1/dlp/incidents": { items: [row], total: 32 },
+      "/api/v1/dlp/rules": [{ id: "d1", enabled: true }, { id: "d2", enabled: false }],
       "/api/v1/dlp/overview": { masked: 7, top_people: [{ person: "ada@example.com", incidents: 9 }] },
       "/api/v1/organizations/current/policy": policy,
     });
     renderScreen(<DlpOverview />);
     expect((await (await figure("Stopped")).findByRole("link", { name: "32" })).getAttribute("href")).toBe("/logs?result=stopped");
-    expect(await (await figure("Rules on")).findByText("1")).not.toBeNull();
+    expect(await (await figure("Rules on")).findByText("2")).not.toBeNull();
     expect(await (await figure("Masked before sending")).findByText("7")).not.toBeNull();
     expect((await screen.findByRole("link", { name: /Review Client names/ })).getAttribute("href")).toBe("/incidents/r1");
   });

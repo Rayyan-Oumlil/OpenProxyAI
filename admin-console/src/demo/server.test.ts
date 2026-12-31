@@ -105,3 +105,25 @@ describe("the gateway of the demo", () => {
     await expect(send("anthropic/claude-sonnet-4-6", "Card 4111 1111 1111 1111")).rejects.toThrow("not approved for confidential data");
   });
 });
+
+describe("the demo's data protection", () => {
+  beforeEach(() => window.sessionStorage.setItem("openproxy_demo", "1"));
+  afterEach(() => window.sessionStorage.clear());
+
+  it("has incidents for data protection only, named as the gateway names them, including masked ones", async () => {
+    const { items } = await apiClient.get<{ items: { rule_name: string; action_taken: string }[] }>("/api/v1/dlp/incidents?limit=200", "demo");
+    const names = new Set(items.map((i) => i.rule_name));
+    expect([...names].filter((name) => !["Personal data (policy)", "Blocked keyword", "Prompt injection", "Client names"].includes(name))).toEqual([]);
+    expect(items.some((i) => i.action_taken === "mask")).toBe(true);
+  });
+
+  it("counts people over the period asked for", async () => {
+    const count = async (days: number) => (await apiClient.get<{ incidents: number }>(`/api/v1/dlp/overview?period_days=${days}`, "demo")).incidents;
+    expect(await count(7)).toBeLessThan(await count(30));
+  });
+
+  it("says who sent each logged request", async () => {
+    const { items } = await apiClient.get<Page<RequestLogItem>>("/api/v1/analytics/logs?page=1&page_size=5", "demo");
+    expect(items.every((row) => row.user_email?.includes("@"))).toBe(true);
+  });
+});
