@@ -137,7 +137,7 @@ async def archive_old_logs() -> None:
                 await set_session_org_id(session, org.id)
                 plan = (org.plan or "community").lower()
                 retention_days = PLAN_FEATURES.get(plan, PLAN_FEATURES["community"])["audit_retention_days"]
-                cutoff = datetime.now(UTC) - timedelta(days=retention_days)
+                cutoff = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=retention_days)
 
                 await session.execute(
                     sa_update(RequestLog)
@@ -146,7 +146,7 @@ async def archive_old_logs() -> None:
                         RequestLog.created_at < cutoff,
                         RequestLog.archived_at.is_(None),
                     )
-                    .values(archived_at=datetime.now(UTC))
+                    .values(archived_at=datetime.now(UTC).replace(tzinfo=None))
                 )
             await session.commit()
         logger.info("archive_old_logs complete")
