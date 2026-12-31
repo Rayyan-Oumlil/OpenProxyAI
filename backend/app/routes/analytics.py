@@ -17,9 +17,11 @@ from sqlalchemy import select
 from app.dependencies import CurrentUser, get_db, get_redis
 from app.models.team import Team, team_members
 from app.schemas.analytics import AnalyticsResponse, CacheAnalyticsResponse, PolicyAnalyticsResponse
-from app.schemas.logs import Page, RequestLogDetail, RequestLogItem
+from app.schemas.logs import LogPage, RequestLogDetail
 from app.schemas.reconcile import ReconcileReport, ReconcileRequest
 from app.services.analytics_service import analytics_service
+from app.services.performance import Performance, performance
+from app.services.timeseries import parse_range
 
 router = APIRouter(prefix="/api/v1/analytics", tags=["Analytics"])
 
@@ -97,7 +99,17 @@ async def get_cache_analytics(
 	)
 
 
-@router.get("/logs", response_model=Page[RequestLogItem])
+@router.get("/performance", response_model=Performance)
+async def get_performance(
+	current_user: CurrentUser,
+	start: str | None = Query(None, alias="from", max_length=40),
+	end: str | None = Query(None, alias="to", max_length=40),
+	db: AsyncSession = Depends(get_db),
+) -> Performance:
+	return await performance(db, current_user.org_id, parse_range(start, end))
+
+
+@router.get("/logs", response_model=LogPage)
 async def get_request_logs(
 	current_user: CurrentUser,
 	page: int = Query(default=1, ge=1),
@@ -114,8 +126,11 @@ async def get_request_logs(
 	user_id: uuid.UUID | None = Query(default=None),
 	start_date: date | None = Query(default=None),
 	end_date: date | None = Query(default=None),
+	outcome: Literal["passed", "flagged", "stopped", "failed", "recovered"] | None = Query(default=None),
+	q: str | None = Query(default=None, max_length=200),
+	cursor: str | None = Query(default=None, max_length=200),
 	db: AsyncSession = Depends(get_db),
-) -> Page[RequestLogItem]:
+) -> LogPage:
 	if user_id is not None and user_id != current_user.id and current_user.role != "admin":
 		raise HTTPException(status_code=403, detail="Only admins can filter logs to another user")
 	if team_id is not None:
@@ -139,6 +154,11 @@ async def get_request_logs(
 		user_id=user_id,
 		start_date=start_date,
 		end_date=end_date,
+		outcome=outcome,
+		q=q,
+		cursor=cursor,
+		viewer_id=current_user.id,
+		viewer_is_admin=current_user.role == "admin",
 	)
 
 

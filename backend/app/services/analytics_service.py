@@ -8,11 +8,14 @@ from typing import Any
 from uuid import UUID
 
 from redis.asyncio import Redis
-from sqlalchemy import and_, func, select, text
+from sqlalchemy import and_, exists, func, or_, select, text, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
+from app.models.request_decision import RequestDecision
 from app.models.request_log import RequestLog
+from app.models.user import User
+from app.schemas.paging import decode_cursor, encode_cursor
 
 from app.schemas.analytics import (
 	AnalyticsResponse,
@@ -27,13 +30,30 @@ from app.schemas.analytics import (
 	PolicyReasonStat,
 	UsageOverview,
 )
-from app.schemas.logs import Page, RequestLogDetail, RequestLogItem
+from app.schemas.logs import LogPage, RequestLogDetail, RequestLogItem, TraceStep
 from app.schemas.reconcile import (
 	ProviderRecord,
 	ReconcileReport,
 	ReconcileRowDelta,
 	ReconcileSummary,
 )
+
+
+# The names the request timer uses, where they differ from the stage a decision names.
+_TIMED_AS = {"routing": "route", "provider": "upstream", "budget": "rate_limit"}
+
+
+def _trace_steps(stages: list[dict], decision: RequestDecision) -> list[TraceStep]:
+	"""The timed steps in order, the deciding one marked with what was decided."""
+	decided = _TIMED_AS.get(decision.stage, decision.stage)
+	status = "passed" if decision.outcome == "passed" else decision.outcome
+	steps = [
+		TraceStep(stage=s["name"], status=status if s["name"] == decided else "passed", ms=max(int(s.get("ms", 0)), 0))
+		for s in stages if isinstance(s, dict) and "name" in s
+	]
+	if status != "passed" and not any(step.stage == decided for step in steps):
+		steps.append(TraceStep(stage=decided, status=status, ms=0))
+	return steps
 
 
 class AnalyticsService:
@@ -537,7 +557,12 @@ class AnalyticsService:
 		start_date: date | None = None,
 		end_date: date | None = None,
 		user_id: UUID | None = None,
-	) -> Page[RequestLogItem]:
+		outcome: str | None = None,
+		q: str | None = None,
+		cursor: str | None = None,
+		viewer_id: UUID | None = None,
+		viewer_is_admin: bool = False,
+	) -> LogPage:
 		"""Return a paginated, filtered list of request logs for the given org.
 
 		All filter values are passed through SQLAlchemy ORM bound parameters —
@@ -579,11 +604,24 @@ class AnalyticsService:
 		if end_date is not None:
 			conditions.append(func.date(RequestLog.created_at) <= end_date)
 
+		if outcome:
+			conditions.append(exists().where(
+				RequestDecision.org_id == org_id, RequestDecision.request_id == RequestLog.request_id, RequestDecision.outcome == outcome,
+			))
+		if q:
+			searched = (RequestLog.model, RequestLog.error_message, RequestLog.request_metadata["policy"]["reason_code"].astext)
+			conditions.append(or_(*(column.icontains(q, autoescape=True) for column in searched)))
+
 		where = and_(*conditions)
 
-		total = (
-			await db.execute(select(func.count()).select_from(RequestLog).where(where))
-		).scalar_one()
+		total, avg_latency, p95_latency = (
+			await db.execute(
+				select(func.count(), func.avg(RequestLog.latency_ms), func.percentile_cont(0.95).within_group(RequestLog.latency_ms))
+				.select_from(RequestLog).where(where)
+			)
+		).one()
+		if cursor:  # takes the place of the page number
+			where, offset = and_(where, tuple_(RequestLog.created_at, RequestLog.id) < decode_cursor(cursor)), 0
 
 		rows = (
 			await db.execute(
@@ -601,13 +639,23 @@ class AnalyticsService:
 					RequestLog.status_code,
 					RequestLog.error_message,
 					RequestLog.request_metadata,
+					RequestLog.user_id,
+					User.email,
 				)
+				.outerjoin(User, and_(User.id == RequestLog.user_id, User.org_id == RequestLog.org_id))
 				.where(where)
-				.order_by(RequestLog.created_at.desc())
-				.limit(page_size)
+				.order_by(RequestLog.created_at.desc(), RequestLog.id.desc())
+				.limit(page_size + 1)
 				.offset(offset)
 			)
 		).mappings().all()
+		next_cursor = None
+		if len(rows) > page_size:
+			rows = rows[:page_size]
+			next_cursor = encode_cursor(rows[-1]["created_at"], rows[-1]["id"])
+
+		def named(row) -> bool:
+			return viewer_is_admin or (viewer_id is not None and row["user_id"] == viewer_id)
 
 		items = [
 			RequestLogItem(
@@ -627,17 +675,22 @@ class AnalyticsService:
 				policy_action=(row["request_metadata"] or {}).get("policy", {}).get("action"),
 				policy_reason=(row["request_metadata"] or {}).get("policy", {}).get("reason_code"),
 				policy_triggered_rules=(row["request_metadata"] or {}).get("policy", {}).get("triggered_rules"),
+				user_id=row["user_id"] if named(row) else None,
+				user_email=row["email"] if named(row) else None,
 			)
 			for row in rows
 		]
 
 		total_pages = ceil(total / page_size) if total > 0 else 1
-		return Page[RequestLogItem](
+		return LogPage(
 			items=items,
 			total=total,
 			page=page,
 			page_size=page_size,
 			total_pages=total_pages,
+			next_cursor=next_cursor,
+			avg_latency_ms=None if avg_latency is None else round(float(avg_latency)),
+			p95_latency_ms=None if p95_latency is None else round(float(p95_latency)),
 		)
 
 	async def get_log_detail(
@@ -661,7 +714,14 @@ class AnalyticsService:
 
 		metadata = row.request_metadata or {}
 		policy = metadata.get("policy", {})
+		decision = await db.scalar(
+			select(RequestDecision).where(RequestDecision.org_id == org_id, RequestDecision.request_id == row.request_id).limit(1)
+		)
 		return RequestLogDetail(
+			outcome=decision.outcome if decision else None,
+			decided_by=decision.stage if decision else None,
+			reason_code=decision.reason_code if decision else None,
+			steps=_trace_steps(metadata.get("stages") or [], decision) if decision else [],
 			id=row.id,
 			request_id=row.request_id,
 			user_id=row.user_id,

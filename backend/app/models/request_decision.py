@@ -16,6 +16,7 @@ class RequestDecision(UUIDPrimaryKeyMixin, Base):
 	__table_args__ = (
 		Index("ix_request_decisions_org_created", "org_id", desc("created_at")),
 		Index("ix_request_decisions_org_outcome_created", "org_id", "outcome", desc("created_at")),
+		Index("ix_request_decisions_org_request", "org_id", "request_id"),
 	)
 
 	org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False)
