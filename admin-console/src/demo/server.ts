@@ -141,6 +141,34 @@ function performance(from: string | null) {
   return { by_hour: byHour, failures: [...failures].map(([day, value]) => ({ at: `${day}T00:00:00`, value })) };
 }
 
+/** This month's spend against each limit, counted from the same requests as the logs. */
+function budgetList() {
+  const month = new Date().toISOString().slice(0, 7);
+  const rows = traffic.filter((row) => row.at.toISOString().startsWith(month));
+  const line = (scope: string, id: string, name: string, limit: string | number | null | undefined, mine: (row: Row) => boolean) => {
+    const spent = rows.filter(mine).reduce((sum, row) => sum + row.cost, 0);
+    const value = limit == null ? null : Number(limit);
+    const share = value == null ? null : value === 0 ? 1 : spent / value;
+    return { scope, id, name, spent_usd: spent, limit_usd: value, share, state: share == null ? "none" : share >= 1 ? "over" : share >= 0.8 ? "warning" : "ok" };
+  };
+  return {
+    company: line("company", db.org.id, db.org.name, db.org.budget_monthly_usd, () => true),
+    teams: db.teams.map((team) => line("team", team.id, team.name, team.budget_monthly_usd, (row) => row.teamId === team.id)),
+    people: db.users.map((user) => line("person", user.id, user.email, personLimits.get(user.id), (row) => row.userId === user.id)),
+  };
+}
+
+const personLimits = new Map<string, number | null>();
+
+function setBudget(scope: string, id: string, limit: number | null) {
+  const value = limit == null ? null : String(limit);
+  if (scope === "company") db.org = { ...db.org, budget_monthly_usd: value };
+  if (scope === "team") db.teams = db.teams.map((team) => (team.id === id ? { ...team, budget_monthly_usd: value } : team));
+  if (scope === "person") personLimits.set(id, limit);
+  const found = budgetList();
+  return [found.company, ...found.teams, ...found.people].find((entry) => entry.id === id);
+}
+
 function findLogs(query: URLSearchParams): Row[] {
   const wants = (name: string, of: (r: Row) => string | null): ((r: Row) => boolean) => {
     const value = query.get(name);
@@ -368,6 +396,8 @@ const ROUTES: Route[] = [
   ["GET", /^\/api\/v1\/analytics\/performance$/, ({ query }) => performance(query.get("from"))],
   // The demo keeps six months of traffic, so the period before always exists.
   ["GET", /^\/api\/v1\/overview\/governance$/, () => ({ cost_per_request_change: -0.06, budget_share: 0.42 })],
+  ["GET", /^\/api\/v1\/budgets$/, () => budgetList()],
+  ["PUT", /^\/api\/v1\/budgets\/(company|team|person)\/([^/]+)$/, ({ ids: [scope, id], body }) => setBudget(scope, id, (body as { limit_usd: number | null }).limit_usd)],
   ["GET", /^\/api\/v1\/analytics\/saved-queries$/, () => savedQueries],
   ["POST", /^\/api\/v1\/analytics\/saved-queries$/, ({ body }) => {
     const saved = { ...(body as object), id: newId(), last_run_at: null };

@@ -1,6 +1,7 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { apiClient } from "../../api/client";
 import { renderScreen, serve, teardown } from "../../test/screen";
 import { BudgetsPage } from "./BudgetsPage";
 import { InventoryPage } from "./InventoryPage";
@@ -9,31 +10,42 @@ vi.mock("../../state/AuthContext", () => ({ useAuth: () => ({ token: "t", user: 
 
 afterEach(teardown);
 
-const teams = [{ id: "t1", name: "Claims", budget_monthly_usd: "20", member_count: 3 }];
+const line = (scope: string, id: string, name: string, spent: number, limit: number | null) => ({
+  scope, id, name, spent_usd: spent, limit_usd: limit, share: limit ? spent / limit : null, state: limit && spent >= limit ? "over" : "ok",
+});
+
+const budgets = { company: line("company", "o1", "Northwind", 45, 60), teams: [line("team", "t1", "Claims", 5, 20)], people: [line("person", "u1", "ada@example.com", 9, null)] };
 
 describe("BudgetsPage", () => {
-  it("shows the company and team budgets against this month's spend", async () => {
-    serve({
-      "/api/v1/organizations/current": { budget_monthly_usd: "60" },
-      "/api/v1/teams": teams,
-      "/api/v1/analytics/overview": { overview: { total_cost_usd: 45 }, by_team: [{ team_id: "t1", cost_usd: 5 }] },
-    });
+  it("shows the company, team and personal budgets against this month's spend", async () => {
+    serve({ "/api/v1/budgets": budgets });
     renderScreen(<BudgetsPage />);
     const figures = await screen.findByRole("region", { name: "Key figures" });
     expect(within(figures).getByText("$15.00")).not.toBeNull();
-    const row = (await screen.findByText("Claims")).closest("tr")!;
-    expect(within(row).getByText("25%")).not.toBeNull();
+    const table = await screen.findByRole("table", { name: "Team budgets" });
+    expect(within(within(table).getByText("Claims").closest("tr")!).getByText("25%")).not.toBeNull();
+    const people = screen.getByRole("table", { name: "Personal budgets" });
+    expect(within(people).getByText("ada@example.com")).not.toBeNull();
     expect(screen.getByText(/New requests are refused/)).not.toBeNull();
   });
 
   it("says there is no company budget instead of showing one of zero", async () => {
-    serve({
-      "/api/v1/organizations/current": { budget_monthly_usd: null },
-      "/api/v1/teams": [],
-      "/api/v1/analytics/overview": { overview: { total_cost_usd: 45 }, by_team: [] },
-    });
+    serve({ "/api/v1/budgets": { ...budgets, company: line("company", "o1", "Northwind", 45, null) } });
     renderScreen(<BudgetsPage />);
     expect(await screen.findByText("No company budget")).not.toBeNull();
+  });
+
+  it("sets and removes a limit", async () => {
+    serve({ "/api/v1/budgets": budgets });
+    const put = vi.spyOn(apiClient, "put").mockResolvedValue({});
+    renderScreen(<BudgetsPage />);
+    fireEvent.change(await screen.findByLabelText("Whose budget"), { target: { value: "person/u1" } });
+    fireEvent.change(screen.getByLabelText("Monthly limit in dollars"), { target: { value: "25" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save limit" }));
+    await waitFor(() => expect(put).toHaveBeenCalledWith("/api/v1/budgets/person/u1", { limit_usd: 25 }, "t"));
+    fireEvent.change(screen.getByLabelText("Monthly limit in dollars"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save limit" }));
+    await waitFor(() => expect(put).toHaveBeenCalledWith("/api/v1/budgets/person/u1", { limit_usd: null }, "t"));
   });
 });
 
