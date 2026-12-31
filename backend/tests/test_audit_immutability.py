@@ -182,7 +182,7 @@ async def test_archive_old_logs_handles_exception(monkeypatch):
 def test_logs_endpoint_excludes_archived_by_default(client, monkeypatch):
     """GET /logs without include_archived should pass include_archived=False to service."""
     org_id = uuid4()
-    user = SimpleNamespace(id=uuid4(), org_id=org_id, email="admin@test.com", is_active=True)
+    user = SimpleNamespace(id=uuid4(), org_id=org_id, email="admin@test.com", is_active=True, role="admin")
 
     captured_kwargs: dict = {}
 
@@ -223,7 +223,7 @@ def test_logs_endpoint_excludes_archived_by_default(client, monkeypatch):
 def test_logs_endpoint_includes_archived_when_requested(client, monkeypatch):
     """GET /logs?include_archived=true should pass include_archived=True to service."""
     org_id = uuid4()
-    user = SimpleNamespace(id=uuid4(), org_id=org_id, email="admin@test.com", is_active=True)
+    user = SimpleNamespace(id=uuid4(), org_id=org_id, email="admin@test.com", is_active=True, role="admin")
 
     captured_kwargs: dict = {}
 

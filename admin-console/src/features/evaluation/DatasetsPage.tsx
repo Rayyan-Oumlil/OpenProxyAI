@@ -10,6 +10,7 @@ import { useConfirm } from "../../components/ui/ConfirmDialog";
 import { DataTable, type Column } from "../../components/ui/DataTable";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../components/ui/dialog";
 import { PageHeader } from "../../components/ui/PageHeader";
+import { SearchTable } from "../../components/screen/SearchTable";
 import { previewOf, toIso } from "../../lib/evaluation";
 import { formatDate } from "../../lib/utils";
 import { useAuth } from "../../state/AuthContext";
@@ -386,7 +387,9 @@ export function DatasetsPage() {
           </button>
         }
       />
-      <DataTable
+      <SearchTable
+        noun="datasets"
+        searchText={(d) => `${d.name} ${d.description ?? ""}`}
         caption="Datasets"
         columns={columns}
         rows={datasets.data}

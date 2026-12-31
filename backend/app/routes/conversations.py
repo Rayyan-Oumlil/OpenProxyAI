@@ -380,6 +380,7 @@ async def _rate_limit(db: AsyncSession, redis, user, policy, model: str, estimat
 		max_daily_budget_usd=Decimal(str(settings.DEFAULT_BUDGET_DAILY_USD)), user_daily_budget_usd=getattr(user, "budget_daily_usd", None),
 		model=model, policy_config=policy, hold=hold,
 		org_budget_monthly_usd=await org_budget.monthly_budget(db, redis, user.org_id),
+		user_budget_monthly_usd=await org_budget.person_budget(db, redis, user.org_id, user.id),
 	)
 	if not ok:
 		raise HTTPException(
@@ -457,7 +458,7 @@ async def add_turn(
 	await _require_enabled(redis, db, current_user)
 	policy = await policy_store.load(current_user.org_id, db, redis)
 
-	if payload.stream and policy.response_guardrails_enabled:
+	if payload.stream and policy.checks_answers:
 		raise HTTPException(
 			status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
 			detail={

@@ -55,6 +55,7 @@ def _isolate_side_effects(monkeypatch):
     monkeypatch.setattr("app.services.audit_logger.clickhouse_service", clickhouse, raising=False)
 
     monkeypatch.setattr("app.services.audit_logger.settings.PROMETHEUS_ENABLED", False)
+    monkeypatch.setattr("app.services.audit_logger._record_decision", AsyncMock())
 
 
 # ── basic successful log ────────────────────────────────────────────────

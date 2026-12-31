@@ -9,12 +9,10 @@ test("the demo opens the console with sample data and asks nothing from a gatewa
   });
 
   await page.goto("/demo");
-  await expect(page.getByRole("heading", { name: "Gateway dashboard" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
   await expect(page.getByText("A made-up company")).toBeVisible();
 
-  const menu = page.getByRole("button", { name: "Open navigation" });
-  if (await menu.isVisible()) await menu.click(); // phones keep the pages behind a button
-  await page.getByRole("link", { name: "Request logs", exact: true }).click();
+  await page.goto("/logs"); // the demo stays on for the whole tab
   await expect(page.getByRole("cell", { name: "Success" }).first()).toBeVisible();
 
   await page.getByRole("button", { name: "Leave the demo" }).click();

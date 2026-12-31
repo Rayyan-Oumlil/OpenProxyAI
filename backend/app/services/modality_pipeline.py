@@ -83,15 +83,16 @@ async def _team_budget(db: AsyncSession, user: User, team_id: uuid.UUID) -> Deci
 	return team.budget_monthly_usd
 
 
-def _guard_output(modality: Modality, body: dict, config: Any) -> dict:
+def _guard_output(modality: Modality, body: dict, config: Any, found: list[dict]) -> dict:
 	"""The org's response guardrails on a text answer: a block is a 446 when enforcing (and only logged otherwise), PII is redacted
 	when the org asked for redaction. The same rules chat applies to its answer."""
 	text = modality.output_text(body) if modality.output_text else None
 	if not text:
 		return body
 	decision = policy_service.evaluate_response(text, config)
+	found.extend(decision.findings)
 	if not decision.allowed:
-		if config.enforcement_mode.lower().strip() == "enforce":
+		if config.enforcement_mode.lower().strip() == "enforce" or decision.enforced:
 			raise HTTPException(
 				status_code=POLICY_BLOCK_STATUS,
 				detail={"error": {"message": decision.reason_code or "Response blocked by policy", "code": "response_policy_violation"}},
@@ -99,7 +100,7 @@ def _guard_output(modality: Modality, body: dict, config: Any) -> dict:
 		logger.warning("response guardrail violation: reason=%s", decision.reason_code)
 		return body
 	if decision.redacted_text is not None and modality.with_output_text is not None:
-		return modality.with_output_text(body, lambda text: policy_service._redact_pii(text, config))
+		return modality.with_output_text(body, lambda text: policy_service.evaluate_response(text, config).redacted_text or text)
 	return body
 
 
@@ -165,11 +166,15 @@ async def run_modality(
 		policy_config: Any = None
 
 		async def evaluate(config: Any) -> Any:
-			nonlocal policy_config, policy_metadata
+			nonlocal policy_config, policy_metadata, request, text
 			policy_config = config
 			if modality.check is not None:
 				modality.check(request, config)
-			decision = await policy_service.evaluate_text_request(model, text or "", config)
+			decision = await policy_service.evaluate_text_request(model, text or "", config, can_mask=True)
+			request, decision = await policy_service.mask_and_check(
+				request, config, decision, lambda masked: policy_service.evaluate_text_request(model, modality.text_of(masked) or "", config),
+			)
+			text = modality.text_of(request)
 			policy_metadata = decision.as_metadata()
 			return decision
 
@@ -222,8 +227,12 @@ async def run_modality(
 			policy_metadata = {**(policy_metadata or {}), "fallback_count": fallback_count}
 
 		body = {} if modality.render is not None else ls._to_jsonable(response)
-		if modality.output_text is not None and policy_config.response_guardrails_enabled and isinstance(body, dict):
-			body = _guard_output(modality, body, policy_config)
+		if modality.output_text is not None and policy_config.checks_answers and isinstance(body, dict):
+			found: list[dict] = []
+			try:
+				body = _guard_output(modality, body, policy_config, found)
+			finally:  # a blocked answer is an incident too
+				policy_metadata = ls._with_findings(policy_metadata, found)
 		reported = modality.usage(body if isinstance(body, dict) else {})
 		prompt_tokens, completion_tokens = reported if reported is not None else (max(modality.estimate_tokens(request), 0), 0)
 		cost, estimated = cost_tracker_service.price_or_fallback(response, call_type=modality.call_type, units=modality.units(request))

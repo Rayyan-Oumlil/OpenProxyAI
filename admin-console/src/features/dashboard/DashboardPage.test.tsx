@@ -116,6 +116,8 @@ beforeEach(() => {
   get.mockReset();
   auth.role = "admin";
 });
+afterEach(() => window.localStorage.clear());
+
 afterEach(cleanup);
 
 describe("DashboardPage", () => {
@@ -151,7 +153,7 @@ describe("DashboardPage", () => {
     mockApi();
     renderPage();
     await screen.findByRole("region", { name: "Key metrics" });
-    fireEvent.click(screen.getByRole("button", { name: "90 days" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Time period" }), { target: { value: "90" } });
     expect(await screen.findByText("Last 90 days. No previous period to compare.")).toBeTruthy();
     const paths = get.mock.calls.map((c) => String(c[0]));
     expect(paths.some((p) => p.includes("period_days=180"))).toBe(false);
@@ -242,12 +244,12 @@ describe("DashboardPage", () => {
     expect(screen.queryByRole("region", { name: "Latest refused and failed requests" })).toBeNull();
   });
 
-  it("marks the selected period for assistive technology", async () => {
+  it("shows the selected period in the shared time range picker", async () => {
     mockApi();
     renderPage();
     await screen.findByRole("region", { name: "Key metrics" });
-    expect(screen.getByRole("button", { name: "30 days" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("button", { name: "7 days" }).getAttribute("aria-pressed")).toBe("false");
+    const picker = screen.getByRole("combobox", { name: "Time period" }) as HTMLSelectElement;
+    expect(picker.value).toBe("30");
   });
 
   function tile(label: string) {
@@ -298,7 +300,7 @@ describe("DashboardPage", () => {
     await screen.findByRole("region", { name: "Key metrics" });
     await waitFor(() => expect(cacheTile().textContent).toContain("25%"));
     expect(cacheTile().textContent).toContain("2 of 8 lookups");
-    fireEvent.click(screen.getByRole("button", { name: "7 days" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Time period" }), { target: { value: "7" } });
     await waitFor(() => expect(get.mock.calls.some((c) => c[0] === "/api/v1/analytics/cache?period_days=7")).toBe(true));
   });
 
@@ -332,7 +334,7 @@ describe("DashboardPage", () => {
     renderPage();
     expect(await screen.findByText("Requests per day: 30 days")).toBeTruthy();
     expect(screen.getByText("Cost per day: 30 days")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "7 days" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Time period" }), { target: { value: "7" } });
     expect(await screen.findByText("Requests per day: 7 days")).toBeTruthy();
   });
 

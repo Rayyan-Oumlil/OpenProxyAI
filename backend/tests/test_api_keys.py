@@ -7,6 +7,13 @@ from uuid import uuid4
 
 from app.dependencies import get_current_user_from_jwt, get_db
 from app.main import app
+from unittest.mock import AsyncMock
+
+
+@pytest.fixture(autouse=True)
+def _no_usage_stats(monkeypatch):
+    """The fake session cannot aggregate the request log; the real query is covered in tests/e2e."""
+    monkeypatch.setattr("app.routes.api_keys.usage_by", AsyncMock(return_value={}))
 
 
 # ---------------------------------------------------------------------------

@@ -73,6 +73,10 @@ class ProviderKeyResponse(BaseModel):
 	max_data_class: str = "internal"
 	is_internal: bool = False
 	created_at: datetime
+	# From the request log. There is no error rate here: a failed call does not record which key it used.
+	requests_30d: int = 0
+	spend_30d: float = 0.0
+	p99_ms_30d: int | None = None
 	# Circuit breaker state (when CIRCUIT_BREAKER_ENABLED): Unix timestamp when circuit closes, or None if closed
 	circuit_open_until: float | None = None
 	# Adaptive LB metrics (when ADAPTIVE_LB_ENABLED): sampled from request_logs

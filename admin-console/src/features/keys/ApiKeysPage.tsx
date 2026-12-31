@@ -5,13 +5,16 @@ import { toast } from "sonner";
 import { Copy, Check } from "lucide-react";
 
 import { apiClient } from "../../api/client";
-import type { ApiKeyCreatedResponse, ApiKeyResponse } from "../../api/types";
+import type { AnalyticsResponse, ApiKeyCreatedResponse, ApiKeyResponse } from "../../api/types";
 import { firstRequest, SNIPPET_LANGUAGES, type SnippetLanguage } from "../../lib/snippets";
-import { formatDateTime } from "../../lib/utils";
+import { formatCost, formatDateTime, formatNumber } from "../../lib/utils";
 import type { TeamResponse } from "../../api/types";
 import { useConfirm } from "../../components/ui/ConfirmDialog";
-import { DataTable, type Column } from "../../components/ui/DataTable";
+import type { Column } from "../../components/ui/DataTable";
 import { PageHeader } from "../../components/ui/PageHeader";
+import { Panel } from "../../components/screen/Panel";
+import { SearchTable } from "../../components/screen/SearchTable";
+import { GatewaySnippet } from "../home/GatewaySnippet";
 import { StatusBadge } from "../../components/ui/StatusBadge";
 import {
   Dialog,
@@ -179,6 +182,15 @@ export function ApiKeysPage() {
     enabled: Boolean(token) && user?.role === "admin",
   });
 
+  const usageQuery = useQuery({
+    queryKey: ["api-keys-usage", token],
+    queryFn: () => apiClient.get<AnalyticsResponse>("/api/v1/analytics/overview?period_days=30", token!),
+    enabled: Boolean(token),
+  });
+  const usage = usageQuery.data?.by_key;
+  const used = (id: string) => usage?.find((row) => row.api_key_id === id);
+  const figure = (id: string, format: (row: { requests: number; cost_usd: number } | undefined) => string) => (usage ? format(used(id)) : "—");
+
   const createMutation = useMutation({
     mutationFn: ({ name, teamId }: { name: string; teamId: string | null }) =>
       apiClient.post<ApiKeyCreatedResponse>(
@@ -242,6 +254,8 @@ export function ApiKeysPage() {
       header: "Status",
       cell: (key) => <StatusBadge verdict={key.is_active ? "allowed" : "blocked"}>{key.is_active ? "Active" : "Revoked"}</StatusBadge>,
     },
+    { key: "requests", header: "Requests, 30 days", align: "right", mono: true, cell: (key) => figure(key.id, (row) => formatNumber(row?.requests ?? 0)) },
+    { key: "spend", header: "Spend, 30 days", align: "right", mono: true, cell: (key) => figure(key.id, (row) => formatCost(row?.cost_usd ?? 0)) },
     { key: "created", header: "Created", nowrap: true, cell: (key) => formatDateTime(key.created_at) },
     {
       key: "actions",
@@ -307,7 +321,9 @@ export function ApiKeysPage() {
         )}
       </section>
 
-      <DataTable
+      <SearchTable
+        noun="keys"
+        searchText={(key) => `${key.name ?? ""} ${key.key_prefix}`}
         caption="API keys"
         columns={columns}
         rows={keysQuery.data}
@@ -324,6 +340,10 @@ export function ApiKeysPage() {
         }
         empty={{ title: "No API keys", detail: "Create a key to authorize gateway traffic." }}
       />
+
+      <Panel title="Point any OpenAI-compatible app at the gateway">
+        <GatewaySnippet />
+      </Panel>
     </section>
   );
 }

@@ -1,7 +1,7 @@
 """Admin audit log endpoint — paginated list scoped by org, admin-only."""
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select, func
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser, get_db
@@ -20,6 +20,7 @@ async def list_audit_log(
     page_size: int = Query(50, ge=1, le=200),
     action: str | None = Query(None),
     resource_type: str | None = Query(None),
+    q: str | None = Query(None, max_length=200),
 ) -> Page[AdminAuditLogResponse]:
     """Return a paginated list of admin audit log entries for the caller's org.
 
@@ -36,6 +37,9 @@ async def list_audit_log(
         filters.append(AdminAuditLog.action == action)
     if resource_type:
         filters.append(AdminAuditLog.resource_type == resource_type)
+    if q:
+        searched = (AdminAuditLog.actor_email, AdminAuditLog.action, AdminAuditLog.resource_type, AdminAuditLog.resource_id)
+        filters.append(or_(*(column.icontains(q, autoescape=True) for column in searched)))
 
     total = await db.scalar(
         select(func.count()).select_from(AdminAuditLog).where(*filters)

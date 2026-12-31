@@ -193,7 +193,7 @@ describe("analytics query", () => {
   });
 
   it("runs the query and shows the rows, saying when the limit was reached", async () => {
-    get.mockResolvedValue(CATALOG);
+    get.mockImplementation(async (path: string) => (path.endsWith("/catalog") ? CATALOG : []));
     post.mockResolvedValue({
       columns: ["model", "count"],
       rows: [["openai/gpt-4o", 4]],
@@ -215,7 +215,7 @@ describe("analytics query", () => {
   });
 
   it("asks for a column when an aggregate other than count has none", async () => {
-    get.mockResolvedValue(CATALOG);
+    get.mockImplementation(async (path: string) => (path.endsWith("/catalog") ? CATALOG : []));
     renderIt(<AnalyticsQueryPage />);
     await screen.findByRole("option", { name: "Requests" });
     fireEvent.change(screen.getByLabelText("Measure 1"), {
@@ -227,7 +227,7 @@ describe("analytics query", () => {
   });
 
   it("only offers numeric columns to sum", async () => {
-    get.mockResolvedValue(CATALOG);
+    get.mockImplementation(async (path: string) => (path.endsWith("/catalog") ? CATALOG : []));
     renderIt(<AnalyticsQueryPage />);
     await screen.findByRole("option", { name: "Requests" });
     fireEvent.change(screen.getByLabelText("Measure 1"), {
@@ -282,7 +282,8 @@ describe("scores", () => {
   });
 
   it("passes the grouping and the name filter to the server", async () => {
-    get.mockResolvedValue(SUMMARY);
+    // The list endpoint answers with an array, the summary with an object.
+    get.mockImplementation(async (path: string) => (path.startsWith("/api/v1/scores/summary") ? SUMMARY : []));
     renderIt(<ScoresPage />);
     await screen.findByText("thumbs");
     fireEvent.change(screen.getByLabelText("Group by"), {

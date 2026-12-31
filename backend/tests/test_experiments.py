@@ -33,6 +33,7 @@ def _permissive_policy(allowed_models=None):
 		model_rate_limits={},
 		prompt_injection_detection_enabled=False,
 		response_guardrails_enabled=False,
+		dlp_rules=[], checks_answers=False,
 		response_pii_redact=False,
 		default_data_class="internal",
 		data_class_map={},

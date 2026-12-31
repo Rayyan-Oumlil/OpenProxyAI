@@ -17,7 +17,7 @@ export default {
         },
         border: "var(--line)",
         primary: {
-          DEFAULT: "var(--accent-sky)",
+          DEFAULT: "var(--accent)",
           foreground: "var(--accent-ink)",
         },
         destructive: {
@@ -52,11 +52,11 @@ export default {
         ring: "var(--accent-sky)",
       },
       borderRadius: {
-        lg: "10px",
-        md: "6px",
-        sm: "4px",
-        xl: "12px",
-        "2xl": "14px",
+        lg: "14px",
+        md: "10px",
+        sm: "6px",
+        xl: "16px",
+        "2xl": "18px",
       },
       fontFamily: {
         sans: ["var(--font-sans)"],

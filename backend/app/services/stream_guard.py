@@ -35,13 +35,18 @@ def _rewrite(payloads: list[dict], replacements: dict[int, str]) -> list[dict]:
 	]
 
 
-def check_stream(payloads: list[dict[str, Any]], config: PolicyConfig) -> tuple[list[dict[str, Any]], str | None]:
-	"""The chunks to send, and the reason code when the answer must not be sent at all."""
+def check_stream(
+	payloads: list[dict[str, Any]], config: PolicyConfig, found: list[dict] | None = None,
+) -> tuple[list[dict[str, Any]], str | None]:
+	"""The chunks to send, and the reason code when the answer must not be sent at all. What the data protection rules
+	found is added to ``found``."""
 	replacements: dict[int, str] = {}
 	for index, text in _choice_texts(payloads).items():
 		decision = policy_service.evaluate_response(text, config)
+		if found is not None:
+			found.extend(decision.findings)
 		if not decision.allowed:
-			if config.enforcement_mode == "enforce":
+			if config.enforcement_mode == "enforce" or decision.enforced:
 				return [], decision.reason_code or "response_blocked"
 		elif decision.redacted_text is not None:
 			replacements[index] = decision.redacted_text

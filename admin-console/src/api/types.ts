@@ -109,6 +109,8 @@ export type AnalyticsResponse = {
 };
 
 export type RequestLogItem = {
+  /** Filled for admins, and on the caller's own requests. */
+  user_email?: string | null;
   id: string;
   created_at: string;
   model: string;
@@ -133,6 +135,8 @@ export type Page<T> = {
   page_size: number;
   total_pages: number;
 };
+
+export type LogPage = Page<RequestLogItem> & { avg_latency_ms?: number | null; p95_latency_ms?: number | null };
 
 export type ApiKeyResponse = {
   id: string;
@@ -192,6 +196,8 @@ export type OrganizationResponse = {
   stripe_subscription_status?: string | null;
   /** Set for usage-metered plans — monthly included token allowance. */
   included_tokens_monthly?: number | null;
+  /** Keys of the modules this organization can use. Absent from older APIs and demo mode. */
+  modules?: string[];
 };
 
 export type OrganizationUpdateRequest = {
@@ -223,6 +229,10 @@ export type RequestLogDetail = RequestLogItem & {
   api_key_id: string | null;
   request_metadata: (Record<string, unknown> & { labels?: Record<string, string> }) | null;
   policy_triggered_rules: string[] | null;
+  /** What the gateway decided and which stage decided it; null for a request logged before decisions were recorded. */
+  outcome?: string | null;
+  decided_by?: string | null;
+  reason_code?: string | null;
 };
 
 /** Least to most sensitive. A key's max_data_class is the most sensitive data its endpoint may receive. */
@@ -248,6 +258,8 @@ export type ProviderKeyResponse = {
   circuit_open_until?: number | null;
   /** Adaptive LB: p99 latency (ms) from recent request_logs */
   latency_p99_ms?: number | null;
+  requests_30d?: number;
+  spend_30d?: number;
   /** Adaptive LB: error rate (0–1) from recent request_logs */
   error_rate?: number | null;
   /** Adaptive LB: effective weight used in key selection */

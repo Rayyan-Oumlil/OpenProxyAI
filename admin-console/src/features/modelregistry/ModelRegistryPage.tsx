@@ -14,11 +14,13 @@ import type {
 } from "../../api/types";
 import { Badge } from "../../components/ui/badge";
 import { useConfirm } from "../../components/ui/ConfirmDialog";
-import { DataTable, type Column } from "../../components/ui/DataTable";
+import { SearchTable } from "../../components/screen/SearchTable";
+import type { Column } from "../../components/ui/DataTable";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "../../components/ui/dialog";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { DATA_CLASSES, dataClassLabel } from "../../lib/dataClasses";
 import { useAuth } from "../../state/AuthContext";
+import { ClearanceSummary } from "./ClearanceSummary";
 
 const REGIONS = [
   { value: "us", label: "US" },
@@ -354,7 +356,10 @@ export function ModelRegistryPage() {
           </button>
         }
       />
-      <DataTable
+      <ClearanceSummary entries={entriesQuery.data} />
+      <SearchTable
+        noun="models"
+        searchText={(e) => `${e.model_id} ${e.provider}`}
         caption="Model registry"
         columns={columns}
         rows={entries}

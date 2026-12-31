@@ -8,7 +8,7 @@ import type { CreateMcpServerRequest } from "../features/mcp/types";
 import { ME, makeRecords, type Records } from "./records";
 import { cacheReport, overview, policyReport, runQuery, type Line, type Names, type QuerySpec } from "./reports";
 import { cleared, preview, refusal } from "./rules";
-import { costOf, dice, makeTraffic, toLog, type Row } from "./traffic";
+import { costOf, DAY, dice, makeTraffic, toLog, type Row } from "./traffic";
 
 /**
  * The gateway of the demo: answers the console's own requests from memory, in the browser.
@@ -126,6 +126,49 @@ const names = (): Names => ({
 });
 const days = (query: URLSearchParams): number => Number(query.get("period_days") ?? 30);
 
+/** Requests by hour, and failures by day, counted from the same rows as every other screen. */
+function performance(from: string | null) {
+  const since = from ? new Date(`${from}T00:00:00Z`).getTime() : Date.now() - 30 * DAY;
+  const byHour = Array.from({ length: 24 }, () => 0);
+  const failures = new Map<string, number>();
+  for (let at = since; at <= Date.now(); at += DAY) failures.set(new Date(at).toISOString().slice(0, 10), 0);
+  for (const row of traffic) {
+    if (row.at.getTime() < since) continue;
+    byHour[row.at.getUTCHours()] += 1;
+    const day = row.at.toISOString().slice(0, 10);
+    if (row.outcome === "failed") failures.set(day, (failures.get(day) ?? 0) + 1);
+  }
+  return { by_hour: byHour, failures: [...failures].map(([day, value]) => ({ at: `${day}T00:00:00`, value })) };
+}
+
+/** This month's spend against each limit, counted from the same requests as the logs. */
+function budgetList() {
+  const month = new Date().toISOString().slice(0, 7);
+  const rows = traffic.filter((row) => row.at.toISOString().startsWith(month));
+  const line = (scope: string, id: string, name: string, limit: string | number | null | undefined, mine: (row: Row) => boolean) => {
+    const spent = rows.filter(mine).reduce((sum, row) => sum + row.cost, 0);
+    const value = limit == null ? null : Number(limit);
+    const share = value == null ? null : value === 0 ? 1 : spent / value;
+    return { scope, id, name, spent_usd: spent, limit_usd: value, share, state: share == null ? "none" : share >= 1 ? "over" : share >= 0.8 ? "warning" : "ok" };
+  };
+  return {
+    company: line("company", db.org.id, db.org.name, db.org.budget_monthly_usd, () => true),
+    teams: db.teams.map((team) => line("team", team.id, team.name, team.budget_monthly_usd, (row) => row.teamId === team.id)),
+    people: db.users.map((user) => line("person", user.id, user.email, personLimits.get(user.id), (row) => row.userId === user.id)),
+  };
+}
+
+const personLimits = new Map<string, number | null>();
+
+function setBudget(scope: string, id: string, limit: number | null) {
+  const value = limit == null ? null : String(limit);
+  if (scope === "company") db.org = { ...db.org, budget_monthly_usd: value };
+  if (scope === "team") db.teams = db.teams.map((team) => (team.id === id ? { ...team, budget_monthly_usd: value } : team));
+  if (scope === "person") personLimits.set(id, limit);
+  const found = budgetList();
+  return [found.company, ...found.teams, ...found.people].find((entry) => entry.id === id);
+}
+
 function findLogs(query: URLSearchParams): Row[] {
   const wants = (name: string, of: (r: Row) => string | null): ((r: Row) => boolean) => {
     const value = query.get(name);
@@ -166,13 +209,16 @@ const scores = (() => {
 })();
 const scoreLines = (): Line[] => scores.map((s) => ({ score_name: s.score_name, value: s.value, model: s.model, day: s.created_at.slice(0, 10), created_at: s.created_at }));
 
+const scoredSince = <T extends { created_at: string }>(items: T[], query: URLSearchParams): T[] => items.filter((item) => item.created_at >= (query.get("since") ?? ""));
+
 function scoreSummary(query: URLSearchParams): unknown {
   const by = query.get("group_by") ?? "score_name";
   const wanted = query.get("score_name");
-  const lines = scoreLines().filter((l) => !wanted || l.score_name === wanted);
+  const lines = scoredSince(scoreLines() as (Line & { created_at: string })[], query).filter((l) => !wanted || l.score_name === wanted);
   const select = [by, { agg: "count" }, ...["avg", "min", "max"].map((agg) => ({ agg, column: "value" }))];
   const { rows } = runQuery(lines, { view: "scores", select, group_by: [by], limit: 100 });
-  return { group_by: by, groups: rows.map(([group, count, mean, min, max]) => ({ group, count, mean: Math.round(Number(mean) * 1000) / 1000, min, max })) };
+  const groups = rows.map(([group, count, mean, min, max]) => ({ group, count, mean: Math.round(Number(mean) * 1000) / 1000, min, max }));
+  return { group_by: by, groups: by === "day" ? [...groups].sort((a, b) => String(a.group).localeCompare(String(b.group))) : groups };
 }
 
 const CATALOG = {
@@ -331,6 +377,71 @@ const refuse = (): never => {
 };
 
 const API = "/api/v1";
+type SavedQuery = { id: string; name: string; spec: unknown; schedule: string; last_run_at: string | null };
+let savedQueries: SavedQuery[] = [
+  { id: "q1", name: "Requests by model", spec: { view: "requests", select: ["model", { agg: "count" }], group_by: ["model"], limit: 100 }, schedule: "weekly", last_run_at: null },
+];
+
+type DemoRule = { id: string; name: string; metric: string; comparison: string; threshold: number; window_minutes: number; weekdays_only: boolean; enabled: boolean; state: string };
+const demoRule = (id: string, name: string, metric: string, comparison: string, threshold: number, window_minutes: number, state: string): DemoRule => ({ id, name, metric, comparison, threshold, window_minutes, weekdays_only: false, enabled: true, state });
+let alertRules: DemoRule[] = [
+  demoRule("a1", "Provider errors", "error_rate", "above", 0.1, 5, "firing"),
+  demoRule("a2", "Slow answers", "p95_ms", "above", 4000, 15, "quiet"),
+  demoRule("a3", "Spend spike", "spend", "times_previous", 2, 1440, "quiet"),
+  { ...demoRule("a4", "No traffic", "request_count", "below", 1, 30, "quiet"), weekdays_only: true },
+];
+
+function alertList() {
+  const firing = alertRules.filter((rule) => rule.enabled && rule.state === "firing");
+  const headline = firing.length === 0 ? "No alert is firing." : `${firing.length} ${firing.length === 1 ? "alert is" : "alerts are"} firing: ${firing.map((rule) => rule.name).join(", ")}.`;
+  return { headline, rules: alertRules };
+}
+
+type DemoDlpRule = { id: string; name: string; kind: string; config: object; applies_to: string; action: string; enabled: boolean };
+let dlpRules: DemoDlpRule[] = [
+  { id: "d1", name: "Client names", kind: "words", config: { words: ["Northwind", "Contoso"] }, applies_to: "prompts", action: "mask", enabled: true },
+  { id: "d2", name: "Secrets", kind: "builtin", config: { detector: "secrets" }, applies_to: "both", action: "block", enabled: true },
+];
+const incidentStates = new Map<string, string>();
+
+const emailOf = (userId: string): string | null => db.users.find((user) => user.id === userId)?.email ?? null;
+
+/** A request log row with the person who sent it, as the gateway shows it to an admin. */
+const logOf = (row: Row) => ({ ...toLog(row), user_email: emailOf(row.userId) });
+
+/** The policy checks that count as data protection, named as the gateway names them. A routing refusal is not one. */
+const CHECK_NAMES: Record<string, string> = { pii_detected: "Personal data (policy)", blocked_keyword: "Blocked keyword", prompt_injection: "Prompt injection" };
+const MASKED_EVERY = 23;
+
+/** What the policy stopped or flagged, and every so often a request where the client-name rule masked a match; newest first. */
+function incidents(days = 365) {
+  const since = Date.now() - days * DAY;
+  return traffic
+    .flatMap((row, index) => {
+      const check = row.reason ? CHECK_NAMES[row.reason] : undefined;
+      const masked = !check && row.outcome === "ok" && index % MASKED_EVERY === 0;
+      if (row.at.getTime() < since || !(check || masked)) return [];
+      const action = masked ? "mask" : row.outcome === "refused" ? "block" : "monitor";
+      return [{
+        id: row.id, log_id: row.id, rule_name: check ?? "Client names", person: emailOf(row.userId), channel: "api",
+        severity: action === "block" ? "high" : action === "mask" ? "medium" : "low", action_taken: action,
+        state: incidentStates.get(row.id) ?? "open", excerpt_masked: "Please send [REDACTED] to the client", note: null, created_at: row.at.toISOString(),
+      }];
+    })
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+function dlpOverview(period: number) {
+  const all = incidents(period);
+  const people = new Map<string, number>();
+  for (const { person } of all) if (person) people.set(person, (people.get(person) ?? 0) + 1);
+  return {
+    incidents: all.length, blocked: all.filter((i) => i.action_taken === "block").length, masked: all.filter((i) => i.action_taken === "mask").length,
+    open: all.filter((i) => i.state === "open").length,
+    top_people: [...people].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([person, count]) => ({ person, incidents: count })),
+  };
+}
+
 const ROUTES: Route[] = [
   ["GET", /^\/api\/v1\/auth\/me$/, () => ME],
   ["POST", /^\/api\/v1\/auth\/logout$/, () => undefined],
@@ -340,18 +451,74 @@ const ROUTES: Route[] = [
   ["GET", /^\/api\/v1\/analytics\/policy$/, ({ query }) => policyReport(traffic, days(query), new Date())],
   ["GET", /^\/api\/v1\/analytics\/policy\/export$/, ({ query }) => csv(findLogs(query).filter((r) => r.reason))],
   ["GET", /^\/api\/v1\/analytics\/compliance\/export$/, () => csv(traffic.filter((r) => r.reason))],
+  ["GET", /^\/api\/v1\/organizations\/current\/retention$/, () => ({ request_log_days: 90, stored_prompt_days: 90, idle_conversation_days: 90 })],
+  ["GET", /^\/api\/v1\/setup\/progress$/, () => ({ has_provider_key: db.providerKeys.length > 0, has_api_key: db.apiKeys.length > 0, has_request: traffic.length > 0 })],
+  ["GET", /^\/api\/v1\/analytics\/performance$/, ({ query }) => performance(query.get("from"))],
+  // The demo keeps six months of traffic, so the period before always exists.
+  ["GET", /^\/api\/v1\/overview\/governance$/, () => ({ cost_per_request_change: -0.06, budget_share: 0.42 })],
+  ["GET", /^\/api\/v1\/budgets$/, () => budgetList()],
+  ["GET", /^\/api\/v1\/dlp\/rules$/, () => dlpRules],
+  ["POST", /^\/api\/v1\/dlp\/rules$/, ({ body }) => {
+    const rule = { ...(body as object), id: newId(), enabled: true } as DemoDlpRule;
+    dlpRules = [...dlpRules, rule];
+    return rule;
+  }],
+  ["PATCH", /^\/api\/v1\/dlp\/rules\/([^/]+)$/, ({ ids: [id], body }) => {
+    dlpRules = dlpRules.map((rule) => (rule.id === id ? { ...rule, ...(body as { enabled: boolean }) } : rule));
+    return dlpRules.find((rule) => rule.id === id);
+  }],
+  ["DELETE", /^\/api\/v1\/dlp\/rules\/([^/]+)$/, ({ ids: [id] }) => {
+    dlpRules = dlpRules.filter((rule) => rule.id !== id);
+    return undefined;
+  }],
+  ["POST", /^\/api\/v1\/dlp\/rules\/([^/]+)\/list$/, ({ ids: [id] }) => dlpRules.find((rule) => rule.id === id)],
+  ["GET", /^\/api\/v1\/dlp\/overview$/, ({ query }) => dlpOverview(days(query))],
+  ["GET", /^\/api\/v1\/dlp\/incidents$/, ({ query }) => {
+    const all = incidents();
+    return { items: all.slice(0, Number(query.get("limit") ?? 50)), next_cursor: null, total: all.length };
+  }],
+  ["GET", /^\/api\/v1\/dlp\/incidents\/([^/]+)$/, ({ ids: [id] }) => incidents().find((incident) => incident.id === id)],
+  ["PATCH", /^\/api\/v1\/dlp\/incidents\/([^/]+)$/, ({ ids: [id], body }) => {
+    incidentStates.set(id, (body as { state: string }).state);
+    return incidents().find((incident) => incident.id === id);
+  }],
+  ["GET", /^\/api\/v1\/alert-rules$/, () => alertList()],
+  ["POST", /^\/api\/v1\/alert-rules$/, ({ body }) => {
+    const rule = { ...(body as object), id: newId(), enabled: true, state: "new" } as DemoRule;
+    alertRules = [...alertRules, rule];
+    return rule;
+  }],
+  ["PATCH", /^\/api\/v1\/alert-rules\/([^/]+)$/, ({ ids: [id], body }) => {
+    alertRules = alertRules.map((rule) => (rule.id === id ? { ...rule, ...(body as { enabled: boolean }), state: "quiet" } : rule));
+    return alertRules.find((rule) => rule.id === id);
+  }],
+  ["DELETE", /^\/api\/v1\/alert-rules\/([^/]+)$/, ({ ids: [id] }) => {
+    alertRules = alertRules.filter((rule) => rule.id !== id);
+    return undefined;
+  }],
+  ["PUT", /^\/api\/v1\/budgets\/(company|team|person)\/([^/]+)$/, ({ ids: [scope, id], body }) => setBudget(scope, id, (body as { limit_usd: number | null }).limit_usd)],
+  ["GET", /^\/api\/v1\/analytics\/saved-queries$/, () => savedQueries],
+  ["POST", /^\/api\/v1\/analytics\/saved-queries$/, ({ body }) => {
+    const saved = { ...(body as object), id: newId(), last_run_at: null };
+    savedQueries = [...savedQueries, saved as SavedQuery];
+    return saved;
+  }],
+  ["DELETE", /^\/api\/v1\/analytics\/saved-queries\/([^/]+)$/, ({ ids: [id] }) => {
+    savedQueries = savedQueries.filter((q) => q.id !== id);
+    return undefined;
+  }],
   ["GET", /^\/api\/v1\/analytics\/logs$/, ({ query }) => {
     const page = pageOf(findLogs(query), query, 20);
-    return { ...page, items: page.items.map(toLog) };
+    return { ...page, items: page.items.map(logOf) };
   }],
   ["GET", /^\/api\/v1\/analytics\/logs\/([^/]+)$/, ({ ids: [id] }) => {
     const found = traffic.find((r) => r.id === id);
     if (!found) throw new Refused(404, "Request not found");
-    return toLog(found);
+    return logOf(found);
   }],
   ["GET", /^\/api\/v1\/analytics\/query\/catalog$/, () => CATALOG],
   ["POST", /^\/api\/v1\/analytics\/query$/, ({ body }) => runQuery((body as QuerySpec).view === "scores" ? scoreLines() : requestLines(), body as QuerySpec)],
-  ["GET", /^\/api\/v1\/scores$/, ({ query }) => slice(scores.filter((s) => !query.get("score_name") || s.score_name === query.get("score_name")), query)],
+  ["GET", /^\/api\/v1\/scores$/, ({ query }) => slice(scoredSince(scores, query).filter((s) => !query.get("score_name") || s.score_name === query.get("score_name")), query)],
   ["GET", /^\/api\/v1\/scores\/summary$/, ({ query }) => scoreSummary(query)],
   ["GET", /^\/api\/v1\/admin\/audit-log$/, ({ query }) =>
     pageOf(db.audit.filter((a) => (!query.get("action") || a.action === query.get("action")) && (!query.get("resource_type") || a.resource_type === query.get("resource_type"))), query, 50)],
@@ -362,11 +529,16 @@ const ROUTES: Route[] = [
     record("organization.updated", db.org.id, null, body as Record<string, unknown>);
     return db.org;
   }],
+  ["GET", /^\/api\/v1\/organizations\/current\/policy$/, () => policy()],
   ["PATCH", /^\/api\/v1\/organizations\/current\/policy$/, ({ body }) => changePolicy(body as PolicyConfigRequest)],
   ["GET", /^\/api\/v1\/organizations\/current\/policy\/templates$/, () => TEMPLATES.map(({ name, description, configures }) => ({ name, description, configures }))],
   ["POST", /^\/api\/v1\/organizations\/current\/policy\/apply-template$/, ({ body }) => changePolicy(TEMPLATES.find((t) => t.name === (body as ApplyTemplateRequest).template)!.policy)],
   ["POST", /^\/api\/v1\/policy\/preview$/, ({ body }) => preview(body as PolicyPreviewRequest, policy(), db.models)],
   ["POST", /^\/api\/v1\/playground\/compare$/, ({ body }) => compare(body as PlaygroundCompareRequest)],
+
+  ["GET", /^\/api\/v1\/organizations\/current\/webhooks$/, () => ({ url: "", events: ["policy.violation", "budget.alert"], enabled: false })],
+  ["GET", /^\/api\/v1\/organizations\/current\/webhooks\/deliveries$/, ({ query }) => pageOf([], query, 20)],
+  ["GET", /^\/api\/v1\/sso\/connections$/, () => []],
 
   ["GET", /^\/api\/v1\/scim\/token$/, scimStatus],
   ["POST", /^\/api\/v1\/scim\/token$/, () => {

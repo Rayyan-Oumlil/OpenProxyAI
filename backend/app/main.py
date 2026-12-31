@@ -49,6 +49,12 @@ from app.routes.batch_admin import router as batch_admin_router
 from app.routes.batches import router as batches_router
 from app.routes.policy_plugins import router as policy_plugins_router
 from app.routes.analytics_query import router as analytics_query_router
+from app.routes.setup import router as setup_router
+from app.routes.overview import router as overview_router
+from app.routes.budgets import router as budgets_router
+from app.routes.dlp import router as dlp_router
+from app.routes.alert_rules import router as alert_rules_router
+from app.services.alert_rules import run_alert_rules
 from app.routes.conversations import router as conversations_router
 from app.routes.spaces import router as spaces_router
 from app.routes.evaluation import evaluators_router, runs_router as eval_runs_router
@@ -75,6 +81,9 @@ from app.services.conversation_retention import purge_expired_conversations
 from app.services.adaptive_sampling_service import run_adaptive_sampling_job
 from app.services.mcp_tool_sync import run_mcp_tool_sync
 from app.services.telemetry import telemetry
+from app.services.budget_alerts import run_budget_alerts
+from app.services.jobs import run_due_jobs
+from app.services import notify as _notify  # noqa: F401  (registers its job handlers)
 from app.services.spend_report_service import run_monthly_spend_reports, run_weekly_spend_reports
 from app.services.webhook_service import _deliver as _webhook_deliver
 from app.utils.logging import get_logger, setup_logging
@@ -261,6 +270,30 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         "interval",
         minutes=5,
         id="refresh_mv_daily_spend",
+        max_instances=1,
+        coalesce=True,
+    )
+    scheduler.add_job(
+        run_alert_rules,
+        "interval",
+        minutes=1,
+        id="alert_rules",
+        max_instances=1,
+        coalesce=True,
+    )
+    scheduler.add_job(
+        run_budget_alerts,
+        "interval",
+        minutes=5,
+        id="budget_alerts",
+        max_instances=1,
+        coalesce=True,
+    )
+    scheduler.add_job(
+        run_due_jobs,
+        "interval",
+        seconds=15,
+        id="run_due_jobs",
         max_instances=1,
         coalesce=True,
     )
@@ -472,6 +505,11 @@ app.include_router(evaluators_router, dependencies=[Depends(require_module("conv
 app.include_router(eval_runs_router, dependencies=[Depends(require_module("assurance"))])
 app.include_router(prompt_promotion_router, dependencies=[Depends(require_module("assurance"))])
 app.include_router(teams_router)
+app.include_router(setup_router)
+app.include_router(overview_router)
+app.include_router(budgets_router)
+app.include_router(dlp_router)
+app.include_router(alert_rules_router)
 app.include_router(proxy_router)
 app.include_router(realtime_router)
 app.include_router(analytics_router)

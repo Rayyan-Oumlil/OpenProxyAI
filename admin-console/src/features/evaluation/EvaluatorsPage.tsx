@@ -7,7 +7,8 @@ import { apiClient } from "../../api/client";
 import type { Evaluator, EvaluatorType } from "../../api/evaluationTypes";
 import { Badge } from "../../components/ui/badge";
 import { useConfirm } from "../../components/ui/ConfirmDialog";
-import { DataTable, type Column } from "../../components/ui/DataTable";
+import { SearchTable } from "../../components/screen/SearchTable";
+import type { Column } from "../../components/ui/DataTable";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../components/ui/dialog";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { EVALUATOR_HELP, EVALUATOR_LABEL } from "../../lib/evaluation";
@@ -231,7 +232,9 @@ export function EvaluatorsPage() {
           </button>
         }
       />
-      <DataTable
+      <SearchTable
+        noun="evaluators"
+        searchText={(e) => e.name}
         caption="Evaluators"
         columns={columns}
         rows={evaluators.data}

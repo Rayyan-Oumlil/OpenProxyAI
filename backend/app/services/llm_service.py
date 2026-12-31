@@ -121,6 +121,14 @@ def split_model(model_name: str) -> tuple[str, str]:
 _DETACHED_TASKS: set[asyncio.Task] = set()
 
 
+def _with_findings(policy_metadata: dict | None, found: list[dict]) -> dict | None:
+	"""The request's policy metadata with what the rules found in the answer added to it."""
+	if not found:
+		return policy_metadata
+	policy = (policy_metadata or {}).get("policy") or {}
+	return {**(policy_metadata or {}), "policy": {**policy, "dlp": [*policy.get("dlp", []), *found]}}
+
+
 def _log_detached(**kwargs: Any) -> None:
 	"""Fire-and-forget audit write for paths that re-raise an HTTPException.
 
@@ -849,7 +857,10 @@ class LLMService:
 			nonlocal taint
 			ctx.policy_config = config
 			taint = await self._apply_tool_taint(ctx, db)
-			decision = await policy_service.evaluate_chat_request(ctx.request, config)
+			decision = await policy_service.evaluate_chat_request(ctx.request, config, can_mask=True)
+			ctx.request, decision = await policy_service.mask_and_check(
+				ctx.request, config, decision, lambda request: policy_service.evaluate_chat_request(request, config),
+			)
 			if decision.allowed and taint is not None and taint.forced_sink:
 				decision = policy_service.taint_violation(taint.forced_sink, config)
 			ctx.policy_metadata = decision.as_metadata()
@@ -1191,7 +1202,7 @@ class LLMService:
 						logger.debug("Closing upstream stream failed for request %s: %s", ctx.request_id, exc)
 
 		async def event_stream() -> AsyncGenerator[str, None]:
-			guarded = bool(getattr(ctx.policy_config, "response_guardrails_enabled", False))
+			guarded = bool(getattr(ctx.policy_config, "checks_answers", False))
 			held: list[dict] = []
 			try:
 				first_payload = _to_jsonable(first_chunk)
@@ -1228,7 +1239,9 @@ class LLMService:
 						yield f"data: {json.dumps(chunk_payload)}\n\n"
 				answer = "".join(collected_chunks)
 				if guarded:
-					held, blocked = check_stream(held, ctx.policy_config)
+					found: list[dict] = []
+					held, blocked = check_stream(held, ctx.policy_config, found)
+					ctx.policy_metadata = _with_findings(ctx.policy_metadata, found)
 					if blocked:
 						ctx.policy_metadata = {**(ctx.policy_metadata or {}), "response_blocked": blocked}
 						stream_state["completed"] = True
@@ -1375,7 +1388,7 @@ class LLMService:
 		if fb_count > 0:
 			ctx.policy_metadata = {**(ctx.policy_metadata or {}), "fallback_count": fb_count}
 
-		if ctx.policy_config.response_guardrails_enabled:
+		if ctx.policy_config.checks_answers:
 			if not response.choices:
 				raise HTTPException(
 					status_code=502,
@@ -1383,8 +1396,9 @@ class LLMService:
 				)
 			resp_content = response.choices[0].message.content or ""
 			resp_decision = policy_service.evaluate_response(resp_content, ctx.policy_config)
+			ctx.policy_metadata = _with_findings(ctx.policy_metadata, resp_decision.findings)
 			if not resp_decision.allowed:
-				if ctx.policy_config.enforcement_mode == "enforce":
+				if ctx.policy_config.enforcement_mode == "enforce" or resp_decision.enforced:
 					raise HTTPException(
 						status_code=POLICY_BLOCK_STATUS,
 						detail={"error": {"message": resp_decision.reason_code or "Response blocked by policy", "code": "response_policy_violation"}},

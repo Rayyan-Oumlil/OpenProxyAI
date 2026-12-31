@@ -164,8 +164,9 @@ async def _finish(org_id: uuid.UUID, job_id: uuid.UUID, status: str, error: str 
 
 async def _budget_spent(db: AsyncSession, redis: Any, org_id: uuid.UUID, user_id: uuid.UUID, user_budget: Decimal | None) -> str | None:
 	"""Why no more lines may run, or None. A batch must not be a way around the budgets live requests are held to."""
-	if await org_budget.used_up(db, redis, org_id):
-		return "the organization's monthly budget is used up"
+	refusal = await org_budget.used_up(db, redis, org_id, user_id)
+	if refusal is not None:
+		return "your monthly budget is used up" if refusal == org_budget.PERSON_REFUSAL else "the organization's monthly budget is used up"
 	if await cost_tracker_service.get_org_spend_today(redis, org_id) >= Decimal(str(settings.DEFAULT_BUDGET_DAILY_USD)):
 		return "the organization's daily budget is used up"
 	if user_budget is not None and not await cost_tracker_service.check_user_budget(redis, user_id, user_budget):

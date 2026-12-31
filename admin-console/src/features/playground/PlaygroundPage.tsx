@@ -464,7 +464,7 @@ function TemplatesTab({
                       type="button"
                       onClick={() => onSelectTemplate?.(t)}
                       className="text-left font-medium hover:underline"
-                      style={{ color: "var(--accent-sky)" }}
+                      style={{ color: "var(--accent-sky)", background: "none", padding: 0 }}
                     >
                       {t.name}
                     </button>

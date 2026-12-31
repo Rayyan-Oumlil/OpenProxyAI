@@ -71,6 +71,8 @@ def _permissive_policy():
 		model_rate_limits={},
 		prompt_injection_detection_enabled=False,
 		response_guardrails_enabled=False,
+		dlp_rules=[],
+		checks_answers=False,
 		response_pii_redact=False,
 		default_data_class="internal",
 		data_class_map={},
@@ -101,7 +103,7 @@ def _patch_common(monkeypatch):
 		lambda *a, **kw: Decimal("0"),
 	)
 	# policy_service evaluate returns allow
-	async def _fake_evaluate(req, cfg):
+	async def _fake_evaluate(req, cfg, **_kw):
 		return SimpleNamespace(
 			allowed=True,
 			action="allow",
@@ -109,6 +111,7 @@ def _patch_common(monkeypatch):
 			reason_code=None,
 			triggered_rules=[],
 			as_metadata=lambda: None,
+			needs_mask=False,
 		)
 
 	monkeypatch.setattr(llm_service_module.policy_service, "evaluate_chat_request", _fake_evaluate)

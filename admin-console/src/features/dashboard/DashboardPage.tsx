@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Download } from "lucide-react";
-import { toast } from "sonner";
+import { Link } from "react-router-dom";
 
 import { apiClient } from "../../api/client";
 import type { AnalyticsResponse, CacheAnalyticsResponse, OrganizationResponse, Page, PolicyAnalyticsResponse, RequestLogItem, TeamResponse } from "../../api/types";
@@ -11,24 +11,22 @@ import { LoadingState } from "../../components/LoadingState";
 import { BudgetBurndown } from "../../components/charts/BudgetBurndown";
 import { DailyTrendChart } from "../../components/charts/DailyTrendChart";
 import { TopModelsChart } from "../../components/charts/TopModelsChart";
+import { usePeriod } from "../../components/screen/period";
+import { PeriodPicker } from "../../components/screen/PeriodPicker";
 import { KpiCard } from "../../components/ui/KpiCard";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { useAuth } from "../../state/AuthContext";
-import { cn, formatCost, formatLatency, formatNumber, formatPercent } from "../../lib/utils";
+import { formatCost, formatLatency, formatNumber, formatPercent } from "../../lib/utils";
 import { CostBreakdown } from "./CostBreakdown";
+import { GovernanceFigures } from "./GovernanceFigures";
 import { burndown, canCompare, change, shiftDay, splitPeriods, totals } from "./metrics";
 import { RecentProblems } from "./RecentProblems";
 import { RefusalReasons } from "./RefusalReasons";
+import { useComplianceExport } from "./useComplianceExport";
 import { UserActivity } from "./UserActivity";
 
 /** A line through one or two days of traffic is a flat stretch and a jump, not a trend. */
 const MIN_SPARKLINE_DAYS = 3;
-
-const PERIOD_OPTIONS = [
-  { label: "7 days", value: 7 },
-  { label: "30 days", value: 30 },
-  { label: "90 days", value: 90 },
-];
 
 function trendQuery(periodDays: number, teamId: string): string {
   const params = new URLSearchParams({ period_days: String(periodDays) });
@@ -49,9 +47,9 @@ function cacheHitTile(data: CacheAnalyticsResponse | undefined, failed: boolean,
 export function DashboardPage() {
   const { token, user } = useAuth();
   const isAdmin = user?.role === "admin";
-  const [period, setPeriod] = useState(30);
+  const [period, setPeriod] = usePeriod();
   const [teamFilter, setTeamFilter] = useState("");
-  const [isExportingCompliance, setIsExportingCompliance] = useState(false);
+  const { isExporting, download } = useComplianceExport(period);
 
   const teamsQuery = useQuery({
     queryKey: ["teams", token],
@@ -107,26 +105,6 @@ export function DashboardPage() {
     enabled: Boolean(token) && isAdmin,
   });
 
-  async function downloadComplianceReport() {
-    if (!token || isExportingCompliance) return;
-    try {
-      setIsExportingCompliance(true);
-      const blob = await apiClient.getBlob(`/api/v1/analytics/compliance/export?period_days=${period}`, token);
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "compliance-report.csv";
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to export compliance report");
-    } finally {
-      setIsExportingCompliance(false);
-    }
-  }
-
   if (overviewQuery.isLoading) return <LoadingState label="Loading overview metrics..." />;
   if (overviewQuery.isError)
     return (
@@ -166,23 +144,11 @@ export function DashboardPage() {
   return (
     <section className="page-wrap">
       <PageHeader
-        title="Gateway dashboard"
+        title="Workforce Governance"
         description={`Last ${period} days${teamFilter ? " for the selected team" : ""}.${noComparison ? " No previous period to compare." : ""}`}
         actions={
           <div className="dash-controls">
-            <div className="dash-periods" role="group" aria-label="Time period">
-              {PERIOD_OPTIONS.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => setPeriod(opt.value)}
-                  aria-pressed={period === opt.value}
-                  className={cn("btn-period", period === opt.value ? "btn-period-active" : "btn-period-inactive")}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
+            <PeriodPicker value={period} onChange={setPeriod} />
             {isAdmin && teamsQuery.data && teamsQuery.data.length > 0 ? (
               <select value={teamFilter} onChange={(e) => setTeamFilter(e.target.value)} className="select-filter" aria-label="Filter by team">
                 <option value="">All teams</option>
@@ -193,12 +159,22 @@ export function DashboardPage() {
                 ))}
               </select>
             ) : null}
-            <button type="button" onClick={downloadComplianceReport} disabled={isExportingCompliance || !token} className="btn-outline">
-              <Download size={14} aria-hidden /> {isExportingCompliance ? "Exporting..." : "Compliance CSV"}
+            <button type="button" onClick={() => void download()} disabled={isExporting || !token} className="btn-outline">
+              <Download size={14} aria-hidden /> {isExporting ? "Exporting..." : "Compliance CSV"}
             </button>
           </div>
         }
       />
+
+      <div className="row-actions">
+        <Link to="/analytics-query" className="btn-link">
+          Run a query
+        </Link>
+        <Link to="/budgets" className="btn-link btn-link--primary">
+          Set budgets
+        </Link>
+      </div>
+      <GovernanceFigures users={isAdmin ? (by_user ?? []).length : undefined} models={by_model ?? []} requests={overview.total_requests} cost={overview.total_cost_usd} budget={budget} periodDays={period} />
 
       <h2 className="dash-heading">Health and policy</h2>
       <section className="kpi-grid kpi-grid--governance" aria-label="Reliability and governance">

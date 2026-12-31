@@ -25,7 +25,7 @@ from fastapi import APIRouter, HTTPException, WebSocket
 from starlette.websockets import WebSocketDisconnect
 
 from app.config import settings
-from app.database import AsyncSessionLocal
+from app.database import AsyncSessionLocal, set_session_org_id
 from app.services import llm_service as ls
 from app.services import org_budget
 from app.services import realtime_pricing
@@ -124,6 +124,13 @@ async def _refuse(ws: WebSocket, code: int, reason: str) -> None:
 		pass
 
 
+
+def _cannot_check_answers(config: Any) -> bool:
+	"""Spoken answers cannot be held and read, so a session is refused when the organization would have to stop one."""
+	if config.response_guardrails_enabled and config.enforcement_mode.lower().strip() == "enforce":
+		return True
+	return any(r.action in ("mask", "block") and r.applies_to in ("answers", "both") for r in config.dlp_rules)
+
 @router.websocket("/v1/realtime")
 async def realtime(ws: WebSocket) -> None:
 	credential = credential_of(ws)
@@ -166,6 +173,7 @@ async def realtime(ws: WebSocket) -> None:
 		state: dict[str, Any] = {"config": await policy_store.load(org_id, db, redis), "checked": time.monotonic(), "classification": None}
 		config = state["config"]
 		company_budget = await org_budget.monthly_budget(db, redis, org_id)
+		person_month = await org_budget.person_budget(db, redis, org_id, user_id)
 
 		def log(**fields: Any) -> Any:
 			return ls.log_request(
@@ -183,7 +191,7 @@ async def realtime(ws: WebSocket) -> None:
 			await log(prompt_tokens=0, completion_tokens=0, cost_usd=Decimal("0"), latency_ms=0, status_code=status, error_message=reason, request_metadata=metadata())
 			await _refuse(ws, 1008, reason)
 
-		if config.response_guardrails_enabled and config.enforcement_mode.lower().strip() == "enforce":
+		if _cannot_check_answers(config):
 			return await refuse_and_log("response_guardrails_not_supported_in_realtime")
 		decision = await policy_service.evaluate_text_request(model, "", config)
 		# Audio cannot be read, so the session is classified as uninspected, which the org's class map raises like any other "could not scan".
@@ -207,6 +215,7 @@ async def realtime(ws: WebSocket) -> None:
 				max_daily_budget_usd=Decimal(str(settings.DEFAULT_BUDGET_DAILY_USD)), user_daily_budget_usd=user_budget,
 				team_id=str(team_id) if team_id else None, team_budget_monthly_usd=team_budget, model=model, policy_config=state["config"], hold=hold,
 				org_budget_monthly_usd=company_budget,
+				user_budget_monthly_usd=person_month,
 			)
 			if ok:
 				holds.append(hold)
@@ -277,9 +286,10 @@ async def realtime(ws: WebSocket) -> None:
 					await validate_api_key(db=check_db, redis=redis, api_key=credential)
 				except HTTPException:
 					return False
+				await set_session_org_id(check_db, org_id)
 				state["config"] = await policy_store.load(org_id, check_db, redis)
 			cfg = state["config"]
-			if cfg.response_guardrails_enabled and cfg.enforcement_mode.lower().strip() == "enforce":
+			if _cannot_check_answers(cfg):
 				return False
 			return (await policy_service.evaluate_text_request(model, "", cfg)).allowed
 

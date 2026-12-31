@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from redis.asyncio import Redis
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from pydantic import BaseModel
 
 from app.dependencies import CurrentUser, get_db, get_redis
 from app.models.organization import Organization
@@ -36,6 +37,21 @@ from app.services.compliance_templates import get_template, list_templates
 from app.services.plan_service import assert_plan_allows, included_tokens_monthly_for_org
 from app.services.policy_service import PolicyConfig, _POLICY_CACHE_KEY, policy_store
 from app.services.webhook_service import _deliver
+from app.services.conversation_retention import retention_days
+
+TEST_DELIVERY_ATTEMPTS = 3  # what retry_failed_webhooks treats as given up
+
+
+class WebhookTestResult(BaseModel):
+	status: str
+	http_status: int | None
+
+
+class Retention(BaseModel):
+	request_log_days: int
+	stored_prompt_days: int
+	idle_conversation_days: int
+
 
 def _policy_response(config: PolicyConfig) -> PolicyConfigResponse:
 	return PolicyConfigResponse(**dataclasses.asdict(config))
@@ -405,6 +421,41 @@ async def update_webhook_config(
 		events=payload.events,
 		enabled=payload.enabled,
 	)
+
+
+@router.post("/current/webhooks/test", response_model=WebhookTestResult)
+async def send_test_webhook(current_user: CurrentUser, request: Request, db: AsyncSession = Depends(get_db)) -> WebhookTestResult:
+	"""Send one signed test event to the saved URL, now, and say what came back."""
+	if current_user.role != "admin":
+		raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin required")
+	org = await db.get(Organization, current_user.org_id)
+	config = (org.settings or {}).get("webhooks", {}) if org is not None else {}
+	url = config.get("url")
+	if not url:
+		raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No webhook URL is saved")
+
+	payload = {"event": "webhook.test", "timestamp": datetime.now(UTC).isoformat(), "org_id": str(org.id), "data": {}}
+	outcome, http_status = await _deliver(url, payload, config.get("secret", ""))
+	db.add(WebhookDelivery(
+		org_id=org.id, event_type="webhook.test", payload=payload, url=url, status=outcome, http_status=http_status,
+		attempt_count=TEST_DELIVERY_ATTEMPTS, last_attempted_at=datetime.now(UTC),  # at the retry limit: a test is never retried
+	))
+	await log_admin_action(
+		db, org_id=org.id, actor_id=current_user.id, actor_email=current_user.email, action="webhook.tested",
+		resource_type="webhook", after={"url": url, "status": outcome}, ip_address=get_ip(request),
+	)
+	await db.commit()
+	return WebhookTestResult(status=outcome, http_status=http_status)
+
+
+@router.get("/current/retention", response_model=Retention)
+async def get_retention(current_user: CurrentUser, db: AsyncSession = Depends(get_db)) -> Retention:
+	"""How long records are kept. All three follow the plan's audit retention today."""
+	org = await db.get(Organization, current_user.org_id)
+	if org is None:
+		raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Organization not found")
+	days = retention_days(org.plan)
+	return Retention(request_log_days=days, stored_prompt_days=days, idle_conversation_days=days)
 
 
 @router.get("/current/webhooks/deliveries", response_model=Page[WebhookDeliveryResponse])

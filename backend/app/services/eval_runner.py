@@ -84,8 +84,10 @@ async def _score_item(
 		current = await db.scalar(select(EvalRun.status).where(EvalRun.id == run.id))
 		if state["stop"] or current != "running":
 			return
-		if await org_budget.used_up(db, redis, org_id):
-			state["stop"], state["error"] = "budget_exceeded", "the organization's monthly budget is used up"
+		refusal = await org_budget.used_up(db, redis, org_id, user_id)
+		if refusal is not None:
+			whose = "your" if refusal == org_budget.PERSON_REFUSAL else "the organization's"
+			state["stop"], state["error"] = "budget_exceeded", f"{whose} monthly budget is used up"
 			return
 		messages = ([{"role": "system", "content": run.system_prompt}] if run.system_prompt else []) + list(item.messages)
 		outcome = await run_prompt(

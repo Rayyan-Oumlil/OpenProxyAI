@@ -10,6 +10,13 @@ from app.dependencies import get_current_user_from_jwt, get_db
 from app.main import app
 from app.services.crypto_service import decrypt, encrypt
 from app.services.llm_service import LLMService
+from unittest.mock import AsyncMock
+
+
+@pytest.fixture(autouse=True)
+def _no_usage_stats(monkeypatch):
+    """The fake session cannot aggregate the request log; the real query is covered in tests/e2e."""
+    monkeypatch.setattr("app.routes.provider_keys.usage_by", AsyncMock(return_value={}))
 
 
 class FakeOrg:

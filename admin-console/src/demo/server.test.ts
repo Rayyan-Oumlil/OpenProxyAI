@@ -33,7 +33,7 @@ describe("demo mode", () => {
 describe("the gateway of the demo", () => {
   it("answers every fixed address the console reads", async () => {
     const paths = Object.values(sources).flatMap((source) => [...source.matchAll(/["`](\/api\/v1\/[a-z/-]+[a-z])(?=["`?])/g)].map((m) => m[1]));
-    const written = /auth\/(login|register|refresh|registration|accept-invite|logout)|sso|billing|compare$|preview$|apply-template$|current\/policy$|analytics\/query$/;
+    const written = /auth\/(login|register|refresh|registration|accept-invite|logout)|sso|billing|compare$|preview$|apply-template$|analytics\/query$/;
     const read = [...new Set(paths)].filter((path) => !written.test(path));
     expect(read.length).toBeGreaterThan(25);
     const answers = await Promise.all(read.map(async (path) => [path, (await apiFetch(path)).status]));
@@ -50,6 +50,17 @@ describe("the gateway of the demo", () => {
     expect(report.by_team.reduce((sum, team) => sum + team.requests, 0)).toBe(logs.total);
     expect(report.daily_trend).toHaveLength(30);
     expect(logs.items).toHaveLength(20);
+  });
+
+  it("reports ratings for the period asked, days in order", async () => {
+    const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
+    const summary = await apiClient.get<{ groups: { group: string }[] }>(`/api/v1/scores/summary?group_by=day&since=${since}`);
+    const days = summary.groups.map((g) => g.group);
+    expect(days.length).toBeGreaterThan(0);
+    expect(days.length).toBeLessThanOrEqual(8);
+    expect(days).toEqual([...days].sort());
+    const listed = await apiClient.get<{ created_at: string }[]>(`/api/v1/scores?since=${since}&limit=500`);
+    expect(listed.every((s) => s.created_at >= since)).toBe(true);
   });
 
   it("applies the rules to what a visitor types, and follows the settings", async () => {
@@ -92,5 +103,27 @@ describe("the gateway of the demo", () => {
     expect(done.context.withheld).toHaveLength(2);
     expect(await apiClient.get<unknown[]>("/api/v1/conversations/c1/turns")).toHaveLength(4);
     await expect(send("anthropic/claude-sonnet-4-6", "Card 4111 1111 1111 1111")).rejects.toThrow("not approved for confidential data");
+  });
+});
+
+describe("the demo's data protection", () => {
+  beforeEach(() => window.sessionStorage.setItem("openproxy_demo", "1"));
+  afterEach(() => window.sessionStorage.clear());
+
+  it("has incidents for data protection only, named as the gateway names them, including masked ones", async () => {
+    const { items } = await apiClient.get<{ items: { rule_name: string; action_taken: string }[] }>("/api/v1/dlp/incidents?limit=200", "demo");
+    const names = new Set(items.map((i) => i.rule_name));
+    expect([...names].filter((name) => !["Personal data (policy)", "Blocked keyword", "Prompt injection", "Client names"].includes(name))).toEqual([]);
+    expect(items.some((i) => i.action_taken === "mask")).toBe(true);
+  });
+
+  it("counts people over the period asked for", async () => {
+    const count = async (days: number) => (await apiClient.get<{ incidents: number }>(`/api/v1/dlp/overview?period_days=${days}`, "demo")).incidents;
+    expect(await count(7)).toBeLessThan(await count(30));
+  });
+
+  it("says who sent each logged request", async () => {
+    const { items } = await apiClient.get<Page<RequestLogItem>>("/api/v1/analytics/logs?page=1&page_size=5", "demo");
+    expect(items.every((row) => row.user_email?.includes("@"))).toBe(true);
   });
 });

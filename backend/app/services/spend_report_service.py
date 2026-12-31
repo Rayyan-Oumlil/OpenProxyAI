@@ -6,12 +6,11 @@ import logging
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-import httpx
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.services.provider_client import guarded_http_client
-from app.config import settings
+from app.services.notify import send_email as _send_email
+from app.services.notify import send_slack as _send_to_slack
 from app.database import AsyncSessionLocal, set_session_org_id
 from app.models.organization import Organization
 
@@ -103,41 +102,6 @@ Total cost: ${total_cost_usd:.2f} USD
 Total requests: {total_requests:,}
 Total tokens: {total_tokens:,}
 """
-
-
-async def _send_to_slack(webhook_url: str, payload: dict) -> bool:
-    try:
-        async with guarded_http_client(internal=False, timeout=10.0) as client:
-            r = await client.post(webhook_url, json=payload)
-            return r.status_code == 200
-    except Exception as e:
-        logger.warning("Slack webhook failed: %s", e)
-        return False
-
-
-async def _send_email(to_email: str, subject: str, body: str) -> bool:
-    """Send via SendGrid if configured."""
-    api_key = getattr(settings, "SENDGRID_API_KEY", "") or ""
-    from_email = getattr(settings, "EMAIL_FROM", "") or "noreply@openproxyai.com"
-    if not api_key:
-        logger.debug("SENDGRID_API_KEY not set, skipping email")
-        return False
-    try:
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            r = await client.post(
-                "https://api.sendgrid.com/v3/mail/send",
-                headers={"Authorization": f"Bearer {api_key}"},
-                json={
-                    "personalizations": [{"to": [{"email": to_email}]}],
-                    "from": {"email": from_email, "name": "OpenProxyAI"},
-                    "subject": subject,
-                    "content": [{"type": "text/plain", "value": body}],
-                },
-            )
-            return r.status_code in (200, 202)
-    except Exception as e:
-        logger.warning("SendGrid email failed: %s", e)
-        return False
 
 
 async def send_weekly_report(org_id: UUID) -> bool:

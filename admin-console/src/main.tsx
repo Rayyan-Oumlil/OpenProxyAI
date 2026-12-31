@@ -11,6 +11,7 @@ import { ThemeProvider } from "./state/ThemeContext";
 import "./styles/tokens.css";
 import "./styles.css";
 import "./styles/components.css";
+import "./styles/screens.css";
 
 startDemoFromAddress(ACCESS_KEY);
 

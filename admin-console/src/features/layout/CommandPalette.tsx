@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { cn } from "../../lib/utils";
 import { useAuth } from "../../state/AuthContext";
 import { useTheme } from "../../state/ThemeContext";
+import { useModules } from "../platform/useModules";
 import { filterCommands, navigationCommands, themeCommands, type Command } from "./commands";
 
 interface CommandPaletteProps {
@@ -26,7 +27,8 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
 
-  const commands = useMemo<Command[]>(() => [...navigationCommands(), ...themeCommands(), { id: "sign-out", label: "Sign out", group: "Account" }], []);
+  const { has } = useModules();
+  const commands = useMemo<Command[]>(() => [...navigationCommands(has), ...themeCommands(), { id: "sign-out", label: "Sign out", group: "Account" }], [has]);
   const results = useMemo(() => filterCommands(commands, query), [commands, query]);
   const highlighted = Math.min(active, Math.max(results.length - 1, 0));
 

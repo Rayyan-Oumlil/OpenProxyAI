@@ -22,7 +22,7 @@ async def test_policy_block_returns_before_log_write(monkeypatch, fake_redis):
         await asyncio.sleep(0.05)
         finished.set()
 
-    async def block(req, cfg):
+    async def block(req, cfg, **_kw):
         return PolicyDecision(allowed=False, action="block", reason_code="test", detail="blocked")
 
     monkeypatch.setattr(llm_module, "log_request", slow_log)

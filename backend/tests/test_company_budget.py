@@ -110,3 +110,15 @@ async def test_a_call_the_gateway_makes_itself_is_refused_once_the_budget_is_use
 
 	assert outcome.error == "Company monthly budget reached."
 	assert [(row["status_code"], row["cost_usd"]) for row in logged] == [(429, Decimal("0"))]
+
+
+async def test_a_persons_month_is_counted_and_refused_like_the_companys(fake_redis):
+	await record_spend(fake_redis, "o1", "u1", None, Decimal("5"))
+
+	ok, _, limit_type, detail, _ = await rate_limiter_service.check_limits(
+		redis=fake_redis, org_id="o1", user_id="u1", request_tokens_estimate=1, max_rpm=1000, max_tpm=1_000_000,
+		max_daily_budget_usd=Decimal("1000"), user_budget_monthly_usd=Decimal("5"),
+	)
+
+	assert (ok, limit_type) == (False, "user_budget_monthly_usd")
+	assert detail == "Your monthly budget reached. Resets at start of next month."

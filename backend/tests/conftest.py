@@ -252,3 +252,29 @@ def no_company_budget(monkeypatch):
 		return None
 
 	monkeypatch.setattr(org_budget, "monthly_budget", monthly_budget)
+
+	async def person_budget(db, redis, org_id, user_id):
+		return None
+
+	monkeypatch.setattr(org_budget, "person_budget", person_budget)
+
+
+@pytest.fixture(autouse=True)
+def no_dlp_rules_on_a_mock_database():
+	"""For tests whose database is a mock: the organization has no data protection rules. A real session reads the table.
+
+	It has its own MonkeyPatch: asking for the ``monkeypatch`` fixture here would set it up before every other fixture, and so
+	undo a test's patches only after its app had already shut down with them in place.
+	"""
+	from sqlalchemy.ext.asyncio import AsyncSession
+
+	from app.services import dlp_store
+
+	real = dlp_store.load
+
+	async def load(org_id, db, redis):
+		return await real(org_id, db, redis) if isinstance(db, AsyncSession) else []
+
+	with pytest.MonkeyPatch.context() as patch:
+		patch.setattr(dlp_store, "load", load)
+		yield

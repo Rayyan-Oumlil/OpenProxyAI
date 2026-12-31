@@ -41,6 +41,11 @@ def steps(monkeypatch):
 
 	monkeypatch.setattr(policy_store, "load", load)
 	monkeypatch.setattr(org_budget, "monthly_budget", monthly_budget)
+
+	async def person_budget(db, redis, org_id, user_id):
+		return None
+
+	monkeypatch.setattr(org_budget, "person_budget", person_budget)
 	monkeypatch.setattr(rate_limiter.rate_limiter_service, "check_limits", check_limits)
 	return s
 

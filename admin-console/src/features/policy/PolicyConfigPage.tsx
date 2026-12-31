@@ -22,6 +22,7 @@ import {
   DialogTitle,
 } from "../../components/ui/dialog";
 import { useAuth } from "../../state/AuthContext";
+import { RequestPath } from "./RequestPath";
 
 const TEMPLATE_ICONS: Record<string, React.ComponentType<{ size?: number; className?: string }>> = {
   healthcare_hipaa: Shield,
@@ -537,6 +538,8 @@ export function PolicyConfigPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {serverPolicy ? <RequestPath policy={serverPolicy} /> : null}
 
       <form onSubmit={handleSubmit} className="policy-form">
         <Tabs value={tab} onValueChange={setTab}>

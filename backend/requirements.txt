@@ -11,6 +11,8 @@ litellm==1.106.12
 claude-agent-sdk>=0.2.205
 # Evaluator patterns run with a timeout (the stdlib re cannot be interrupted); also a dependency of tiktoken.
 regex>=2024.0
+# Maintained patterns for API keys, private keys and tokens in data protection rules (services/dlp_engine.py).
+detect-secrets>=1.5,<2
 # litellm imports mcp when a request carries tools; without it every tool-calling request 502s.
 mcp>=2,<3
 

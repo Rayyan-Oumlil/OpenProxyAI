@@ -419,7 +419,7 @@ async def test_team_id_from_api_key_propagates_to_log(monkeypatch, fake_redis):
 	async def fake_log(**kwargs):
 		captured.append(kwargs)
 
-	async def fake_evaluate(req, cfg):
+	async def fake_evaluate(req, cfg, **_kw):
 		return PolicyDecision(allowed=False, action="block", reason_code="test", detail="blocked")
 
 	monkeypatch.setattr(llm_module, "log_request", fake_log)
@@ -486,7 +486,7 @@ async def test_team_id_from_header_when_key_has_none(monkeypatch, fake_redis):
 	async def fake_log(**kwargs):
 		captured.append(kwargs)
 
-	async def fake_evaluate(req, cfg):
+	async def fake_evaluate(req, cfg, **_kw):
 		return PolicyDecision(allowed=False, action="block", reason_code="test", detail="blocked")
 
 	monkeypatch.setattr(llm_module, "log_request", fake_log)
@@ -556,7 +556,7 @@ async def test_team_id_from_api_key_takes_precedence_over_header(monkeypatch, fa
 	async def fake_log(**kwargs):
 		captured.append(kwargs)
 
-	async def fake_evaluate(req, cfg):
+	async def fake_evaluate(req, cfg, **_kw):
 		return PolicyDecision(allowed=False, action="block", reason_code="test", detail="blocked")
 
 	monkeypatch.setattr(llm_module, "log_request", fake_log)

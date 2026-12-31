@@ -80,6 +80,12 @@ function Outcome({ detail, trace }: { detail: RequestLogDetail; trace: Trace }) 
     <section className="trace-panel" aria-labelledby="trace-outcome-title">
       <h2 id="trace-outcome-title">What happened</h2>
       <dl className="trace-facts">
+        {detail.outcome && detail.decided_by ? (
+          <Fact label="Decision">
+            {detail.outcome} at the {detail.decided_by.replaceAll("_", " ")} step
+            {detail.reason_code ? <span className="trace-fact__detail"> {detail.reason_code}</span> : null}
+          </Fact>
+        ) : null}
         <Fact label="Policy">
           <StatusBadge verdict={verdictForPolicyAction(detail.policy_action)} />
           {detail.policy_reason ? <span className="trace-fact__detail"> {detail.policy_reason}</span> : null}

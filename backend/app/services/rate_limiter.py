@@ -7,7 +7,7 @@ from decimal import Decimal
 
 from redis.asyncio import Redis
 
-from app.services.spend_holds import Budget, SpendHold, org_month_key
+from app.services.spend_holds import Budget, SpendHold, org_month_key, user_month_key
 
 
 class RateLimiterService:
@@ -27,7 +27,7 @@ class RateLimiterService:
 
 	def _budget_refusal(self, limit_type: str, now: datetime) -> tuple[int, str]:
 		"""When the budget resets, and what to tell the caller."""
-		monthly = {"org_budget_monthly_usd": "Company", "team_budget_monthly_usd": "Team"}
+		monthly = {"org_budget_monthly_usd": "Company", "team_budget_monthly_usd": "Team", "user_budget_monthly_usd": "Your"}
 		if limit_type in monthly:
 			next_month = (now.replace(day=1) + timedelta(days=32)).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 			return int(next_month.timestamp()), f"{monthly[limit_type]} monthly budget reached. Resets at start of next month."
@@ -74,6 +74,7 @@ class RateLimiterService:
 		policy_config: object | None = None,
 		hold: SpendHold | None = None,
 		org_budget_monthly_usd: Decimal | None = None,
+		user_budget_monthly_usd: Decimal | None = None,
 	) -> tuple[bool, dict[str, str], str | None, str | None, int | None]:
 		now = datetime.now(UTC)
 		now_ms = int(time.time() * 1000)
@@ -281,6 +282,8 @@ class RateLimiterService:
 		if org_budget_monthly_usd is not None:
 			# First, so a company out of money for the month is not told to come back tomorrow.
 			budgets.insert(0, Budget("org_budget_monthly_usd", org_month_key(org_id, now), f"rl:hold:org-month:{org_id}", org_budget_monthly_usd))
+		if user_budget_monthly_usd is not None:
+			budgets.append(Budget("user_budget_monthly_usd", user_month_key(user_id, now), f"rl:hold:user-month:{user_id}", user_budget_monthly_usd))
 		if user_daily_budget_usd is not None:
 			budgets.append(Budget("user_budget_daily_usd", user_usd_key, f"rl:hold:user:{user_id}", user_daily_budget_usd))
 		if team_id is not None and team_budget_monthly_usd is not None:

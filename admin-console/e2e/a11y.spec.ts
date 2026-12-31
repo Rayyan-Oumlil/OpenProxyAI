@@ -169,7 +169,7 @@ for (const theme of ["light", "dark"] as const) {
 
     test("login page", async ({ page }) => {
       await page.goto("/");
-      await expect(page.getByRole("heading", { name: "Operate Your AI Gateway" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
       expect(await audit(page)).toEqual([]);
     });
 
@@ -316,7 +316,7 @@ for (const theme of ["light", "dark"] as const) {
     test("eval runs: an open run and the start dialog", async ({ page }) => {
       await signIn(page);
       await page.goto("/eval-runs");
-      await page.getByText("openai/gpt-4o-mini").first().click();
+      await page.getByRole("table", { name: "Eval runs" }).getByText("openai/gpt-4o-mini").first().click();
       await expect(page.getByText("Blocked by policy.")).toBeVisible();
       expect(await audit(page)).toEqual([]);
       expect(await lowContrastIcons(page)).toEqual([]);

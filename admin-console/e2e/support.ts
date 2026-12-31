@@ -274,7 +274,7 @@ export async function signIn(page: Page): Promise<void> {
   await page.getByLabel("Password").fill("correct horse");
   await Promise.all([
     page.waitForResponse((r) => new URL(r.url()).pathname === "/api/v1/auth/me"),
-    page.getByRole("button", { name: "Sign in" }).click(),
+    page.getByRole("button", { name: "Sign in", exact: true }).click(),
   ]);
   await page.locator("main").first().waitFor();
 }
