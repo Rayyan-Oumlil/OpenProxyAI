@@ -41,6 +41,9 @@ _SECRET_PLUGINS = tuple(plugin() for plugin in (
 	StripeDetector, TwilioKeyDetector,
 ))
 _PRIVATE_KEY = PrivateKeyDetector()
+# The library's OpenAI pattern knows only the old format and it has none for Anthropic. These go by prefix, looser than
+# gitleaks' rules on length, so a longer or shorter key is still caught. A short placeholder is not a key.
+_PROVIDER_KEYS = regex.compile(r"(?<![A-Za-z0-9_-])sk-(?:proj|svcacct|admin|ant-api03|ant-admin01)-[A-Za-z0-9_-]{40,}")
 # The library reports only the header of a private key; the key itself runs to the END line (or the end of the text).
 _KEY_BLOCK_END = regex.compile(r"-----END[A-Z ]*-----")
 
@@ -100,6 +103,8 @@ def _secret_spans(text: str) -> Iterator[tuple[int, int, str]]:
 			start = max(text.rfind("-----BEGIN", 0, found.end()), 0)
 			end = _KEY_BLOCK_END.search(text, found.end())
 			yield start, end.end() if end else len(text), "private_key"
+	for found in _PROVIDER_KEYS.finditer(text):
+		yield found.start(), found.end(), "provider_key"
 	for plugin in _SECRET_PLUGINS:
 		values = {value for line in text.split("\n") for value in plugin.analyze_string(line)}
 		for value in values:

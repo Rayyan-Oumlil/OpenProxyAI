@@ -85,3 +85,20 @@ def test_the_strongest_action_wins(actions, strongest):
 def test_a_rule_that_cannot_work_is_refused(kind, config):
 	with pytest.raises(ValueError):
 		dlp_engine.check_config(kind, config)
+
+
+# Built from pieces so scanners do not flag this file.
+_BODY = "a1B2_c3-D4" * 10
+
+
+@pytest.mark.parametrize("key", [
+	"sk-" + "proj-" + _BODY, "sk-" + "svcacct-" + _BODY, "sk-" + "admin-" + _BODY,
+	"sk-" + "ant-api03-" + _BODY + "AA", "sk-" + "ant-admin01-" + _BODY + "AA",
+])
+def test_current_openai_and_anthropic_keys_are_found_whole(key):
+	assert found(f'use "{key}" today', rule("builtin", detector="secrets")) == [key]
+
+
+@pytest.mark.parametrize("text", ["sk-proj-YOUR_KEY_HERE", "the sk-ant- prefix", "risk-project-" + _BODY, "task-admin-" + _BODY])
+def test_placeholders_and_look_alikes_are_not_keys(text):
+	assert found(text, rule("builtin", detector="secrets")) == []
