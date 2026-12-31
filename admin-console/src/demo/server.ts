@@ -382,6 +382,21 @@ let savedQueries: SavedQuery[] = [
   { id: "q1", name: "Requests by model", spec: { view: "requests", select: ["model", { agg: "count" }], group_by: ["model"], limit: 100 }, schedule: "weekly", last_run_at: null },
 ];
 
+type DemoRule = { id: string; name: string; metric: string; comparison: string; threshold: number; window_minutes: number; weekdays_only: boolean; enabled: boolean; state: string };
+const demoRule = (id: string, name: string, metric: string, comparison: string, threshold: number, window_minutes: number, state: string): DemoRule => ({ id, name, metric, comparison, threshold, window_minutes, weekdays_only: false, enabled: true, state });
+let alertRules: DemoRule[] = [
+  demoRule("a1", "Provider errors", "error_rate", "above", 0.1, 5, "firing"),
+  demoRule("a2", "Slow answers", "p95_ms", "above", 4000, 15, "quiet"),
+  demoRule("a3", "Spend spike", "spend", "times_previous", 2, 1440, "quiet"),
+  { ...demoRule("a4", "No traffic", "request_count", "below", 1, 30, "quiet"), weekdays_only: true },
+];
+
+function alertList() {
+  const firing = alertRules.filter((rule) => rule.enabled && rule.state === "firing");
+  const headline = firing.length === 0 ? "No alert is firing." : `${firing.length} ${firing.length === 1 ? "alert is" : "alerts are"} firing: ${firing.map((rule) => rule.name).join(", ")}.`;
+  return { headline, rules: alertRules };
+}
+
 const ROUTES: Route[] = [
   ["GET", /^\/api\/v1\/auth\/me$/, () => ME],
   ["POST", /^\/api\/v1\/auth\/logout$/, () => undefined],
@@ -397,6 +412,20 @@ const ROUTES: Route[] = [
   // The demo keeps six months of traffic, so the period before always exists.
   ["GET", /^\/api\/v1\/overview\/governance$/, () => ({ cost_per_request_change: -0.06, budget_share: 0.42 })],
   ["GET", /^\/api\/v1\/budgets$/, () => budgetList()],
+  ["GET", /^\/api\/v1\/alert-rules$/, () => alertList()],
+  ["POST", /^\/api\/v1\/alert-rules$/, ({ body }) => {
+    const rule = { ...(body as object), id: newId(), enabled: true, state: "new" } as DemoRule;
+    alertRules = [...alertRules, rule];
+    return rule;
+  }],
+  ["PATCH", /^\/api\/v1\/alert-rules\/([^/]+)$/, ({ ids: [id], body }) => {
+    alertRules = alertRules.map((rule) => (rule.id === id ? { ...rule, ...(body as { enabled: boolean }), state: "quiet" } : rule));
+    return alertRules.find((rule) => rule.id === id);
+  }],
+  ["DELETE", /^\/api\/v1\/alert-rules\/([^/]+)$/, ({ ids: [id] }) => {
+    alertRules = alertRules.filter((rule) => rule.id !== id);
+    return undefined;
+  }],
   ["PUT", /^\/api\/v1\/budgets\/(company|team|person)\/([^/]+)$/, ({ ids: [scope, id], body }) => setBudget(scope, id, (body as { limit_usd: number | null }).limit_usd)],
   ["GET", /^\/api\/v1\/analytics\/saved-queries$/, () => savedQueries],
   ["POST", /^\/api\/v1\/analytics\/saved-queries$/, ({ body }) => {

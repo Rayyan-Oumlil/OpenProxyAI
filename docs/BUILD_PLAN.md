@@ -6,7 +6,7 @@ Full plan: [superpowers/plans/2026-12-31-console-backend.md](superpowers/plans/2
 
 Work from the `feat/console-screens` branch: the new console screens are there and not yet on `main`. Then paste:
 
-> Read docs/BUILD_PLAN.md and the full plan it links. Start phase 2 at task 2.1, test first. Do not push or deploy without asking me.
+> Read docs/BUILD_PLAN.md and the full plan it links. Start phase 3 at the data protection rules, test first. Do not push or deploy without asking me.
 
 ## Where things stand (2026-12-31)
 
@@ -15,7 +15,7 @@ Work from the `feat/console-screens` branch: the new console screens are there a
 | Product modules (turn features on per organization) | Committed, off by default |
 | Company monthly budget (part of phase 2) | Live on the API since 31 Dec |
 | New console screens in `admin-console/` | Built, on branch `feat/console-screens`. Screens on made-up data now show in development and `/demo` only (task 1.13) |
-| Backend plan, phases 0 to 9 | Phase 0 (0.1 to 0.4) and the phase 1 endpoints built on `feat/console-screens`, not deployed; migration head `d7e8f9a0b1c2`. Connected to the console: saved questions, retention. Not yet connected: home, governance, performance, setup progress, log filters and search, usage on keys and teams, webhook test. Next: phase 2 |
+| Backend plan, phases 0 to 9 | Phases 0, 1 and 2 built on `feat/console-screens`, not deployed; migration head `e8f9a0b1c2d3`. Still on their old data: log rows do not show the person, API keys and teams do not show the new usage fields. Alerts go to every channel the organization set up, not one per rule. Next: phase 3 |
 
 ## Order
 

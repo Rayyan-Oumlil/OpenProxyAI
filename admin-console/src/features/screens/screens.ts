@@ -6,7 +6,7 @@ import { dataDiscovery, employeeView, protectedContent, ragProtection } from "./
 import { assistants, builder, knowledgeSources, liveAssistant, newAssistant, publish, releaseCheck } from "./views/factory";
 import { accessRules, aiApps } from "./views/governance";
 import { approvals, reviewQueue, userContext } from "./views/intelligence";
-import { agents, alertRules } from "./views/observability";
+import { agents } from "./views/observability";
 
 /** One definition per route: the type fails the build when a route has no screen. */
 export const SCREENS: Record<(typeof SCREEN_PATHS)[number], ScreenDefinition> = {
@@ -20,7 +20,6 @@ export const SCREENS: Record<(typeof SCREEN_PATHS)[number], ScreenDefinition> = 
   "user-context": userContext,
   approvals,
   agents,
-  "alert-rules": alertRules,
   investigate,
   "security-tests": securityTests,
   "p/aidr": detectionAlerts,

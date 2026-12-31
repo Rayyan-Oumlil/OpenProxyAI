@@ -13,7 +13,6 @@ export const SCREEN_PATHS = [
   "user-context",
   "approvals",
   "agents",
-  "alert-rules",
   "investigate",
   "security-tests",
   "p/aidr",

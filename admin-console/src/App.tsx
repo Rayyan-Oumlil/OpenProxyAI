@@ -18,6 +18,7 @@ const IncidentsPage = lazy(() => import("./features/dlp/IncidentsPage").then((m)
 const RulesPage = lazy(() => import("./features/dlp/RulesPage").then((m) => ({ default: m.RulesPage })));
 const RulePage = lazy(() => import("./features/dlp/RulePage").then((m) => ({ default: m.RulePage })));
 const PerformancePage = lazy(() => import("./features/observability/PerformancePage").then((m) => ({ default: m.PerformancePage })));
+const AlertRulesPage = lazy(() => import("./features/observability/AlertRulesPage").then((m) => ({ default: m.AlertRulesPage })));
 const RoutingPage = lazy(() => import("./features/gateway/RoutingPage").then((m) => ({ default: m.RoutingPage })));
 const ChannelsPage = lazy(() => import("./features/gateway/ChannelsPage").then((m) => ({ default: m.ChannelsPage })));
 const CompanySignInPage = lazy(() => import("./features/settings/CompanySignInPage").then((m) => ({ default: m.CompanySignInPage })));
@@ -104,6 +105,7 @@ export function App() {
             <Route path="rules" element={<RulesPage />} />
             <Route path="rules/:ruleId" element={<RulePage />} />
             <Route path="performance" element={<PerformancePage />} />
+            <Route path="alert-rules" element={<AlertRulesPage />} />
             <Route path="routing" element={<RoutingPage />} />
             <Route path="channels" element={<ChannelsPage />} />
             <Route path="company-sign-in" element={<CompanySignInPage />} />

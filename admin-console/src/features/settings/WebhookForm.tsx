@@ -14,6 +14,7 @@ export interface WebhookConfig {
 const EVENTS = [
   { value: "policy.violation", label: "A request breaks the policy" },
   { value: "budget.alert", label: "A budget is running out" },
+  { value: "alert.firing", label: "An alert rule fires" },
 ];
 
 export function WebhookForm({ path, config }: { path: string; config: WebhookConfig }) {
