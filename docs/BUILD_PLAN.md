@@ -15,7 +15,7 @@ Work from the `feat/console-screens` branch: the new console screens are there a
 | Product modules (turn features on per organization) | Committed, off by default |
 | Company monthly budget (part of phase 2) | Live on the API since 31 Dec |
 | New console screens in `admin-console/` | Built, on branch `feat/console-screens`. Screens on made-up data now show in development and `/demo` only (task 1.13) |
-| Backend plan, phases 0 to 9 | Phases 0, 1 and 2 built on `feat/console-screens`, not deployed; migration head `e8f9a0b1c2d3`. Still on their old data: log rows do not show the person, API keys and teams do not show the new usage fields. Alerts go to every channel the organization set up, not one per rule. Next: phase 3 |
+| Backend plan, phases 0 to 9 | Phases 0, 1 and 2 built on `feat/console-screens`, not deployed; migration head `e8f9a0b1c2d3`. API keys and teams do not yet show the new usage fields. Alerts go to every channel the organization set up, not one per rule. Next: phase 3 |
 
 ## Order
 
