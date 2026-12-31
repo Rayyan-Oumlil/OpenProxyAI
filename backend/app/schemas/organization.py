@@ -27,6 +27,7 @@ class OrganizationResponse(BaseModel):
 	stripe_subscription_status: str | None = None
 	# Populated for usage-metered plans (see ``METERED_INCLUDED_TOKENS_MONTHLY``).
 	included_tokens_monthly: int | None = None
+	modules: list[str] = Field(default_factory=list)
 
 
 class OrganizationUpdateRequest(BaseModel):

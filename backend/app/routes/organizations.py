@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.dependencies import CurrentUser, get_db, get_redis
 from app.models.organization import Organization
 from app.models.webhook_delivery import WebhookDelivery
+from app.modules import enabled_modules
 from app.schemas.logs import Page
 from app.schemas.organization import OrganizationResponse, OrganizationUpdateRequest
 from app.services import pii_detection, presidio_service
@@ -60,7 +61,8 @@ def _organization_to_response(model: Organization) -> OrganizationResponse:
 	base = OrganizationResponse.model_validate(model)
 	safe_settings = _sanitize_settings_for_response(dict(base.settings))
 	quota = included_tokens_monthly_for_org(model)
-	return base.model_copy(update={"settings": safe_settings, "included_tokens_monthly": quota})
+	modules = sorted(enabled_modules(model.plan, model.extra_modules))
+	return base.model_copy(update={"settings": safe_settings, "included_tokens_monthly": quota, "modules": modules})
 
 
 # Keys only Stripe webhooks / billing may write; clients must not set via PATCH.

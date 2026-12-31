@@ -192,6 +192,10 @@ class Settings(BaseSettings):
     # When set, GET /metrics requires "Authorization: Bearer <token>". The labels include org ids and models.
     METRICS_BEARER_TOKEN: str = ""
 
+    # ── Product modules (app/modules.py) ─────────────────────────────
+    # When False every module is on. When True the organization's plan and extra_modules decide which console APIs answer.
+    MODULES_ENFORCED: bool = False
+
     # ── Air-gap mode (Data Residency Tier 2) ─────────────────────────
     # When True: no outbound telemetry (Langfuse, ClickHouse, spend reports, Stripe metered sync).
     # LICENSE_KEY required when AIRGAP_MODE=true — startup fails without valid key.

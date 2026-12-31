@@ -82,6 +82,7 @@ def _organization(*, org_id):
         is_active=True,
         data_region="us",
         created_at=datetime.now(UTC),
+        extra_modules=[],
     )
 
 

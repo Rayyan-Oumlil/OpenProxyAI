@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 import redis.asyncio as aioredis
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import JSONResponse
 from sqlalchemy import select, text
@@ -62,6 +62,7 @@ from app.routes.sso import router as sso_router
 from app.routes.metrics import router as metrics_router
 from app.routes.users import router as users_router
 from app.models.organization import Organization
+from app.modules import require_module
 from app.services.metering_service import run_hourly_metered_sync
 from app.services.provider_health_service import run_provider_health_check
 from app.services.spend_batch_service import run_flush_request_logs_batch
@@ -456,20 +457,20 @@ app.include_router(api_keys_router)
 app.include_router(users_router)
 app.include_router(organizations_router)
 app.include_router(provider_keys_router)
-app.include_router(experiments_router)
+app.include_router(experiments_router, dependencies=[Depends(require_module("assurance"))])
 app.include_router(requests_router)
 app.include_router(feedback_router)
-app.include_router(datasets_router)
-app.include_router(scores_router)
+app.include_router(datasets_router, dependencies=[Depends(require_module("knowledge_foundry"))])
+app.include_router(scores_router, dependencies=[Depends(require_module("conversation_intelligence"))])
 app.include_router(batches_router)
 app.include_router(batch_admin_router)
-app.include_router(policy_plugins_router)
-app.include_router(analytics_query_router)
+app.include_router(policy_plugins_router, dependencies=[Depends(require_module("dlp"))])
+app.include_router(analytics_query_router, dependencies=[Depends(require_module("governance"))])
 app.include_router(conversations_router)
 app.include_router(spaces_router)
-app.include_router(evaluators_router)
-app.include_router(eval_runs_router)
-app.include_router(prompt_promotion_router)
+app.include_router(evaluators_router, dependencies=[Depends(require_module("conversation_intelligence"))])
+app.include_router(eval_runs_router, dependencies=[Depends(require_module("assurance"))])
+app.include_router(prompt_promotion_router, dependencies=[Depends(require_module("assurance"))])
 app.include_router(teams_router)
 app.include_router(proxy_router)
 app.include_router(realtime_router)

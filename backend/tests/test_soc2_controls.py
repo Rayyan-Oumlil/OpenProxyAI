@@ -72,6 +72,7 @@ def test_data_region_field_in_org_response(client):
         is_active=True,
         data_region="us",
         created_at=datetime.now(UTC),
+        extra_modules=[],
     )
 
     async def fake_user():

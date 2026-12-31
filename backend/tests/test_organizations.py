@@ -6,6 +6,8 @@ from decimal import Decimal
 from types import SimpleNamespace
 from uuid import uuid4
 
+from app import modules
+from app.config import settings
 from app.dependencies import get_current_user_from_jwt, get_db, get_redis
 from app.main import app
 from app.services import admin_audit_service as audit_module
@@ -89,6 +91,7 @@ def _make_org(org_id=None, *, plan="pro", settings=None, stripe_subscription_id=
 		stripe_customer_id=None,
 		stripe_subscription_id=stripe_subscription_id,
 		stripe_subscription_status=None,
+		extra_modules=[],
 	)
 
 
@@ -146,6 +149,16 @@ def test_get_current_org_success(client):
 	assert data["slug"] == "acme-corp"
 	assert data["plan"] == "pro"
 	assert data["is_active"] is True
+
+
+def test_current_organization_lists_enabled_modules(client):
+	org_id = uuid4()
+	_override_auth(_make_user(org_id))
+	_override_db(FakeDB(scalar_result=_make_org(org_id)))
+
+	response = client.get("/api/v1/organizations/current", headers={"Authorization": "Bearer test"})
+	assert response.status_code == 200
+	assert response.json()["modules"] == sorted(modules.MODULES)
 
 
 def test_get_current_org_not_found(client):
@@ -225,6 +238,24 @@ def test_update_org_rejects_server_managed_stripe_metered_cache(client, monkeypa
 	)
 	assert response.status_code == 400
 	assert "stripe_metered_subscription_item_id" in response.json()["detail"]
+
+
+def test_admin_cannot_grant_modules(client, monkeypatch):
+	org_id = uuid4()
+	org = _make_org(org_id, plan="community")
+	monkeypatch.setattr(settings, "MODULES_ENFORCED", True)
+	_noop_audit(monkeypatch)
+	_override_auth(_make_user(org_id, role="admin"))
+	_override_db(FakeDB(scalar_result=org))
+
+	response = client.patch(
+		"/api/v1/organizations/current",
+		json={"extra_modules": ["assurance"]},
+		headers={"Authorization": "Bearer test"},
+	)
+	assert response.status_code == 200
+	assert org.extra_modules == []
+	assert response.json()["modules"] == ["governance", "observability"]
 
 
 def test_update_org_forbidden_non_admin(client):
