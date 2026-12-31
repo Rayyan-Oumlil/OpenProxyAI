@@ -4,7 +4,7 @@ Full plan: [superpowers/plans/2026-12-31-console-backend.md](superpowers/plans/2
 
 ## Start a new session
 
-Open it in the project folder itself, not in a new worktree: nothing is pushed yet. Then paste:
+Work from the `feat/console-screens` branch: the new console screens are there and not yet on `main`. Then paste:
 
 > Read docs/BUILD_PLAN.md and the full plan it links. Start phase 0, task 0.1. Write the step-by-step plan for the phase first, then build it test first. Do not push or deploy without asking me.
 
@@ -13,13 +13,13 @@ Open it in the project folder itself, not in a new worktree: nothing is pushed y
 | Part | State |
 |---|---|
 | Product modules (turn features on per organization) | Committed, off by default |
-| Company monthly budget (part of phase 2) | Committed, not deployed |
-| New console screens in `admin-console/` | Built (31 Dec), checked in demo mode only, not committed. Commit them before starting phase 0 |
+| Company monthly budget (part of phase 2) | Live on the API since 31 Dec |
+| New console screens in `admin-console/` | Built (31 Dec), checked in demo mode only. On branch `feat/console-screens`; keep it off `main` until task 1.13 |
 | Backend plan, phases 0 to 9 | Written. Nothing else in it is built |
 
 ## Order
 
-Commit the console screens. Then phase 0 (decision records), 1 (connect the screens that already have a backend), 2 (budgets and alerts), 3 (data protection). Then show it to real companies before phases 4 to 9.
+Phase 0 (decision records), 1 (connect the screens that already have a backend), 2 (budgets and alerts), 3 (data protection). Then show it to real companies before phases 4 to 9.
 
 ## Rules
 
@@ -40,7 +40,7 @@ ruff check .
 
 Last full run (2026-12-31): 2,529 passed and 136 skipped; integration 495 passed and 2 skipped.
 
-## Before the next deploy
+## Deploying
 
-- Run `alembic upgrade head`: the code needs migration `e2f3a4b5c6d7`.
-- Check live organizations' monthly budgets. One that is 0 or already used up is refused at once.
+- A push to `main` deploys the console, docs and website to production. The API is deployed separately.
+- The API runs `alembic upgrade head` itself when it starts.
