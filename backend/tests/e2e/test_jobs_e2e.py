@@ -7,9 +7,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
-from sqlalchemy import event, text
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-from sqlalchemy.pool import NullPool
+from sqlalchemy import text
 
 from app import database
 from app.services import jobs
@@ -17,11 +15,8 @@ from tests.e2e.conftest import _run
 
 
 @pytest.fixture
-def worker(monkeypatch) -> Callable[[Coroutine[Any, Any, Any]], Any]:
-	"""Point the app's sessions at this test's event loop, and start with no handler registered."""
-	engine = create_async_engine(database.settings.DATABASE_URL, poolclass=NullPool)
-	event.listen(engine.sync_engine, "connect", database.set_app_role)
-	monkeypatch.setattr(database, "AsyncSessionLocal", async_sessionmaker(engine, expire_on_commit=False, sync_session_class=database.RequestSession))
+def worker(app_role_sessions, monkeypatch) -> Callable[[Coroutine[Any, Any, Any]], Any]:
+	"""Start with no handler registered."""
 	monkeypatch.setattr(jobs, "HANDLERS", {})
 	return asyncio.run
 

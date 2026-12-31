@@ -15,8 +15,8 @@ from typing import Any
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy import event, text
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from app.models.api_key import ApiKey
@@ -98,6 +98,17 @@ def _run(coro_factory: Callable[[AsyncSession], Any]) -> Any:
             await engine.dispose()
 
     return asyncio.run(runner())
+
+
+@pytest.fixture
+def app_role_sessions(monkeypatch) -> None:
+    """Point the app's sessions at the calling test's event loop, as the app role, so row-level security applies."""
+    from app import database
+
+    engine = create_async_engine(os.environ["DATABASE_URL"], poolclass=NullPool)
+    event.listen(engine.sync_engine, "connect", database.set_app_role)
+    sessions = async_sessionmaker(engine, expire_on_commit=False, sync_session_class=database.RequestSession)
+    monkeypatch.setattr(database, "AsyncSessionLocal", sessions)
 
 
 @pytest.fixture

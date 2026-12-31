@@ -76,6 +76,7 @@ from app.services.adaptive_sampling_service import run_adaptive_sampling_job
 from app.services.mcp_tool_sync import run_mcp_tool_sync
 from app.services.telemetry import telemetry
 from app.services.jobs import run_due_jobs
+from app.services import notify as _notify  # noqa: F401  (registers its job handlers)
 from app.services.spend_report_service import run_monthly_spend_reports, run_weekly_spend_reports
 from app.services.webhook_service import _deliver as _webhook_deliver
 from app.utils.logging import get_logger, setup_logging

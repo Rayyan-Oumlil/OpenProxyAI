@@ -30,5 +30,4 @@ Built. `app/services/jobs.py`: `enqueue(db, org_id, kind, payload, run_after=Non
 
 ## 0.4 Notifications
 
-1. `tests/test_notify.py`: one `dedupe_key` sends once; a failing channel does not stop the others.
-2. `app/services/notify.py`; move `_send_email` out of `spend_report_service`.
+Built. `app/services/notify.py`: `notify(db, org_id, event, payload, dedupe_key)`; one job per channel, so a failing channel retries alone. Slack and email addresses are read from `settings["notifications"]`, which no screen sets yet (phase 2). Tests are in `tests/e2e/test_notify_e2e.py`.
