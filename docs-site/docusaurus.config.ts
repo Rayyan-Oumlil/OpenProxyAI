@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type {Config} from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
 
@@ -7,8 +8,11 @@ import {codeTheme} from './src/components/design/codeTheme';
 
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
 
+const BLOG = path.join(__dirname, 'blog');
+const DEFAULT_AUTHOR = 'rayyan'; // a key in blog/authors.yml
+
 const config: Config = {
-  title: 'OpenProxyAI Docs',
+  title: 'OpenProxyAI LLM gateway docs',
   tagline: 'The control plane for enterprise AI',
   favicon: 'img/logo.svg',
 
@@ -27,6 +31,11 @@ const config: Config = {
 
   markdown: {
     mermaid: true,
+    parseFrontMatter: async (params) => {
+      const parsed = await params.defaultParseFrontMatter(params);
+      const isPost = path.dirname(path.resolve(params.filePath)) === BLOG;
+      return isPost ? {...parsed, frontMatter: {authors: DEFAULT_AUTHOR, ...parsed.frontMatter}} : parsed;
+    },
   },
   themes: ['@docusaurus/theme-mermaid'],
   clientModules: [require.resolve('./src/clientModules/analytics.ts')],
@@ -89,7 +98,7 @@ const config: Config = {
         blog: {
           routeBasePath: 'blog',
           beforeDefaultRemarkPlugins: [remarkBlog],
-          blogTitle: 'OpenProxyAI Blog',
+          blogTitle: 'LLM gateway engineering blog',
           blogDescription: 'Engineering notes on running an LLM control plane — architecture, security, and what actually happens inside the request pipeline.',
           // One page holds every post, so the search box on the index covers all of them.
           postsPerPage: 'ALL',
@@ -126,8 +135,9 @@ const config: Config = {
         '@context': 'https://schema.org',
         '@type': 'WebSite',
         name: 'OpenProxyAI Docs',
+        alternateName: 'OpenProxyAI LLM gateway docs',
         url: 'https://docs.openproxyai.com',
-        publisher: {'@type': 'Organization', name: 'OpenProxyAI', url: 'https://openproxyai.com'},
+        publisher: {'@type': 'Organization', '@id': 'https://openproxyai.com/#organization', name: 'OpenProxyAI', url: 'https://openproxyai.com'},
       }),
     },
   ],
