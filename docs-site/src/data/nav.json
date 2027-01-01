@@ -198,6 +198,10 @@
       "label": "Webhooks"
      },
      {
+      "doc": "guides/dependency-map",
+      "label": "Dependency map and AI BOM"
+     },
+     {
       "doc": "guides/policy-plugins",
       "label": "Policy plugins"
      }

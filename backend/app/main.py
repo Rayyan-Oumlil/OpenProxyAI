@@ -52,6 +52,7 @@ from app.routes.analytics_query import router as analytics_query_router
 from app.routes.setup import router as setup_router
 from app.routes.overview import router as overview_router
 from app.routes.budgets import router as budgets_router
+from app.routes.dependency_map import router as dependency_map_router
 from app.routes.dlp import router as dlp_router
 from app.routes.dlp_replays import router as dlp_replays_router
 from app.routes.tool_rules import router as tool_rules_router
@@ -550,6 +551,7 @@ app.include_router(teams_router)
 app.include_router(setup_router)
 app.include_router(overview_router)
 app.include_router(budgets_router)
+app.include_router(dependency_map_router, dependencies=[Depends(require_module("observability"))])
 app.include_router(dlp_router)
 app.include_router(dlp_replays_router)
 app.include_router(tool_rules_router)

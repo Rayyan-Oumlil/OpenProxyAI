@@ -17,6 +17,8 @@ from tests.db_helpers import Api, remove_seeded_logs  # noqa: F401  (an autouse 
 from tests.test_mcp_pinning_db import _dispose_app_engines, pytestmark  # noqa: F401  (shared DB test setup)
 
 GATED = {
+	"/api/v1/dependency-map": "observability",
+	"/api/v1/dependency-map/bom": "observability",
 	"/api/v1/analytics/query": "governance",
 	"/api/v1/analytics/saved-queries": "governance",
 	"/api/v1/overview/governance": "governance",

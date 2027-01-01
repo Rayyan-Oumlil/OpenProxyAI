@@ -70,7 +70,7 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements.txt
       - name: Install dependencies
-        run: pip install -r requirements.txt ruff
+        run: pip install -r requirements.txt ruff "cyclonedx-python-lib[json-validation]"
       - name: Lint (ruff, real-error rules from backend/ruff.toml)
         run: ruff check .
       - name: Apply migrations
