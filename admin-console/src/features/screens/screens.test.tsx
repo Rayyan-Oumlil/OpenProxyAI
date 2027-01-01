@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { PRODUCTS } from "../layout/nav";
@@ -10,8 +10,6 @@ afterEach(cleanup);
 
 const concrete = (path: string) => `/${path.replace(":id", "deploy-tool")}`;
 const show = (url: string) => renderScreen(<ScreenRoute />, url);
-const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
-const fill = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 describe("screens without a backend", () => {
   it.each(SCREEN_PATHS)("%s reads as a working screen: no placeholder labels, no dead buttons", (path) => {
