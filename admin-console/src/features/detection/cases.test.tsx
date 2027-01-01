@@ -44,6 +44,17 @@ describe("CasesPage", () => {
     expect(screen.getByText(/Case opened/)).not.toBeNull();
   });
 
+  it("exports the sealed copy the server makes", async () => {
+    serve({ ...answers, "/api/v1/cases/c1/export": { records: [], signature: "x" } });
+    URL.createObjectURL = vi.fn(() => "blob:x");
+    URL.revokeObjectURL = vi.fn();
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Export" }));
+    await waitFor(() => expect(click).toHaveBeenCalled());
+    expect(apiClient.get).toHaveBeenCalledWith("/api/v1/cases/c1/export", "t");
+  });
+
   it("revokes the key of the case, and closes it", async () => {
     serve(answers);
     const post = vi.spyOn(apiClient, "post").mockResolvedValue({});

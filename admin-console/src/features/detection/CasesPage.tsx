@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 
+import { apiClient } from "../../api/client";
 import { Loaded } from "../../components/screen/Loaded";
 import { Panel } from "../../components/screen/Panel";
 import { useApi } from "../../components/screen/useApi";
 import { PageHeader } from "../../components/ui/PageHeader";
+import { useAuth } from "../../state/AuthContext";
 import { useSend } from "../review/send";
 import { CASES_PATH, describeAlert, moment, type Alert } from "./types";
 
@@ -31,6 +33,7 @@ function OpenCase({ id }: { id: string }) {
   const detail = useApi<Detail>(`${CASES_PATH}/${id}`);
   const send = useSend();
   const [note, setNote] = useState("");
+  const { token } = useAuth();
   const path = `${CASES_PATH}/${id}`;
   const addNote = (event: FormEvent) => {
     event.preventDefault();
@@ -60,7 +63,7 @@ function OpenCase({ id }: { id: string }) {
                 <button type="button" disabled={send.isPending} onClick={() => send.mutate({ method: "patch", path, body: { state: closed ? "investigating" : "closed" } })}>
                   {closed ? "Reopen case" : "Close case"}
                 </button>
-                <button type="button" className="btn-outline" onClick={() => download(`case-${c.id}.json`, c)}>
+                <button type="button" className="btn-outline" onClick={() => { void apiClient.get(`${path}/export`, token!).then((sealed) => download(`case-${c.id}.json`, sealed)); }}>
                   Export
                 </button>
               </div>

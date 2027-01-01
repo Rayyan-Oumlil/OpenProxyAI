@@ -8,7 +8,30 @@ import { PageHeader } from "../../components/ui/PageHeader";
 import { useSend } from "../review/send";
 import { CASES_PATH, DETECTIONS_PATH, describeAlert, moment, type Alert } from "./types";
 
-type Found = { detections: Alert[]; open: number; high: number; median_close_minutes: number | null };
+type Settings = { sensitivity: "low" | "medium" | "high"; weekly_report: boolean };
+type Found = { detections: Alert[]; open: number; high: number; median_close_minutes: number | null; settings?: Settings };
+
+function Watching({ settings, send }: { settings: Settings; send: ReturnType<typeof useSend> }) {
+  const save = (change: Partial<Settings>) => send.mutate({ method: "put", path: `${DETECTIONS_PATH}/settings`, body: { ...settings, ...change } });
+  return (
+    <Panel title="How closely to watch">
+      <div className="row-actions">
+        <label className="inline-control">
+          Sensitivity
+          <select value={settings.sensitivity} disabled={send.isPending} onChange={(e) => save({ sensitivity: e.target.value as Settings["sensitivity"] })}>
+            <option value="low">Low: fewer alerts</option>
+            <option value="medium">Medium</option>
+            <option value="high">High: more alerts</option>
+          </select>
+        </label>
+        <label className="check-row">
+          <input type="checkbox" checked={settings.weekly_report} disabled={send.isPending} onChange={(e) => save({ weekly_report: e.target.checked })} />
+          Send a weekly report to your alert channels
+        </label>
+      </div>
+    </Panel>
+  );
+}
 
 export function AlertsPage() {
   const found = useApi<Found>(DETECTIONS_PATH);
@@ -41,6 +64,7 @@ export function AlertsPage() {
                 { label: "Median time to close", value: data.median_close_minutes === null ? "—" : `${data.median_close_minutes} min`, note: "Last 30 days" },
               ]}
             />
+            {data.settings ? <Watching settings={data.settings} send={send} /> : null}
             <Panel title="Latest">
               {data.detections.length === 0 ? (
                 <p className="trace-note">Nothing unusual has been seen.</p>

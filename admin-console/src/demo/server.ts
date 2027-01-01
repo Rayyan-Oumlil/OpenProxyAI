@@ -584,7 +584,7 @@ const ROUTES: Route[] = [
     ["requests", "stopped", "tool_calls"].map((metric, m) => ({ metric, values: Array.from({ length: 30 }, (_, i) => ((i * (7 + m * 4)) % 23) * (m === 0 ? 40 : 1)) }))],
   ["GET", /^\/api\/v1\/detections$/, () => {
     const open = alerts.filter((a) => cases.find((c) => c.id === a.case_id)?.state !== "closed");
-    return { detections: alerts, open: open.length, high: open.filter((a) => a.severity === "high").length, median_close_minutes: 38, per_day: Array(30).fill(0) };
+    return { detections: alerts, open: open.length, high: open.filter((a) => a.severity === "high").length, median_close_minutes: 38, per_day: Array(30).fill(0), settings: { sensitivity: "medium", weekly_report: true } };
   }],
   ["GET", /^\/api\/v1\/cases$/, () => cases],
   ["POST", /^\/api\/v1\/cases$/, ({ body }) => {
@@ -598,6 +598,9 @@ const ROUTES: Route[] = [
     ...cases.find((c) => c.id === id),
     detections: alerts.filter((a) => a.case_id === id),
     timeline: [{ at: now(), what: "request", outcome: "stopped", detail: "blocked_keyword" }],
+  })],
+  ["GET", /^\/api\/v1\/cases\/([^/]+)\/export$/, ({ ids: [id] }) => ({
+    records: [{ record: { type: "case", ...cases.find((c) => c.id === id) }, hash: "demo" }], signature: "demo, not a real seal",
   })],
   ["PATCH", /^\/api\/v1\/cases\/([^/]+)$/, ({ ids: [id], body }) => {
     const { state } = body as { state: string };
