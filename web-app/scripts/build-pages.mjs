@@ -95,7 +95,9 @@ function head({ name, body }) {
   const french = name.endsWith('Fr');
   const english = french ? name.slice(0, -2) : name;
   const [, label, frenchLabel] = ROUTES[english];
-  const title = `${french ? (frenchLabel ?? label) : label} | OpenProxyAI`;
+  const own = french ? (frenchLabel ?? label) : label;
+  // "OpenProxyAI" alone is read by search engines as "open proxy": every title says what it is.
+  const title = own.startsWith('OpenProxyAI') ? own : `${own} | OpenProxyAI${french ? ', passerelle LLM' : ' LLM gateway'}`;
   const paragraphs = [...body.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/g)].map((m) => plain(m[1]));
   const description = paragraphs.find((p) => p.length > 50) ?? plain(body.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? title);
   const url = SITE + addressOf(name);
@@ -106,14 +108,32 @@ function head({ name, body }) {
         `<link rel="canonical" href="${url}" />`,
         ...(twin ? [['en', english], ['fr', `${english}Fr`], ['x-default', english]].map(([lang, page]) => `<link rel="alternate" hreflang="${lang}" href="${SITE}${addressOf(page)}" />`) : []),
       ];
-  const organisation = {
+  const names = { name: 'OpenProxyAI', alternateName: ['OpenProxyAI LLM gateway', 'Open Proxy AI'], url: SITE };
+  const publisher = { '@id': `${SITE}/#organization` };
+  const identity = {
     '@context': 'https://schema.org',
-    '@type': 'SoftwareApplication',
-    name: 'OpenProxyAI',
-    applicationCategory: 'DeveloperApplication',
-    license: 'https://mariadb.com/bsl11/',
-    url: SITE,
-    sameAs: ['https://github.com/Rayyan-Oumlil/OpenProxyAI', 'https://docs.openproxyai.com'],
+    '@graph': [
+      {
+        '@type': 'Organization',
+        ...publisher,
+        ...names,
+        logo: `${SITE}/favicon.svg`,
+        sameAs: ['https://github.com/Rayyan-Oumlil/OpenProxyAI', 'https://pypi.org/project/openproxy-ai/'],
+      },
+      { '@type': 'WebSite', '@id': `${SITE}/#website`, ...names, inLanguage: ['en', 'fr'], publisher },
+      {
+        '@type': 'SoftwareApplication',
+        '@id': `${SITE}/#software`,
+        ...names,
+        description,
+        applicationCategory: 'DeveloperApplication',
+        applicationSubCategory: 'LLM gateway',
+        operatingSystem: 'Docker, Kubernetes',
+        license: 'https://mariadb.com/bsl11/',
+        softwareHelp: 'https://docs.openproxyai.com',
+        publisher,
+      },
+    ],
   };
   return [
     '<meta charset="utf-8" />',
@@ -130,7 +150,7 @@ function head({ name, body }) {
     `<meta property="og:url" content="${url}" />`,
     `<meta property="og:image" content="${SITE}/og-image.png" />`,
     '<meta name="twitter:card" content="summary_large_image" />',
-    name === 'Home' ? `<script type="application/ld+json">${JSON.stringify(organisation)}</script>` : '',
+    name === 'Home' ? `<script type="application/ld+json">${JSON.stringify(identity)}</script>` : '',
   ].filter(Boolean).join('\n');
 }
 

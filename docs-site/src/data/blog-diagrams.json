@@ -11,18 +11,6 @@
    "alt": "Diagram"
   }
  ],
- "row-level-security-by-construction": [
-  {
-   "src": "/img/blog/mm-row-level-security-by-construction-0.svg",
-   "alt": "Diagram"
-  }
- ],
- "vpc-first-architecture": [
-  {
-   "src": "/img/blog/mm-vpc-first-architecture-0.svg",
-   "alt": "Diagram"
-  }
- ],
  "openproxyai-vs-helicone": [
   {
    "src": "/img/blog/mm-openproxyai-vs-helicone-0.svg",
@@ -35,21 +23,9 @@
    "alt": "Diagram"
   }
  ],
- "why-ai-gateways-converge": [
-  {
-   "src": "/img/blog/mm-why-ai-gateways-converge-0.svg",
-   "alt": "Diagram"
-  }
- ],
  "prompt-injection-defense-in-production": [
   {
    "src": "/img/blog/mm-prompt-injection-defense-in-production-0.svg",
-   "alt": "Diagram"
-  }
- ],
- "why-your-ai-bill-is-unpredictable": [
-  {
-   "src": "/img/blog/mm-why-your-ai-bill-is-unpredictable-0.svg",
    "alt": "Diagram"
   }
  ],
@@ -74,12 +50,6 @@
  "provider-failover-explained": [
   {
    "src": "/img/blog/mm-provider-failover-explained-0.svg",
-   "alt": "Diagram"
-  }
- ],
- "multi-region-data-residency": [
-  {
-   "src": "/img/blog/mm-multi-region-data-residency-0.svg",
    "alt": "Diagram"
   }
  ],

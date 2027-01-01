@@ -50,6 +50,11 @@ function Post({children}: {children: React.ReactNode}): React.JSX.Element {
                   <b>{topicName(post.topic)}</b>
                 </Link>
               )}
+              {metadata.authors.map((author) => (
+                <span key={author.key ?? author.name}>
+                  By <a href={author.url} rel="author">{author.name}</a>
+                </span>
+              ))}
               <span>{formatDay(metadata.date)}</span>
               {post && <span>{post.minutes} min read</span>}
             </div>

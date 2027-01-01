@@ -60,6 +60,11 @@ from app.routes.review_queue import knowledge_router, router as review_queue_rou
 from app.routes.scoring_policies import router as scoring_policies_router
 from app.routes.detections import router as detections_router
 from app.routes.posture import router as posture_router
+from app.routes.risks import router as risks_router
+from app.routes.compliance import router as compliance_router
+from app.routes.agent_credentials import admin_router as agent_credentials_admin_router
+from app.routes.agent_credentials import router as agent_credentials_router
+from app.routes.policy_file import router as policy_file_router
 from app.routes.guard import router as guard_router
 from app.routes.investigate import router as investigate_router
 from app.routes.intelligence import router as intelligence_router, me_router as my_context_router
@@ -559,6 +564,8 @@ app.include_router(knowledge_router, dependencies=[Depends(require_module("knowl
 app.include_router(scoring_policies_router, dependencies=[Depends(require_module("conversation_intelligence"))])
 app.include_router(detections_router, dependencies=[Depends(require_module("aidr"))])
 app.include_router(posture_router, dependencies=[Depends(require_module("governance"))])
+app.include_router(risks_router, dependencies=[Depends(require_module("governance"))])
+app.include_router(compliance_router, dependencies=[Depends(require_module("governance"))])
 app.include_router(extension_router)
 app.include_router(guard_router)
 app.include_router(intelligence_router, dependencies=[Depends(require_module("conversation_intelligence"))])
@@ -568,6 +575,9 @@ app.include_router(assistants_router, dependencies=[Depends(require_module("ai_f
 app.include_router(orchestrations_router, dependencies=[Depends(require_module("ai_factory"))])
 app.include_router(shadow_ai_router, dependencies=[Depends(require_module("governance"))])
 app.include_router(agents_router)
+app.include_router(agent_credentials_router)
+app.include_router(agent_credentials_admin_router)
+app.include_router(policy_file_router)
 app.include_router(approvals_router)
 app.include_router(alert_rules_router)
 app.include_router(proxy_router)

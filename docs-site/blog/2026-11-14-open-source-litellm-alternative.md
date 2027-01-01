@@ -37,7 +37,7 @@ A guardrail that runs after the provider has already seen the prompt is a log, n
 
 An organization-wide cap protects the invoice but not the teams from each other. Ask whether limits exist at the team and user level, and whether they are checked before the call is made.
 
-**OpenProxyAI:** rate limits and dollar budgets are set per organization, team and user, and checked up front. Over-limit calls return 429, and a streamed request that would not fit the remaining daily budget returns 402. See [Rate limiting and budgets](/core-concepts/rate-limiting-and-budgets) and [Give every team its own limits](/blog/give-every-team-its-own-limits).
+**OpenProxyAI:** rate limits and dollar budgets are set per organization, team and user, and checked up front. Over-limit calls return 429, and a streamed request that would not fit the remaining daily budget returns 402. See [Rate limiting and budgets](/core-concepts/rate-limiting-and-budgets) and [Know who spends what on AI](/blog/know-who-spends-what-on-ai).
 
 ### 3. Can I route by the sensitivity of the data?
 

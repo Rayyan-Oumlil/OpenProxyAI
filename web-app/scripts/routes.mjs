@@ -1,6 +1,6 @@
 // Design file (web-app/design/<name>.dc.html) → address. A French version is the file <name>Fr, served under /fr.
 export const ROUTES = {
-  Home: ['/', 'The AI gateway your auditors can check', 'La passerelle IA que vos auditeurs peuvent vérifier'],
+  Home: ['/', 'OpenProxyAI: the LLM gateway your auditors can check', 'OpenProxyAI : la passerelle LLM que vos auditeurs peuvent vérifier'],
   Platform: ['/platform', 'Platform', 'Plateforme'],
   Gateway: ['/platform/gateway', 'Gateway'],
   Observability: ['/platform/observability', '360 Observability'],
