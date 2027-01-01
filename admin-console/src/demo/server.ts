@@ -78,12 +78,34 @@ let assets = [
 ];
 
 const assistants = [
-  { id: "as-1", name: "Claims helper", instructions: "Answer questions about claims from the handbook.", model: "openai/gpt-6-luna", team_ids: [] as string[], status: "published", version: 2, live_instructions: "Answer questions about claims from the handbook.", documents: ["claims-handbook.txt", "reserve-limits.pdf"], document_access: { "reserve-limits.pdf": ["t1"] } as Record<string, string[]>, meaning_search: true, waiting: 0 },
+  { id: "as-1", name: "Claims helper", instructions: "Answer questions about claims from the handbook.", model: "openai/gpt-6-luna", team_ids: [] as string[], status: "published", version: 2, live_instructions: "Answer questions about claims from the handbook.", source_ids: ["src-1"], documents: ["claims-handbook.txt", "reserve-limits.pdf"], document_access: { "reserve-limits.pdf": ["t1"] } as Record<string, string[]>, meaning_search: true, waiting: 0 },
 ];
 const assistantVersions = [
   { version: 2, note: "Shorter answers", published_by: "nina@northwind.example", created_at: "2026-12-28T10:00:00" },
   { version: 1, note: "", published_by: "nina@northwind.example", created_at: "2026-12-20T10:00:00" },
 ];
+
+type DemoDocument = { id: string; name: string; status: string; reason: string; risk: string; sensitive_types: string[]; team_ids: string[] | null; synced_at: string };
+const scanned = (id: string, name: string, status: string, risk: string, sensitive_types: string[] = [], reason = ""): DemoDocument => ({
+  id, name, status, reason, risk, sensitive_types, team_ids: null, synced_at: "2026-12-31T06:00:00",
+});
+let sourceDocuments: DemoDocument[] = [
+  scanned("doc-1", "claims/water-damage.pdf", "indexed", "low"),
+  scanned("doc-2", "claims/water-damage-copy.docx", "duplicate", "low", [], "Nearly the same as claims/water-damage.pdf."),
+  scanned("doc-3", "hr/staff-contacts.csv", "indexed", "medium", ["EMAIL_ADDRESS", "PHONE_NUMBER"]),
+  scanned("doc-4", "ops/deploy-notes.md", "held", "high", ["private_key"], "A data protection rule blocks it."),
+];
+let sources = [
+  { id: "src-1", name: "Claims and HR policies", kind: "folder", config: { path: "policies" }, has_secret: false, team_ids: [] as string[], status: "ok", error: null, synced_at: "2026-12-31T06:00:00" },
+];
+/** A source with its documents counted, as the gateway answers it. */
+const counted = (source: (typeof sources)[number]) => {
+  const mine = source.id === "src-1" ? sourceDocuments : [];
+  const documents = Object.fromEntries(["indexed", "duplicate", "held", "failed", "low", "medium", "high"].map((k) => [k, mine.filter((d) => d.status === k || d.risk === k).length]));
+  const sensitive: Record<string, number> = {};
+  for (const kind of mine.flatMap((d) => d.sensitive_types)) sensitive[kind] = (sensitive[kind] ?? 0) + 1;
+  return { ...source, documents, sensitive };
+};
 
 let shadowApps = [
   { app: "chatgpt", name: "ChatGPT", people: 31, visits: 412, personal_accounts: 0, status: "approved" },
@@ -518,6 +540,20 @@ const ROUTES: Route[] = [
     if (team_ids.length) found.document_access[document] = team_ids;
     else delete found.document_access[document];
     return found;
+  }],
+  ["GET", /^\/api\/v1\/sources$/, () => sources.map(counted)],
+  ["GET", /^\/api\/v1\/sources\/([^/]+)\/documents$/, ({ ids: [id] }) => (id === "src-1" ? sourceDocuments : [])],
+  ["PUT", /^\/api\/v1\/sources\/([^/]+)\/documents\/([^/]+)\/access$/, ({ ids: [, id], body }) => {
+    sourceDocuments = sourceDocuments.map((d) => (d.id === id ? { ...d, ...(body as { team_ids: string[] | null }) } : d));
+    return sourceDocuments.find((d) => d.id === id);
+  }],
+  ["PATCH", /^\/api\/v1\/sources\/([^/]+)$/, ({ ids: [id], body }) => {
+    sources = sources.map((s) => (s.id === id ? { ...s, ...(body as { team_ids: string[] }) } : s));
+    return counted(sources.find((s) => s.id === id)!);
+  }],
+  ["DELETE", /^\/api\/v1\/sources\/([^/]+)$/, ({ ids: [id] }) => {
+    sources = sources.filter((s) => s.id !== id);
+    return undefined;
   }],
   ["POST", /^\/api\/v1\/auth\/logout$/, () => undefined],
 

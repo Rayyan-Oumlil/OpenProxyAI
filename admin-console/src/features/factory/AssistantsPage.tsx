@@ -18,6 +18,7 @@ type Assistant = {
   instructions: string;
   model: string;
   team_ids: string[];
+  source_ids: string[];
   status: "draft" | "published" | "paused";
   version: number;
   live_instructions: string | null;
@@ -28,10 +29,10 @@ type Assistant = {
 };
 type Team = { id: string; name: string };
 type Version = { version: number; note: string; published_by: string; created_at: string };
-type Fields = { name: string; instructions: string; model: string; team_ids: string[] };
+type Fields = { name: string; instructions: string; model: string; team_ids: string[]; source_ids: string[] };
 
 const STATUS = { draft: "Draft", published: "Published", paused: "Paused" };
-const EMPTY: Fields = { name: "", instructions: "", model: "", team_ids: [] };
+const EMPTY: Fields = { name: "", instructions: "", model: "", team_ids: [], source_ids: [] };
 
 const Problem = ({ error }: { error: unknown }) => (error ? <p role="alert">{error instanceof Error ? error.message : "That did not work"}</p> : null);
 
@@ -39,10 +40,13 @@ function Form({ start, submit, busy, onSubmit }: { start: Fields; submit: string
   const [fields, setFields] = useState(start);
   const teams = useApi<Team[]>("/api/v1/teams");
   const models = useApi<{ models: string[] }>("/api/v1/playground/models");
+  const sources = useApi<{ id: string; name: string }[]>("/api/v1/sources");
   const set = (change: Partial<Fields>) => setFields((now) => ({ ...now, ...change }));
   const send = (event: FormEvent) => {
     event.preventDefault();
-    onSubmit(fields);
+    // Only what can be changed: `start` may be a whole assistant, and the gateway refuses fields it does not know.
+    const { name, instructions, model, team_ids, source_ids } = fields;
+    onSubmit({ name, instructions, model, team_ids, source_ids });
   };
   return (
     <form className="stack-form" onSubmit={send}>
@@ -76,6 +80,21 @@ function Form({ start, submit, busy, onSubmit }: { start: Fields; submit: string
           </label>
         ))}
       </fieldset>
+      {sources.data?.length ? (
+        <fieldset>
+          <legend>Knowledge sources it answers from</legend>
+          {sources.data.map((s) => (
+            <label key={s.id} className="check-row">
+              <input
+                type="checkbox"
+                checked={fields.source_ids.includes(s.id)}
+                onChange={(e) => set({ source_ids: e.target.checked ? [...fields.source_ids, s.id] : fields.source_ids.filter((id) => id !== s.id) })}
+              />
+              {s.name}
+            </label>
+          ))}
+        </fieldset>
+      ) : null}
       <button type="submit" disabled={busy}>
         {submit}
       </button>

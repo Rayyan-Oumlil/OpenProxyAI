@@ -62,3 +62,38 @@ A [protected documents rule](/core-concepts/policies-and-guardrails) recognises 
 - It applies to **prompts**. Answers are still checked for copied wording.
 - It is a likeness, not a proof. It misses some rewordings, and it can match other text on the same subject. Start with **Record** or **Warn**, look at what it catches, then choose **Block**. The `threshold` field of the rule (0.5 to 0.99) sets how close counts; the default is 0.72 for `small-en` and 0.65 for `multilingual`.
 - When a prompt cannot be checked (embeddings turned off, a different model than the one that made the vectors, or more than about 6,000 words), the rule counts it as a match. A blocking rule then blocks.
+
+## Knowledge sources
+
+A source is a place the gateway reads documents from and keeps in step with: **Knowledge Foundry → Sources**. Attach a source to an assistant and it answers from it, under the same rules as uploads. Nothing is ever written to the source.
+
+| Source | Reads | Needs |
+|---|---|---|
+| Folder | Files below `<KNOWLEDGE_FOLDER_ROOT>/<organization id>/` on the gateway's disk or a mounted share | The operator sets `KNOWLEDGE_FOLDER_ROOT`. Each organization sees only its own folder |
+| S3-compatible storage | Objects under a prefix of one bucket | An `https` endpoint and a key; a read-only key is enough. The key is stored encrypted and never shown again |
+| Web pages | The addresses you list and, if you ask, pages they link to on the same site and below the same path | `https` addresses. `robots.txt` is respected and a redirect to another site is not followed |
+
+A private or plain `http` address is reached only when the operator sets `ALLOW_INTERNAL_PROVIDER_ENDPOINTS=true`, as for self-hosted providers.
+
+### What happens to each document
+
+1. **Cleaned**: page headers and footers, control characters and words broken at a line end are put right.
+2. **Classified**: low, medium or high risk, and the kinds of sensitive data found, by the built-in detectors and your data protection rules.
+3. **Compared**: a document nearly identical to another of the same source, for the same readers, is listed as a duplicate and not indexed twice.
+4. **Held back** if a rule blocks it or it carries instructions aimed at the model. It is listed with the reason and never quoted.
+
+### Keeping up to date
+
+**Read what changed** reads new and changed files and forgets removed ones. **Check everything again** re-reads every document: use it after changing data protection rules. There is no automatic schedule yet.
+
+A source says **Up to date** only after a run that reached it. One that cannot be read says why and keeps what it had.
+
+A source holds at most 2,000 files and 20,000 passages. A larger one is refused, not cut short.
+
+### Readers
+
+A source is for everyone, or for the teams you name; one document can differ. The connectors do not copy the permissions of the system they read from: set them here.
+
+### Adding a connector
+
+A connector is a class with two methods, `list` and `fetch`, and a model for its settings: see `backend/app/services/connectors/`.

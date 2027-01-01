@@ -9,7 +9,7 @@ vi.mock("../../state/AuthContext", () => ({ useAuth: () => ({ token: "t", user: 
 
 afterEach(teardown);
 
-const helper = { id: "a1", name: "Claims helper", instructions: "Answer in French.", model: "openai/gpt-4o-mini", team_ids: [], status: "published", version: 2, live_instructions: "Answer about claims.", documents: ["payouts.txt"], document_access: {}, meaning_search: true, waiting: 0 };
+const helper = { id: "a1", name: "Claims helper", instructions: "Answer in French.", model: "openai/gpt-4o-mini", team_ids: [], status: "published", version: 2, live_instructions: "Answer about claims.", documents: ["payouts.txt"], source_ids: [], document_access: {}, meaning_search: true, waiting: 0 };
 
 describe("assistants", () => {
   it("publishes the draft and asks the assistant a question", async () => {
@@ -25,6 +25,19 @@ describe("assistants", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ask" }));
     expect(await screen.findByText("Within ten days.")).not.toBeNull();
     expect(screen.getByText("Sources: payouts.txt")).not.toBeNull();
+  });
+
+  it("saves only what can be changed, with the sources it answers from", async () => {
+    serve({ "/api/v1/assistants": [helper], "/api/v1/assistants/a1/versions": [], "/api/v1/teams": [], "/api/v1/playground/models": { models: [] }, "/api/v1/sources": [{ id: "s1", name: "HR policies" }] });
+    const patch = vi.spyOn(apiClient, "patch").mockResolvedValue({});
+    renderScreen(<AssistantsPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Open Claims helper" }));
+    const [box] = await screen.findAllByLabelText("HR policies");
+    fireEvent.click(box);
+    fireEvent.click(screen.getByRole("button", { name: "Save the draft" }));
+    await waitFor(() =>
+      expect(patch).toHaveBeenCalledWith("/api/v1/assistants/a1", { name: "Claims helper", instructions: "Answer in French.", model: "openai/gpt-4o-mini", team_ids: [], source_ids: ["s1"] }, "t"),
+    );
   });
 
   it("limits a document to a team", async () => {
