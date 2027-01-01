@@ -59,6 +59,7 @@ from app.routes.redteam import router as redteam_router
 from app.routes.review_queue import knowledge_router, router as review_queue_router
 from app.routes.scoring_policies import router as scoring_policies_router
 from app.routes.detections import router as detections_router
+from app.routes.posture import router as posture_router
 from app.routes.agents import approvals_router, router as agents_router
 from app.routes.alert_rules import router as alert_rules_router
 from app.services.alert_rules import run_alert_rules
@@ -542,6 +543,7 @@ app.include_router(review_queue_router, dependencies=[Depends(require_module("co
 app.include_router(knowledge_router, dependencies=[Depends(require_module("knowledge_foundry"))])
 app.include_router(scoring_policies_router, dependencies=[Depends(require_module("conversation_intelligence"))])
 app.include_router(detections_router, dependencies=[Depends(require_module("aidr"))])
+app.include_router(posture_router, dependencies=[Depends(require_module("governance"))])
 app.include_router(agents_router)
 app.include_router(approvals_router)
 app.include_router(alert_rules_router)

@@ -142,6 +142,7 @@ export const PRODUCTS: Product[] = [
     overview("governance"),
     item("AI apps", "/ai-apps", AppWindow),
     item("Inventory", "/inventory", Archive),
+    item("Governance center", "/governance-center", ClipboardCheck),
     item("Access rules", "/access-rules", Lock),
     item("Budgets", "/budgets", Wallet),
     item("Analytics query", "/analytics-query", Search),
@@ -159,6 +160,7 @@ export const PRODUCTS: Product[] = [
   product("observability", "360 Observability", "Observe", Activity, [
     item("Request logs", "/logs", List, { module: "gateway" }),
     item("Performance", "/performance", Gauge),
+    item("Security posture", "/posture", ShieldCheck),
     item("Agents", "/agents", Bot),
     item("Alert rules", "/alert-rules", BellRing),
   ]),

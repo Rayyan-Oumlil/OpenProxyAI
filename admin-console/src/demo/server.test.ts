@@ -33,7 +33,7 @@ describe("demo mode", () => {
 describe("the gateway of the demo", () => {
   it("answers every fixed address the console reads", async () => {
     const paths = Object.values(sources).flatMap((source) => [...source.matchAll(/["`](\/api\/v1\/[a-z/-]+[a-z])(?=["`?])/g)].map((m) => m[1]));
-    const written = /auth\/(login|register|refresh|registration|accept-invite|logout)|sso|billing|compare$|preview$|apply-template$|analytics\/query$/;
+    const written = /auth\/(login|register|refresh|registration|accept-invite|logout)|sso|billing|compare$|preview$|apply-template$|analytics\/query$|governance\/reviews$/;
     const read = [...new Set(paths)].filter((path) => !written.test(path));
     expect(read.length).toBeGreaterThan(25);
     const answers = await Promise.all(read.map(async (path) => [path, (await apiFetch(path)).status]));

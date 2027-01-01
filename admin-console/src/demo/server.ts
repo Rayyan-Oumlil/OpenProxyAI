@@ -72,6 +72,11 @@ let alerts = [
 ];
 let cases: { id: string; title: string; severity: string; state: string; opened_at: string; closed_at: string | null; alerts: number; events: { at: string; actor: string; text: string }[] }[] = [];
 
+let assets = [
+  { asset_type: "model", asset_id: "model-1", name: "openai/gpt-4o-mini", owner: "nina@northwind.example" as string | null, review_by: "2027-03-01" as string | null },
+  { asset_type: "api_key", asset_id: "key-ci", name: "ci-pipeline", owner: null, review_by: null },
+];
+
 const NEEDS_GATEWAY = "The demo cannot do this: it needs a real gateway.";
 const started = new Date();
 const traffic: Row[] = makeTraffic(started);
@@ -576,6 +581,18 @@ const ROUTES: Route[] = [
   ["POST", /^\/api\/v1\/cases\/([^/]+)\/respond$/, ({ ids: [id], body }) => {
     const text = (body as { action: string }).action === "revoke_key" ? "Key revoked" : "Agent paused";
     cases = cases.map((c) => (c.id === id ? { ...c, events: [...c.events, { at: now(), actor: ME.email, text }] } : c));
+  }],
+  ["GET", /^\/api\/v1\/posture$/, () => ({
+    findings: [
+      { check: "injection_detection_off", severity: "high", title: "Prompt injection detection is off", fix: "/policy", asset_type: null, asset_id: null, asset_name: null },
+      { check: "key_never_expires", severity: "medium", title: "This key never expires", fix: "/keys", asset_type: "api_key", asset_id: "key-ci", asset_name: "ci-pipeline" },
+    ],
+  })],
+  ["GET", /^\/api\/v1\/posture\/analytics$/, () => ({ stopped_by_reason: [{ reason: "pii_detected", count: 41 }, { reason: "blocked_keyword", count: 17 }], stopped_per_day: Array(30).fill(2) })],
+  ["GET", /^\/api\/v1\/governance\/assets$/, () => assets],
+  ["PUT", /^\/api\/v1\/governance\/reviews$/, ({ body }) => {
+    const { asset_id, review_by } = body as { asset_id: string; review_by: string };
+    assets = assets.map((a) => (a.asset_id === asset_id ? { ...a, review_by, owner: ME.email } : a));
   }],
   ["GET", /^\/api\/v1\/approvals$/, () => approvals],
   ["POST", /^\/api\/v1\/approvals\/([^/]+)\/decide$/, ({ ids: [id] }) => {
