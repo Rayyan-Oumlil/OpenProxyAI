@@ -36,6 +36,17 @@ def _readable(value: Any) -> Any:
 	return {key: _readable(item) for key, item in value.items() if key != opaque}
 
 
+def has_unreadable(value: Any) -> bool:
+	"""Whether the request carries a file or a link whose content the gateway does not read: an image, a document."""
+	if isinstance(value, list):
+		return any(has_unreadable(item) for item in value)
+	if not isinstance(value, dict):
+		return False
+	if value.get("type") in ("image", "document") and (value.get("source") or {}).get("type") not in (None, "text", "content"):
+		return True
+	return any(has_unreadable(item) for item in value.values())
+
+
 def text_of(request: dict[str, Any]) -> str:
 	"""Every string the provider is sent, tool results and tool definitions included."""
 	parts: list[str] = []

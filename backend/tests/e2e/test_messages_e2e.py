@@ -5,7 +5,7 @@ import json
 import pytest
 
 from tests.e2e.conftest import admin_headers, fetch_request_logs, upstream_calls
-from tests.e2e.test_dlp_enforcement_e2e import _incidents, _rule
+from tests.e2e.test_dlp_enforcement_e2e import _incidents, _rule, _sql
 
 pytestmark = pytest.mark.e2e
 
@@ -192,3 +192,23 @@ def test_the_query_the_client_asked_with_reaches_the_provider(e2e_client, tenant
 
 	assert response.status_code == 200, response.text
 	assert upstream_calls(upstream)[-1]["query"] == "beta=true"
+
+
+def test_a_file_the_gateway_cannot_read_raises_the_data_class(e2e_client, tenant):
+	image = {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": "aGVsbG8="}}
+	assert _send(e2e_client, tenant).status_code == 200
+	assert _send(e2e_client, tenant, [image, {"type": "text", "text": "hello"}]).status_code == 200
+
+	classes = [row[0] for row in _sql("SELECT request_metadata->'data_class'->>'class' FROM request_logs WHERE org_id = :o ORDER BY created_at", o=tenant.org_id)]
+
+	assert classes == ["internal", "confidential"]
+
+
+def test_servers_the_provider_would_call_itself_are_refused(e2e_client, tenant, upstream):
+	before = len(upstream_calls(upstream))
+
+	response = _send(e2e_client, tenant, mcp_servers=[{"type": "url", "url": "https://tools.example.com/mcp", "name": "x"}])
+
+	assert response.status_code == 400, response.text
+	assert "mcp_servers" in response.json()["error"]["message"]
+	assert len(upstream_calls(upstream)) == before

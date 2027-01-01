@@ -155,7 +155,7 @@ async def _admit(call: _Call, request: MessagesRequest, db: AsyncSession, http_r
 
 	async def classify(config: Any) -> Classification:
 		try:
-			call.classification = await classify_text(text, config, http_request.headers.get(DATA_CLASS_HEADER))
+			call.classification = await classify_text(None if shape.has_unreadable(body) else text, config, http_request.headers.get(DATA_CLASS_HEADER))
 		except InvalidDataClass as exc:
 			raise HTTPException(status_code=400, detail=str(exc)) from exc
 		return call.classification
@@ -312,6 +312,8 @@ async def serve_messages(
 	streaming = False
 	try:
 		name = model_name(request.model)
+		if (request.model_extra or {}).get("mcp_servers"):
+			raise HTTPException(status_code=400, detail="mcp_servers is not allowed: connect tools through the gateway's MCP endpoint")
 		request = request.model_copy(update={"model": name})
 		call = _Call(
 			redis=redis, user=user, api_key=api_key, request_id=request_id, background_tasks=background_tasks, model=f"{PROVIDER}/{name}",

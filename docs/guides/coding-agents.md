@@ -38,6 +38,8 @@ Start with `monitor`, which records an incident and lets the call through, then 
 
 ## Not covered
 
+- Images and PDFs are not read by the rules. A request carrying one is classified as unread.
+- Tools that run at the provider, such as web search, run before a tool rule sees them. The `mcp_servers` request field is refused.
 - `count_tokens` is an estimate made by the gateway, not the provider's figure.
 - `/v1/responses` does not stream yet and accepts function tools only, so Codex does not work through it.
 - Batch and realtime traffic is not checked against tool rules.
