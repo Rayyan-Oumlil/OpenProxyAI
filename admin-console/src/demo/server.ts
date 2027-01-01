@@ -7,6 +7,7 @@ import type {
 import type { Agent, AgentsSummary, Approval } from "../features/agents/types";
 import type { CreateMcpServerRequest } from "../features/mcp/types";
 import { complianceRoutes, type DemoAsset } from "./compliance";
+import { identityRoutes } from "./identity";
 import { ME, makeRecords, type Records } from "./records";
 import { cacheReport, overview, policyReport, runQuery, type Line, type Names, type QuerySpec } from "./reports";
 import { cleared, preview, refusal } from "./rules";
@@ -530,6 +531,11 @@ const ROUTES: Route[] = [
     const { name, purpose } = body as { name: string; purpose: string };
     agents = [...agents, { id: newId(), name, purpose, owner: ME.email, privileges: "", tool_servers: 0, actions_today: 0, state: "new" }];
   }],
+  ["PATCH", /^\/api\/v1\/agents\/([^/]+)$/, ({ ids: [id], body }) => {
+    const { limits } = body as { limits?: Agent["limits"] };
+    agents = agents.map((a) => (a.id === id ? { ...a, limits: limits ?? a.limits } : a));
+  }],
+  ...(identityRoutes() as unknown as typeof ROUTES),
   ["POST", /^\/api\/v1\/agents\/([^/]+)\/(pause|resume)$/, ({ ids: [id, verb] }) => {
     agents = agents.map((a) => (a.id === id ? { ...a, state: verb === "pause" ? "paused" : "healthy" } : a));
   }],

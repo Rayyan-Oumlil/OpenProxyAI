@@ -52,6 +52,7 @@ import {
   type LucideIcon,
   TriangleAlert,
   Library,
+  FileCode,
 } from "lucide-react";
 
 import { showSamples } from "../../samples";
@@ -111,6 +112,7 @@ const GATEWAY: Product = {
         item("Teams", "/teams", Users),
         item("API keys", "/api-keys", Key),
         item("Policy", "/policy", Sliders),
+        item("Policy as code", "/policy-file", FileCode),
         item("Policy plugins", "/policy-plugins", Puzzle, { module: "dlp" }),
       ],
     },

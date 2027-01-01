@@ -79,6 +79,10 @@
      {
       "doc": "security/governance-and-evidence",
       "label": "Governance and evidence"
+     },
+     {
+      "doc": "security/agent-identities-and-policy",
+      "label": "Agent identities and policy as code"
      }
     ]
    },
