@@ -194,6 +194,10 @@
       "label": "Capturing traffic for evaluation"
      },
      {
+      "doc": "guides/detection-and-testing",
+      "label": "Detection and security tests"
+     },
+     {
       "doc": "guides/webhooks",
       "label": "Webhooks"
      },
