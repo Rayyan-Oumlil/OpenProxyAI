@@ -58,6 +58,14 @@ from app.routes.tool_rules import router as tool_rules_router
 from app.routes.redteam import router as redteam_router
 from app.routes.review_queue import knowledge_router, router as review_queue_router
 from app.routes.scoring_policies import router as scoring_policies_router
+from app.routes.detections import router as detections_router
+from app.routes.posture import router as posture_router
+from app.routes.guard import router as guard_router
+from app.routes.investigate import router as investigate_router
+from app.routes.intelligence import router as intelligence_router, me_router as my_context_router
+from app.routes.assistants import router as assistants_router
+from app.routes.orchestrations import router as orchestrations_router
+from app.routes.shadow_ai import ext_router as extension_router, router as shadow_ai_router
 from app.routes.agents import approvals_router, router as agents_router
 from app.routes.alert_rules import router as alert_rules_router
 from app.services.alert_rules import run_alert_rules
@@ -90,6 +98,8 @@ from app.services.mcp_tool_sync import run_mcp_tool_sync
 from app.services.telemetry import telemetry
 from app.services.budget_alerts import run_budget_alerts
 from app.services.auto_scoring import enqueue_due as enqueue_auto_scoring
+from app.services.detection import run_detections
+from app.services.shadow_ai import delete_old_sightings
 from app.services.jobs import run_due_jobs
 from app.services import notify as _notify  # noqa: F401  (registers its job handlers)
 from app.services.spend_report_service import run_monthly_spend_reports, run_weekly_spend_reports
@@ -302,6 +312,22 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         "interval",
         minutes=5,
         id="auto_scoring",
+        max_instances=1,
+        coalesce=True,
+    )
+    scheduler.add_job(
+        run_detections,
+        "interval",
+        minutes=5,
+        id="detections",
+        max_instances=1,
+        coalesce=True,
+    )
+    scheduler.add_job(
+        delete_old_sightings,
+        "interval",
+        hours=24,
+        id="delete_old_sightings",
         max_instances=1,
         coalesce=True,
     )
@@ -531,6 +557,16 @@ app.include_router(redteam_router)
 app.include_router(review_queue_router, dependencies=[Depends(require_module("conversation_intelligence"))])
 app.include_router(knowledge_router, dependencies=[Depends(require_module("knowledge_foundry"))])
 app.include_router(scoring_policies_router, dependencies=[Depends(require_module("conversation_intelligence"))])
+app.include_router(detections_router, dependencies=[Depends(require_module("aidr"))])
+app.include_router(posture_router, dependencies=[Depends(require_module("governance"))])
+app.include_router(extension_router)
+app.include_router(guard_router)
+app.include_router(intelligence_router, dependencies=[Depends(require_module("conversation_intelligence"))])
+app.include_router(my_context_router)
+app.include_router(investigate_router, dependencies=[Depends(require_module("assurance"))])
+app.include_router(assistants_router, dependencies=[Depends(require_module("ai_factory"))])
+app.include_router(orchestrations_router, dependencies=[Depends(require_module("ai_factory"))])
+app.include_router(shadow_ai_router, dependencies=[Depends(require_module("governance"))])
 app.include_router(agents_router)
 app.include_router(approvals_router)
 app.include_router(alert_rules_router)

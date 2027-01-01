@@ -1,19 +1,20 @@
 """The data protection screens: rules, a sentence to try them on, incidents and their review."""
 
 import csv
+import hashlib
 import io
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from redis.asyncio import Redis
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser, get_db, get_redis
-from app.models.dlp import DlpIncident, DlpRule
+from app.models.dlp import DiscoveredFile, DlpIncident, DlpRule, GuardEvent
 from app.models.request_log import RequestLog
 from app.models.user import User
 from app.modules import require_module
@@ -40,7 +41,7 @@ class RuleIn(BaseModel):
 	model_config = ConfigDict(extra="forbid")
 
 	name: str = Field(min_length=1, max_length=120)
-	kind: Literal["builtin", "words", "regex"]
+	kind: Literal["builtin", "words", "regex", "documents"]
 	config: dict
 	applies_to: AppliesTo = "prompts"
 	action: Action = "monitor"
@@ -68,6 +69,12 @@ class RuleOut(BaseModel):
 	action: str
 	enabled: bool
 	version: int
+
+	@field_validator("config")
+	@classmethod
+	def _without_fingerprints(cls, config: dict) -> dict:
+		"""They are only for matching, and there can be tens of thousands."""
+		return {**config, "hashes": [], "fingerprints": len(config["hashes"])} if config.get("hashes") else config
 
 
 class Sentence(BaseModel):
@@ -171,6 +178,8 @@ async def change_rule(
 ) -> RuleOut:
 	rule = await _rule(db, current_user.org_id, rule_id)
 	changes = body.model_dump(exclude_none=True)
+	if rule.kind == "documents" and "config" in changes:
+		raise HTTPException(status_code=422, detail={"error": "invalid_rule", "detail": "Add documents to this rule by uploading them"})
 	_check(rule.kind, changes.get("config", rule.config))
 	for name, value in changes.items():
 		setattr(rule, name, value)
@@ -205,6 +214,34 @@ async def upload_list(
 	except (UnicodeDecodeError, csv.Error) as exc:
 		raise HTTPException(status_code=422, detail={"error": "invalid_file", "detail": "The file must be a UTF-8 CSV"}) from exc
 	config = {**rule.config, "words": words}
+	_check(rule.kind, config)
+	rule.config = config
+	rule.version += 1
+	return await _saved(db, redis, request, current_user, "dlp_rule.updated", rule)
+
+
+@router.post("/rules/{rule_id}/documents", response_model=RuleOut)
+async def add_document(
+	rule_id: uuid.UUID, request: Request, current_user: CurrentUser, file: UploadFile = File(...), db: AsyncSession = Depends(get_db),
+	redis: Redis = Depends(get_redis),
+) -> RuleOut:
+	"""Fingerprint a text file into a rule. The text is read, hashed and dropped."""
+	rule = await _rule(db, current_user.org_id, rule_id)
+	if rule.kind != "documents":
+		raise HTTPException(status_code=422, detail={"error": "invalid_rule", "detail": "Only a protected documents rule takes a document"})
+	data = await file.read(MAX_LIST_BYTES + 1)
+	if len(data) > MAX_LIST_BYTES:
+		raise HTTPException(status_code=413, detail={"error": "file_too_large", "detail": "A document must be 1 MB or smaller"})
+	try:
+		added = dlp_engine.fingerprints(data.decode("utf-8-sig"))
+	except UnicodeDecodeError as exc:
+		raise HTTPException(status_code=422, detail={"error": "invalid_file", "detail": "The file must be UTF-8 text"}) from exc
+	if not added:
+		raise HTTPException(status_code=422, detail={"error": "invalid_file", "detail": "The document is too short to recognise"})
+	config = {
+		"hashes": sorted(added | set(rule.config.get("hashes", []))),
+		"documents": list(dict.fromkeys([*rule.config.get("documents", []), (file.filename or "document")[:200]])),
+	}
 	_check(rule.kind, config)
 	rule.config = config
 	rule.version += 1
@@ -316,4 +353,96 @@ async def overview(
 	return Overview(
 		incidents=totals[0], blocked=totals[1], masked=totals[2], open=totals[3],
 		top_people=[PersonCount(person=email, incidents=count) for email, count in people.all()],
+	)
+
+
+class FileOut(BaseModel):
+	model_config = ConfigDict(from_attributes=True)
+
+	id: uuid.UUID
+	name: str
+	source: str
+	sensitive_types: list[str]
+	risk: str
+	scanned_at: datetime
+
+
+class GuardReport(BaseModel):
+	days: int
+	by_reason: dict[str, int]
+	recent: list[dict]
+
+
+_FINDERS = [
+	dlp_engine.Rule(id="secrets", name="Secrets", kind="builtin", config={"detector": "secrets"}),
+	dlp_engine.Rule(id="pii", name="Personal data", kind="builtin", config={"detector": "pii"}),
+]
+
+
+@router.post("/discovery/files", response_model=FileOut, status_code=status.HTTP_201_CREATED)
+async def scan_file(
+	request: Request, current_user: CurrentUser, file: UploadFile = File(...), db: AsyncSession = Depends(get_db),
+	redis: Redis = Depends(get_redis),
+) -> DiscoveredFile:
+	"""Say what is sensitive in a text file. The text is read, scanned and dropped."""
+	data = await file.read(MAX_LIST_BYTES + 1)
+	if len(data) > MAX_LIST_BYTES:
+		raise HTTPException(status_code=413, detail={"error": "file_too_large", "detail": "A file must be 1 MB or smaller"})
+	try:
+		content = data.decode("utf-8-sig")
+	except UnicodeDecodeError as exc:
+		raise HTTPException(status_code=422, detail={"error": "invalid_file", "detail": "The file must be UTF-8 text"}) from exc
+	rules = [*_FINDERS, *await dlp_store.load(current_user.org_id, db, redis)]
+	findings = dlp_engine.scan(content, rules, "prompts")[1]
+	secret = any(f.rule_id == "secrets" or f.action == "block" for f in findings)
+	digest = hashlib.sha256(data).hexdigest()
+	row = await db.scalar(select(DiscoveredFile).where(DiscoveredFile.org_id == current_user.org_id, DiscoveredFile.digest == digest))
+	if row is None:
+		row = DiscoveredFile(id=uuid.uuid4(), org_id=current_user.org_id, digest=digest, source="upload")
+		db.add(row)
+	row.name = (file.filename or "file")[:200]
+	row.sensitive_types = sorted({f.label if f.rule_id in ("pii", "secrets") else f.rule_name for f in findings})
+	row.risk = "high" if secret else "medium" if findings else "low"
+	row.scanned_at = datetime.now(UTC).replace(tzinfo=None)
+	await log_admin_action(
+		db, org_id=current_user.org_id, actor_id=current_user.id, actor_email=current_user.email, action="discovery.file_scanned",
+		resource_type="discovered_file", resource_id=str(row.id), after={"name": row.name, "risk": row.risk}, ip_address=get_ip(request),
+	)
+	out = FileOut.model_validate(row)
+	await db.commit()
+	return out
+
+
+@router.get("/discovery/files", response_model=list[FileOut])
+async def discovered(current_user: CurrentUser, db: AsyncSession = Depends(get_db)) -> list[DiscoveredFile]:
+	rows = await db.scalars(
+		select(DiscoveredFile).where(DiscoveredFile.org_id == current_user.org_id).order_by(DiscoveredFile.scanned_at.desc()).limit(500)
+	)
+	return list(rows.all())
+
+
+@router.delete("/discovery/files/{file_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def forget_file(file_id: uuid.UUID, request: Request, current_user: CurrentUser, db: AsyncSession = Depends(get_db)) -> None:
+	row = await db.scalar(select(DiscoveredFile).where(DiscoveredFile.id == file_id, DiscoveredFile.org_id == current_user.org_id))
+	if row is None:
+		raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
+	await log_admin_action(
+		db, org_id=current_user.org_id, actor_id=current_user.id, actor_email=current_user.email, action="discovery.file_removed",
+		resource_type="discovered_file", resource_id=str(row.id), after={"name": row.name}, ip_address=get_ip(request),
+	)
+	await db.delete(row)
+	await db.commit()
+
+
+@router.get("/retrieval-checks", response_model=GuardReport)
+async def retrieval_checks(
+	current_user: CurrentUser, days: int = Query(default=30, ge=1, le=90), db: AsyncSession = Depends(get_db),
+) -> GuardReport:
+	"""What the retrieval check kept out of prompts."""
+	mine = (GuardEvent.org_id == current_user.org_id, GuardEvent.created_at >= datetime.now(UTC).replace(tzinfo=None) - timedelta(days=days))
+	counts = (await db.execute(select(GuardEvent.reason, func.count()).where(*mine).group_by(GuardEvent.reason))).all()
+	recent = await db.scalars(select(GuardEvent).where(*mine).order_by(GuardEvent.created_at.desc()).limit(50))
+	return GuardReport(
+		days=days, by_reason=dict(counts),
+		recent=[{"chunk_id": e.chunk_id, "reason": e.reason, "created_at": e.created_at.isoformat()} for e in recent],
 	)

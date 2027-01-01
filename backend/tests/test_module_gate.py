@@ -37,6 +37,16 @@ GATED = {
 	"/api/v1/eval-runs": "assurance",
 	"/api/v1/prompt-templates": "assurance",
 	"/api/v1/experiments": "assurance",
+	"/api/v1/detections": "aidr",
+	"/api/v1/cases": "aidr",
+	"/api/v1/posture": "governance",
+	"/api/v1/governance": "governance",
+	"/api/v1/shadow": "governance",
+	"/api/v1/access-rules": "governance",
+	"/api/v1/assistants": "ai_factory",
+	"/api/v1/orchestrations": "ai_factory",
+	"/api/v1/investigate": "assurance",
+	"/api/v1/intelligence": "conversation_intelligence",
 }
 
 

@@ -35,7 +35,7 @@ MODULES: dict[str, Module] = {
 		Module("knowledge_foundry", "Knowledge Foundry", "in_progress"),
 		Module("assurance", "Assurance and Investigation", "in_progress", ("knowledge_foundry", "conversation_intelligence")),
 		Module("aidr", "AI Detection and Response", "planned"),
-		Module("ai_factory", "AI Factory", "planned"),
+		Module("ai_factory", "AI Factory", "in_progress"),
 	)
 }
 

@@ -6,7 +6,7 @@ Only an approved one keeps its text, which then outlives the capture it came fro
 import uuid
 from datetime import datetime
 
-from sqlalchemy import ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, ForeignKey, String, Text, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 
@@ -19,7 +19,8 @@ class KnowledgeItem(UUIDPrimaryKeyMixin, Base):
 
 	org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False)
 	request_id: Mapped[uuid.UUID] = mapped_column(nullable=False)
-	state: Mapped[str] = mapped_column(String(10), nullable=False)  # approved | rejected
+	state: Mapped[str] = mapped_column(String(10), nullable=False)  # approved | rejected | draft (synthetic, not yet kept)
+	synthetic: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))  # written by a model, forever marked
 	question: Mapped[str | None] = mapped_column(Text)
 	answer: Mapped[str | None] = mapped_column(Text)
 	decided_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))

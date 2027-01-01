@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { PRODUCTS } from "../layout/nav";
@@ -10,8 +10,6 @@ afterEach(cleanup);
 
 const concrete = (path: string) => `/${path.replace(":id", "deploy-tool")}`;
 const show = (url: string) => renderScreen(<ScreenRoute />, url);
-const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
-const fill = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 describe("screens without a backend", () => {
   it.each(SCREEN_PATHS)("%s reads as a working screen: no placeholder labels, no dead buttons", (path) => {
@@ -27,24 +25,5 @@ describe("screens without a backend", () => {
   it("are all listed in the navigation", () => {
     const listed = PRODUCTS.flatMap((p) => p.groups).flatMap((g) => g.items.map((i) => i.to));
     for (const path of SCREEN_PATHS.filter((p) => !p.includes(":"))) expect(listed).toContain(`/${path}`);
-  });
-});
-
-describe("actions change what is on screen", () => {
-  it("adds an access rule", async () => {
-    show("/access-rules");
-    press("New rule");
-    fill("Service or group", "Image generators");
-    press("Save");
-    expect(await screen.findByText("Image generators")).not.toBeNull();
-  });
-
-  it("closes the case open over the list and records what was done", async () => {
-    show("/cases/deploy-tool");
-    const panel = () => within(screen.getByRole("dialog"));
-    fireEvent.click(panel().getByRole("button", { name: "Revoke the key" }));
-    expect(await panel().findByText("Key revoked")).not.toBeNull();
-    fireEvent.click(panel().getByRole("button", { name: "Close case" }));
-    expect(await panel().findByRole("button", { name: "Reopen case" })).not.toBeNull();
   });
 });

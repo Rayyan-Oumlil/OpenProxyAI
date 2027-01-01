@@ -6,6 +6,7 @@ happens on that text. A user's pattern runs under a timeout and a timeout is rep
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -33,6 +34,10 @@ from app.services import pii_detection
 REDACTION = pii_detection.REDACTION
 ACTIONS = ("monitor", "warn", "mask", "block")  # weakest first
 PATTERN_TIMEOUT_SECONDS = 0.1
+SHINGLE_WORDS = 6
+MIN_COPIED_SHINGLES = 5  # about ten words in a row, or as much spread over a few passages
+MAX_FINGERPRINTS = 50_000
+_WORD = regex.compile(r"\w+")
 _EXCERPT_SIDE = 60
 
 _SECRET_PLUGINS = tuple(plugin() for plugin in (
@@ -87,8 +92,31 @@ def check_config(kind: str, config: dict) -> None:
 	elif kind == "builtin":
 		if config.get("detector") not in ("pii", "secrets"):
 			raise ValueError("The detector must be pii or secrets")
+	elif kind == "documents":
+		hashes = config.get("hashes", [])
+		if not isinstance(hashes, list) or len(hashes) > MAX_FINGERPRINTS or not all(isinstance(h, str) for h in hashes):
+			raise ValueError(f"A rule holds at most {MAX_FINGERPRINTS} fingerprints")
 	else:
 		raise ValueError(f"Rules of kind {kind!r} are not available")
+
+
+def _shingles(text: str) -> Iterator[tuple[int, int, str]]:
+	"""Each run of words as (start, end, hash). Case, punctuation and line breaks do not change the hash."""
+	words = list(_WORD.finditer(text))
+	for i in range(len(words) - SHINGLE_WORDS + 1):
+		run = words[i : i + SHINGLE_WORDS]
+		joined = " ".join(w.group().casefold() for w in run)
+		yield run[0].start(), run[-1].end(), hashlib.blake2b(joined.encode(), digest_size=8).hexdigest()
+
+
+def fingerprints(text: str) -> set[str]:
+	"""What is kept of a protected document: hashes of its word runs, from which the text cannot be read back."""
+	return {digest for _, _, digest in _shingles(pii_detection.normalize(text))}
+
+
+@lru_cache(maxsize=64)
+def _hash_set(hashes: tuple[str, ...]) -> frozenset[str]:
+	return frozenset(hashes)
 
 
 @lru_cache(maxsize=256)
@@ -128,6 +156,13 @@ def _spans(text: str, rule: Rule) -> Iterator[tuple[int, int, str]]:
 		else:
 			for hit in pii_detection.find(text):
 				yield hit.start, hit.end, hit.entity
+		return
+	if rule.kind == "documents":
+		known = _hash_set(tuple(rule.config.get("hashes", [])))
+		copied = [(start, end) for start, end, digest in _shingles(text) if digest in known] if known else []
+		if len(copied) >= MIN_COPIED_SHINGLES:
+			for start, end in copied:
+				yield start, end, "protected_document"
 		return
 	if rule.kind == "words":
 		words = tuple(pii_detection.normalize(w).strip() for w in rule.config.get("words", []) if w.strip())

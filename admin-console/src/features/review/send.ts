@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "../../api/client";
 import { useAuth } from "../../state/AuthContext";
 
-type Change = { method: "post" | "patch"; path: string; body: unknown } | { method: "delete"; path: string };
+type Change = { method: "post" | "put" | "patch"; path: string; body: unknown } | { method: "delete"; path: string };
 
 /** One change to the server, after which the lists are read again. */
 export function useSend() {

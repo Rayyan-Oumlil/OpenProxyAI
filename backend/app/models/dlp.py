@@ -60,3 +60,30 @@ class ToolRuleRow(UUIDPrimaryKeyMixin, Base):
 	version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
 	created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
 	created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
+
+
+class DiscoveredFile(UUIDPrimaryKeyMixin, Base):
+	"""What a scan found in a file. The file's text is not kept."""
+
+	__tablename__ = "discovered_files"
+
+	org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
+	name: Mapped[str] = mapped_column(String(200), nullable=False)
+	source: Mapped[str] = mapped_column(String(20), nullable=False, server_default="upload")
+	sensitive_types: Mapped[list] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+	risk: Mapped[str] = mapped_column(String(10), nullable=False)  # low | medium | high
+	digest: Mapped[str] = mapped_column(String(64), nullable=False)  # of the bytes, so the same file is one row
+	scanned_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
+
+
+class GuardEvent(UUIDPrimaryKeyMixin, Base):
+	"""A chunk the retrieval check kept out of a prompt: why, and for which key. Never its text."""
+
+	__tablename__ = "guard_events"
+	__table_args__ = (Index("ix_guard_events_org_created", "org_id", "created_at"),)
+
+	org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False)
+	api_key_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("api_keys.id", ondelete="SET NULL"))
+	chunk_id: Mapped[str] = mapped_column(String(200), nullable=False)
+	reason: Mapped[str] = mapped_column(String(30), nullable=False)
+	created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)

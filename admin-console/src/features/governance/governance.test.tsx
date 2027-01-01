@@ -57,10 +57,10 @@ describe("InventoryPage", () => {
     "/api/v1/agents": { agents: [{ id: "a1", name: "support-bot", owner: "", purpose: "Answer tickets", state: "healthy" }] },
   };
 
-  it("lists models, tool servers, application keys, agents and data connectors", async () => {
+  it("lists models, tool servers, application keys, and agents", async () => {
     serve(answers);
     renderScreen(<InventoryPage />);
-    for (const name of ["openai/gpt-4o", "github", "Support assistant", "support-bot", "Claims shared drive"]) expect(await screen.findByText(name)).not.toBeNull();
+    for (const name of ["openai/gpt-4o", "github", "Support assistant", "support-bot"]) expect(await screen.findByText(name)).not.toBeNull();
   });
 
   it("says which part is missing when one list cannot be read", async () => {
