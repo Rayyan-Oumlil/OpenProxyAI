@@ -270,10 +270,22 @@ class Settings(BaseSettings):
     # SIEM events: AI-POLICY-BLOCK, AI-DLP-BLOCK, AI-UNAUTHORIZED-MCP, ... (ids and reason codes only).
     SIEM_EXPORT_ENABLED: bool = False
     SIEM_FORMAT: str = "cef"            # json | cef
-    SIEM_SINK: str = "stdout"           # stdout | file | syslog_udp | syslog_tcp
+    SIEM_SINK: str = "stdout"           # stdout | file | syslog_udp | syslog_tcp | splunk_hec | sentinel
     SIEM_SYSLOG_HOST: str = "127.0.0.1"
     SIEM_SYSLOG_PORT: int = 514
     SIEM_FILE_PATH: str = ""
+    # splunk_hec: the collector's base address (https) and its token. CA file only for a private certificate.
+    SIEM_SPLUNK_HEC_URL: str = ""
+    SIEM_SPLUNK_HEC_TOKEN: str = ""
+    SIEM_SPLUNK_INDEX: str = ""
+    SIEM_SPLUNK_CA_FILE: str = ""
+    # sentinel: Azure Monitor Logs Ingestion (an app registration, a data collection endpoint, rule and stream).
+    SIEM_SENTINEL_TENANT_ID: str = ""
+    SIEM_SENTINEL_CLIENT_ID: str = ""
+    SIEM_SENTINEL_CLIENT_SECRET: str = ""
+    SIEM_SENTINEL_ENDPOINT: str = ""
+    SIEM_SENTINEL_DCR_ID: str = ""
+    SIEM_SENTINEL_STREAM: str = "Custom-OpenProxyAI"
     # OpenTelemetry gen_ai spans over OTLP/HTTP JSON (e.g. http://otel-collector:4318).
     OTEL_EXPORT_ENABLED: bool = False
     OTEL_EXPORTER_OTLP_ENDPOINT: str = ""

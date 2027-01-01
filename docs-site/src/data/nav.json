@@ -151,6 +151,10 @@
       "label": "Single sign-on and SCIM"
      },
      {
+      "doc": "guides/entra-id",
+      "label": "Microsoft Entra ID"
+     },
+     {
       "doc": "guides/secrets-from-vault",
       "label": "Provider keys from Vault"
      }
