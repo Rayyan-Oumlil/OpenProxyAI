@@ -41,3 +41,13 @@ GIT_USER=<Your GitHub username> npm run deploy
 ```
 
 If you are using GitHub Pages for hosting, this command is a convenient way to build the website and push to the `gh-pages` branch.
+
+## Design
+
+The docs follow the "OpenProxyAI docs" design canvas. Pages are still written in Markdown.
+
+- `src/css/design.css` is the canvas stylesheet; `custom.css` holds what Docusaurus needs around it.
+- `src/plugins/remarkDesign.mjs` lays Markdown out: endpoint cards, field lists, and code beside the words on API pages.
+- `src/data/nav.json` is the order of the header, sidebar and home page. Add a new page there.
+- `src/data/flows.json` replaces the mermaid diagrams of the same page; `examples.json` adds language tabs.
+
