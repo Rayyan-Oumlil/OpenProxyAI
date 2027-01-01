@@ -173,7 +173,7 @@ The proxy returns custom headers to help clients:
 ```
 X-OpenProxyAI-Request-Id: {uuid}
 X-OpenProxyAI-Provider: openai
-X-OpenProxyAI-Model: gpt-4o
+X-OpenProxyAI-Model: openai/gpt-6.1-sol
 X-OpenProxyAI-Cost-USD: 0.105000
 X-OpenProxyAI-Latency-Ms: 2340
 X-OpenProxyAI-TTFT-Ms: 450 (streaming only)
@@ -237,7 +237,7 @@ DEFAULT_RATE_LIMIT_TPM=100000
 
 # Policy enforcement
 POLICY_ENFORCEMENT_MODE=off|log_only|block
-POLICY_ALLOWED_MODELS=gpt-4o,claude-3-5-sonnet
+POLICY_ALLOWED_MODELS=openai/gpt-6.1-sol,anthropic/claude-sonnet-5-5
 POLICY_BLOCKED_KEYWORDS=delete_user,drop_table
 POLICY_PII_DETECTION_ENABLED=true
 ```

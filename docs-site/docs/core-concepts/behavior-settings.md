@@ -27,7 +27,7 @@ x-openproxy-behavior: creativity=low; max_response_length=short; citations=true
 Or with a `behavior` field in the body (`extra_body` in the OpenAI SDK):
 
 ```json
-{ "model": "openai/gpt-4o", "messages": [{"role": "user", "content": "Summarize this."}],
+{ "model": "openai/gpt-6.1-sol", "messages": [{"role": "user", "content": "Summarize this."}],
   "behavior": { "creativity": "low", "max_response_length": "short" } }
 ```
 

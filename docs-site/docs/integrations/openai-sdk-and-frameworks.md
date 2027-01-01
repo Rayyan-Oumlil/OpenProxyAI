@@ -15,11 +15,11 @@ Two things differ from calling OpenAI directly, and they are the cause of most f
 |---|---|
 | Base URL | `http://localhost:8000/v1` for a local gateway, `https://<your-gateway>/v1` once deployed |
 | API key | A gateway API key, sent as `Authorization: Bearer <key>`. See [Authentication](/getting-started/authentication) |
-| Model | `provider/model`, for example `openai/gpt-4o` |
+| Model | `provider/model`, for example `openai/gpt-6.1-sol` |
 
 ### Model names
 
-The gateway reads the provider from the part before the first slash. A bare name such as `gpt-4o` is refused with HTTP 400 `invalid_model` ("Model must be provider/model"). Use `GET /v1/models` to list the exact ids your organization can call; they are built from the provider keys you registered.
+The gateway reads the provider from the part before the first slash. A bare name such as `gpt-6.1-sol` is refused with HTTP 400 `invalid_model` ("Model must be provider/model"). Use `GET /v1/models` to list the exact ids your organization can call; they are built from the provider keys you registered.
 
 ```bash
 curl http://localhost:8000/v1/models -H "Authorization: Bearer $OPENPROXY_KEY"
@@ -39,7 +39,7 @@ client = OpenAI(
 )
 
 response = client.chat.completions.create(
-    model="openai/gpt-4o",
+    model="openai/gpt-6.1-sol",
     messages=[{"role": "user", "content": "hi"}],
 )
 print(response.choices[0].message.content)
@@ -78,7 +78,7 @@ The raw response carries `x-openproxyai-request-id` (to find the request in the 
 
 ```python
 raw = client.chat.completions.with_raw_response.create(
-    model="openai/gpt-4o",
+    model="openai/gpt-6.1-sol",
     messages=[{"role": "user", "content": "hi"}],
 )
 print(raw.headers.get("x-openproxyai-request-id"))
@@ -100,7 +100,7 @@ const client = new OpenAI({
 });
 
 const response = await client.chat.completions.create({
-  model: "openai/gpt-4o",
+  model: "openai/gpt-6.1-sol",
   messages: [{ role: "user", content: "hi" }],
 });
 console.log(response.choices[0].message.content);
@@ -117,7 +117,7 @@ import os
 from langchain_openai import ChatOpenAI
 
 llm = ChatOpenAI(
-    model="openai/gpt-4o",
+    model="openai/gpt-6.1-sol",
     base_url="http://localhost:8000/v1",
     api_key=os.environ["OPENPROXY_KEY"],
     default_headers={
@@ -137,7 +137,7 @@ print(llm.invoke("Summarize this in one sentence.").content)
 import { ChatOpenAI } from "@langchain/openai";
 
 const llm = new ChatOpenAI({
-  model: "openai/gpt-4o",
+  model: "openai/gpt-6.1-sol",
   apiKey: process.env.OPENPROXY_KEY,
   configuration: {
     baseURL: "http://localhost:8000/v1",
@@ -183,7 +183,7 @@ The OpenAI SDKs know standard statuses; gateway-specific ones surface as generic
 import openai
 
 try:
-    client.chat.completions.create(model="openai/gpt-4o", messages=messages)
+    client.chat.completions.create(model="openai/gpt-6.1-sol", messages=messages)
 except openai.RateLimitError as e:
     print("limit:", e.response.json().get("limit_type"))
 except openai.APIStatusError as e:
@@ -199,7 +199,7 @@ This is subtle because the OpenAI SDKs retry some failures automatically, includ
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| 400 `invalid_model` | A bare model name such as `gpt-4o` | Use `openai/gpt-4o`; list valid ids with `GET /v1/models` |
+| 400 `invalid_model` | A bare model name such as `gpt-6.1-sol` | Use `openai/gpt-6.1-sol`; list valid ids with `GET /v1/models` |
 | 401 | Missing or invalid gateway key | Send the gateway key, not a provider key |
 | 400 about the team header | `x-openproxy-team-id` is not a UUID | Send the team's UUID |
 | 446 on a normal prompt | The organization's policy blocked it | Read `explanation`; switch to `log_only` to measure |

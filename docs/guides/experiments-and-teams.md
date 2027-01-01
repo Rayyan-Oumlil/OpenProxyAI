@@ -52,7 +52,7 @@ Chat completions can use either `messages` (standard) or `prompt_id` + `variable
 **Eval hook (LLM-as-judge / external callback):** When an experiment variant completes a request, the gateway can optionally call an eval hook to compute quality scores. Configure via env:
 
 - **`EVAL_HOOK_URL`** — HTTP POST URL. Gateway sends `{prompt, response, request_id}`; hook returns `{scores: [{name, value}]}` or `{score: n}`.
-- **`EVAL_LLM_MODEL`** — e.g. `openai/gpt-4o`. Uses LLM-as-judge: prompt+response are sent to the model with a rating instruction; reply is parsed as a 1–5 score (stored as `quality`).
+- **`EVAL_LLM_MODEL`** — e.g. `openai/gpt-6.1-sol`. Uses LLM-as-judge: prompt+response are sent to the model with a rating instruction; reply is parsed as a 1–5 score (stored as `quality`).
 
 Both run as fire-and-forget background tasks. **Fail-open:** if the hook or LLM fails, the request succeeds and no score is stored. Scores are persisted via the Request Scores API and appear in experiment results.
 

@@ -98,7 +98,7 @@ In the admin console, the log detail panel shows both the log id and the request
 ### List and filter
 
 ```bash
-curl "https://your-gateway/api/v1/analytics/logs?status=error&model=gpt-4o&start_date=2026-11-01&end_date=2026-11-13&page_size=25" \
+curl "https://your-gateway/api/v1/analytics/logs?status=error&model=gpt-6.1-sol&start_date=2026-11-01&end_date=2026-11-13&page_size=25" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -108,7 +108,7 @@ curl "https://your-gateway/api/v1/analytics/logs?status=error&model=gpt-4o&start
     {
       "id": "0b9a7a52-2c1f-4d0e-8e0a-6c1d8f2b9e11",
       "created_at": "2026-11-13T13:40:02.114000Z",
-      "model": "gpt-4o",
+      "model": "gpt-6.1-sol",
       "provider": "openai",
       "status": "error",
       "prompt_tokens": 412,

@@ -77,7 +77,7 @@ export const FACTORY: Factory = {
   ],
   config: [
     field("Instructions", "Answer only from the claim documents. Cite the page. If the answer is not there, say so."),
-    field("Model", "openai/gpt-4o-mini"),
+    field("Model", "openai/gpt-6-luna"),
     field("Who can use it", "Customer support"),
     field("Knowledge", "Claims manual 312 pages, Exclusions guide 48 pages, Support tickets masked"),
   ],

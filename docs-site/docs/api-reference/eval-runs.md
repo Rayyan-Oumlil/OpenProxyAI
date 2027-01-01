@@ -67,7 +67,7 @@ If the judge is refused by policy, fails, or replies with something that is not 
 {
   "dataset_id": "…",
   "evaluator_id": "…",
-  "candidate_model": "openai/gpt-4o-mini",
+  "candidate_model": "openai/gpt-6-luna",
   "system_prompt": "You are a concise support agent.",
   "max_items": 100,
   "max_cost_usd": 1.0
@@ -87,7 +87,7 @@ Refused with: 404 for an unknown dataset, evaluator or template; 422 `empty_data
 {
   "id": "…",
   "status": "completed",
-  "candidate_model": "openai/gpt-4o-mini",
+  "candidate_model": "openai/gpt-6-luna",
   "evaluator": {"name": "exact-match", "type": "exact", "config": {"case_sensitive": false, "strip": true}},
   "total_items": 100, "completed_items": 100, "scored_items": 97, "failed_items": 3, "passed_items": 81,
   "mean_score": 0.8350, "pass_rate": 0.8351,

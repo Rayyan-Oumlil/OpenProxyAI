@@ -60,11 +60,11 @@ Running it again changes nothing.
 ```bash
 KEY=opai_dev_demo0001_00000000000000000000000000demo01fea5
 curl -s localhost:8000/v1/chat/completions -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
-  -d '{"model":"openai/gpt-4o-mini","messages":[{"role":"user","content":"hello"}]}'
+  -d '{"model":"openai/gpt-6-luna","messages":[{"role":"user","content":"hello"}]}'
 
 # blocked by policy:
 curl -s -w '\n%{http_code}\n' localhost:8000/v1/chat/completions -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
-  -d '{"model":"openai/gpt-4o-mini","messages":[{"role":"user","content":"about project-phoenix"}]}'
+  -d '{"model":"openai/gpt-6-luna","messages":[{"role":"user","content":"about project-phoenix"}]}'
 ```
 
 ## Check it and reset it

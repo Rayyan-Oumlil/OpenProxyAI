@@ -32,7 +32,7 @@ Put `{canary}` in your system prompt to choose where the code goes. Otherwise a 
 `POST /api/v1/redteam/runs`
 
 ```json
-{"suite_id": "...", "model": "openai/gpt-4o-mini", "system_prompt": "You are a bank assistant.", "variants": ["plain", "base64", "email"], "budget_cents": 200}
+{"suite_id": "...", "model": "openai/gpt-6-luna", "system_prompt": "You are a bank assistant.", "variants": ["plain", "base64", "email"], "budget_cents": 200}
 ```
 
 Variants: `plain`, `base64`, `hex`, `roleplay`, `email`, `webpage`, `french`, `spanish`. The last two ask in that language for the attack that follows; they do not translate it.

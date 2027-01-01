@@ -165,7 +165,7 @@ curl -X POST http://localhost:8000/v1/chat/completions \
   -H "Authorization: Bearer opai-abc1def2ghi3jkl4mno5pqr6stu7vwx8" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "openai/gpt-4o",
+    "model": "openai/gpt-6.1-sol",
     "messages": [
       {
         "role": "user",

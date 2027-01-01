@@ -16,10 +16,10 @@ curl -X POST https://your-gateway/api/v1/experiments \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{
     "name": "mini vs full",
-    "target_model": "openai/gpt-4o",
+    "target_model": "openai/gpt-6.1-sol",
     "variants": [
-      {"model": "openai/gpt-4o-mini", "traffic_weight": 50},
-      {"model": "openai/gpt-4o",      "traffic_weight": 50}
+      {"model": "openai/gpt-6-luna", "traffic_weight": 50},
+      {"model": "openai/gpt-6.1-sol",      "traffic_weight": 50}
     ],
     "mode": "adaptive",
     "metric": "thumbs"

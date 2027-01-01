@@ -51,7 +51,7 @@ export function RulesPage() {
               />
             </Panel>
             <CustomRules />
-            <SentenceTest model={data.allowed_models[0] ?? "openai/gpt-4o-mini"} />
+            <SentenceTest model={data.allowed_models[0] ?? "openai/gpt-6-luna"} />
           </>
         )}
       </Loaded>

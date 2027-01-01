@@ -60,7 +60,7 @@ function NewRunDialog({ onClose, initialTemplateId }: { onClose: () => void; ini
     e.preventDefault();
     if (!datasetId) return toast.error("Choose a dataset.");
     if (!evaluatorId) return toast.error("Choose an evaluator.");
-    if (!/^[^/\s]+\/\S+$/.test(model.trim())) return toast.error("The model must look like provider/name, for example openai/gpt-4o-mini.");
+    if (!/^[^/\s]+\/\S+$/.test(model.trim())) return toast.error("The model must look like provider/name, for example openai/gpt-6-luna.");
     start.mutate({
       dataset_id: datasetId,
       evaluator_id: evaluatorId,
@@ -104,7 +104,7 @@ function NewRunDialog({ onClose, initialTemplateId }: { onClose: () => void; ini
           </label>
           <label className="inline-control">
             Model to test
-            <input value={model} onChange={(e) => setModel(e.target.value)} placeholder="openai/gpt-4o-mini" />
+            <input value={model} onChange={(e) => setModel(e.target.value)} placeholder="openai/gpt-6-luna" />
           </label>
           <label className="inline-control">
             Prompt template (optional)

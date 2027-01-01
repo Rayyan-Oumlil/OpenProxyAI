@@ -123,7 +123,7 @@ Compares gateway usage with a provider's own usage export, to confirm nothing wa
 {
   "provider": "openai",
   "records": [
-    {"date": "2026-11-01", "model": "gpt-4o", "requests": 120, "input_tokens": 54000, "output_tokens": 18000, "cost_usd": 14.2}
+    {"date": "2026-11-01", "model": "gpt-6.1-sol", "requests": 120, "input_tokens": 54000, "output_tokens": 18000, "cost_usd": 14.2}
   ]
 }
 ```
@@ -157,7 +157,7 @@ curl -X POST http://localhost:8000/api/v1/analytics/query \
 ```
 
 ```json
-{"columns": ["model", "calls", "spend", "p95_latency_ms"], "rows": [["openai/gpt-4o", 120, 14.2, 910.0]], "row_count": 1, "truncated": false}
+{"columns": ["model", "calls", "spend", "p95_latency_ms"], "rows": [["openai/gpt-6.1-sol", 120, 14.2, 910.0]], "row_count": 1, "truncated": false}
 ```
 
 | Field | Rules |

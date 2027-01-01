@@ -31,7 +31,7 @@ Authenticated with a user JWT (the console's session). Read the [guide](/guides/
 ```bash
 curl -X POST https://your-gateway/api/v1/conversations/$ID/turns \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  -d '{"content": "Summarise it", "model": "openai/gpt-4o", "data_class": "confidential"}'
+  -d '{"content": "Summarise it", "model": "openai/gpt-6.1-sol", "data_class": "confidential"}'
 ```
 
 | Field | |
@@ -50,7 +50,7 @@ Unknown fields are rejected (422).
 ```json
 {
   "context": {
-    "package_id": "…", "model": "anthropic/claude-3-5-sonnet", "data_class": "internal", "routing_mode": "enforce",
+    "package_id": "…", "model": "anthropic/claude-sonnet-5-5", "data_class": "internal", "routing_mode": "enforce",
     "included_turn_ids": [],
     "withheld": [
       {"turn_id": "…", "seq": 1, "reason": "above_clearance"},

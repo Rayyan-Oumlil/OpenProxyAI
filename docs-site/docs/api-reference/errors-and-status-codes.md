@@ -38,7 +38,7 @@ A `446` body keeps its technical fields (`error`, `reason_code`, `detail`, and f
   "error": "routing_blocked",
   "reason_code": "no_authorized_model",
   "detail": "No model authorized for this request's data class can serve it.",
-  "explanation": "openai/gpt-4o is not approved for confidential data in your organization."
+  "explanation": "openai/gpt-6.1-sol is not approved for confidential data in your organization."
 }
 ```
 

@@ -385,7 +385,7 @@ function ModelRateLimitsSection({
               type="text"
               value={newRow.model}
               onChange={(e) => setNewRow((r) => ({ ...r, model: e.target.value }))}
-              placeholder="openai/gpt-4o"
+              placeholder="openai/gpt-6.1-sol"
               style={{ width: 180 }}
             />
           </div>
@@ -604,7 +604,7 @@ export function PolicyConfigPage() {
                 onChange={(tags) => setForm((f) => ({ ...f, allowed_models: tags }))}
                 label="Allowed models"
                 disabled={!isAdmin}
-                placeholder="gpt-4o, claude-3-5-sonnet-20241022…"
+                placeholder="gpt-6.1-sol, claude-sonnet-5-5…"
               />
             </section>
 

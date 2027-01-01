@@ -78,7 +78,7 @@ export function RoutingPreview({ token, unsaved }: { token: string; unsaved: boo
       <div className="stack-form">
         <label className="inline-control" htmlFor={ids.model}>
           Model
-          <input id={ids.model} type="text" value={model} onChange={(e) => setModel(e.target.value)} onKeyDown={enterRuns} placeholder="openai/gpt-4o, or cap:CODE_GENERATION" autoComplete="off" />
+          <input id={ids.model} type="text" value={model} onChange={(e) => setModel(e.target.value)} onKeyDown={enterRuns} placeholder="openai/gpt-6.1-sol, or cap:CODE_GENERATION" autoComplete="off" />
         </label>
         <label className="inline-control" htmlFor={ids.prompt}>
           Prompt
@@ -97,7 +97,7 @@ export function RoutingPreview({ token, unsaved }: { token: string; unsaved: boo
         </label>
         <label className="inline-control" htmlFor={ids.fallback}>
           Fallback model (optional)
-          <input id={ids.fallback} type="text" value={fallback} onChange={(e) => setFallback(e.target.value)} onKeyDown={enterRuns} placeholder="openai/gpt-4o-mini" autoComplete="off" />
+          <input id={ids.fallback} type="text" value={fallback} onChange={(e) => setFallback(e.target.value)} onKeyDown={enterRuns} placeholder="openai/gpt-6-luna" autoComplete="off" />
         </label>
         <div>
           <button type="button" onClick={run} disabled={preview.isPending} style={{ background: "var(--accent-sky)" }}>

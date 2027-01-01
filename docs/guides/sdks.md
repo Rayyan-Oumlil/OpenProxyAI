@@ -56,12 +56,11 @@ Request a response and receive it all at once:
 
 ```python
 response = client.chat.completions.create(
-    model="openai/gpt-4o-mini",
+    model="openai/gpt-6-luna",
     messages=[
         {"role": "system", "content": "You are a helpful assistant."},
         {"role": "user", "content": "Explain quantum computing"}
     ],
-    temperature=0.7,
     max_tokens=200
 )
 
@@ -96,7 +95,7 @@ print(f"Latency: {response.gateway.latency_ms}ms")
 | `cost_usd` | float | Exact cost of this request in USD |
 | `latency_ms` | int | Total gateway latency in milliseconds |
 | `provider` | string | Which LLM provider handled the request (e.g., `openai`, `anthropic`) |
-| `model` | string | The actual model routed to (e.g., `gpt-4o-mini`) |
+| `model` | string | The actual model routed to (e.g., `openai/gpt-6-luna`) |
 | `policy_action` | string | `"allow"`, `"block"`, or `"log_only"` |
 | `policy_reason` | string | Reason for block if `policy_action` is `"block"` (e.g., `blocked_keyword`, `model_not_allowed`) |
 | `ttft_ms` | int | Time to first token in milliseconds (streaming only) |
@@ -108,7 +107,7 @@ Receive responses token-by-token in real time:
 
 ```python
 with client.chat.completions.create(
-    model="openai/gpt-4o-mini",
+    model="openai/gpt-6-luna",
     messages=[{"role": "user", "content": "Write a haiku"}],
     stream=True
 ) as stream:
@@ -139,14 +138,14 @@ async def main():
 
     # Non-streaming
     response = await client.chat.completions.create(
-        model="openai/gpt-4o-mini",
+        model="openai/gpt-6-luna",
         messages=[{"role": "user", "content": "Hello"}]
     )
     print(response.choices[0].message.content)
 
     # Streaming
     stream = await client.chat.completions.create(
-        model="openai/gpt-4o-mini",
+        model="openai/gpt-6-luna",
         messages=[{"role": "user", "content": "Hello"}],
         stream=True
     )
@@ -177,7 +176,7 @@ from openproxy import (
 
 try:
     response = client.chat.completions.create(
-        model="openai/gpt-4o-mini",
+        model="openai/gpt-6-luna",
         messages=[{"role": "user", "content": "..."}]
     )
 except AuthError as e:
@@ -236,12 +235,11 @@ const client = new OpenProxy({
 
 ```typescript
 const response = await client.chat.completions.create({
-  model: 'openai/gpt-4o-mini',
+  model: 'openai/gpt-6-luna',
   messages: [
     { role: 'system', content: 'You are a helpful assistant.' },
     { role: 'user', content: 'Explain quantum computing' }
   ],
-  temperature: 0.7,
   max_tokens: 200
 });
 
@@ -278,7 +276,7 @@ Non-streaming responses fill `requestId`, `costUsd`, `latencyMs`, `provider` and
 | `costUsd` | number | Exact cost of this request in USD |
 | `latencyMs` | number | Total gateway latency in milliseconds |
 | `provider` | string | Which LLM provider handled the request (e.g., `openai`, `anthropic`) |
-| `model` | string | The actual model routed to (e.g., `gpt-4o-mini`) |
+| `model` | string | The actual model routed to (e.g., `openai/gpt-6-luna`) |
 | `policyAction` | string | `"allow"`, `"block"`, or `"log_only"` |
 | `policyReason` | string | Reason for block if `policyAction` is `"block"` (e.g., `blocked_keyword`, `model_not_allowed`) |
 | `ttftMs` | number | Time to first token in milliseconds |
@@ -290,7 +288,7 @@ Receive responses token-by-token using async iteration:
 
 ```typescript
 const stream = await client.chat.completions.create({
-  model: 'openai/gpt-4o-mini',
+  model: 'openai/gpt-6-luna',
   messages: [{ role: 'user', content: 'Write a haiku' }],
   stream: true
 });
@@ -329,7 +327,7 @@ import {
 
 try {
   const response = await client.chat.completions.create({
-    model: 'openai/gpt-4o-mini',
+    model: 'openai/gpt-6-luna',
     messages: [{ role: 'user', content: '...' }]
   });
 } catch (error) {
@@ -379,16 +377,15 @@ const { OpenProxy } = require('openproxy-ai');
 All models are prefixed with their provider. Use the full name in the `model` parameter:
 
 ```
-openai/gpt-4o
-openai/gpt-4o-mini
-openai/gpt-3.5-turbo
+openai/gpt-6.1-sol
+openai/gpt-6-luna
 
 anthropic/claude-opus
 anthropic/claude-sonnet
 anthropic/claude-haiku
 
-azure/gpt-4
-azure/gpt-4-turbo
+azure/gpt-6.1-sol
+azure/gpt-6-luna
 
 mistral/mistral-large
 mistral/mistral-medium

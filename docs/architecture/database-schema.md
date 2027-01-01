@@ -101,7 +101,7 @@ Currently only `proxy:llm` is implemented. Additional scopes are reserved for fu
 | weight | INTEGER | NOT NULL, DEFAULT 1 | Routing weight for probabilistic selection (0 = disabled) |
 | is_active | BOOLEAN | NOT NULL, DEFAULT true | Disable without deleting |
 | region | VARCHAR(10) | NOT NULL, DEFAULT 'us', CHECK IN ('us', 'eu', 'ap', 'global') | Data residency region for this key |
-| model_patterns | JSON | Nullable | Array of fnmatch patterns (e.g., ["gpt-4*", "gpt-3.5*"]) |
+| model_patterns | JSON | Nullable | Array of fnmatch patterns (e.g., ["gpt-6.1-sol*", "gpt-6-luna*"]) |
 | created_at | TIMESTAMP | NOT NULL, DEFAULT now() | Immutable |
 
 **Region Filtering:**
@@ -111,16 +111,16 @@ When an org has `data_region = 'eu'`, only provider keys with `region = 'eu'` or
 **Weighted Routing Example:**
 
 Org configures:
-- OpenAI key A (weight=2, patterns=["gpt-4*"])
-- OpenAI key B (weight=1, patterns=["gpt-4*"])
-- OpenAI key C (weight=1, patterns=["gpt-3.5*"])
+- OpenAI key A (weight=2, patterns=["gpt-6.1-sol*"])
+- OpenAI key B (weight=1, patterns=["gpt-6.1-sol*"])
+- OpenAI key C (weight=1, patterns=["gpt-6-luna*"])
 
-When requesting `gpt-4o`:
+When requesting `gpt-6.1-sol`:
 1. Filter by provider (openai) + active + weight > 0 → [A, B, C]
-2. Filter by model pattern ("gpt-4*") → [A, B]
+2. Filter by model pattern ("gpt-6.1-sol*") → [A, B]
 3. Random choice weighted by [2, 1] → 66% A, 33% B
 
-When requesting `gpt-3.5-turbo`:
+When requesting `gpt-6-luna`:
 1. Filter → [C]
 2. Use C (single match)
 
@@ -140,7 +140,7 @@ When requesting `gpt-3.5-turbo`:
 | org_id | UUID | FK → organizations, NOT NULL | Org context |
 | user_id | UUID | FK → users, NOT NULL | User who made the request |
 | api_key_id | UUID | FK → api_keys, Nullable | Which API key was used (null if deleted after log) |
-| model | VARCHAR(100) | NOT NULL | Model requested (e.g., "openai/gpt-4o") |
+| model | VARCHAR(100) | NOT NULL | Model requested (e.g., "openai/gpt-6.1-sol") |
 | provider | VARCHAR(50) | NOT NULL | Provider (openai, anthropic, azure, etc.) |
 | prompt_tokens | INTEGER | NOT NULL, DEFAULT 0 | Input tokens |
 | completion_tokens | INTEGER | NOT NULL, DEFAULT 0 | Output tokens |

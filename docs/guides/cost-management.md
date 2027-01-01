@@ -143,14 +143,14 @@ curl -X GET http://localhost:8000/api/v1/analytics/overview \
   },
   "by_model": [
     {
-      "model": "openai/gpt-4o",
+      "model": "openai/gpt-6.1-sol",
       "provider": "openai",
       "requests": 5000,
       "tokens": 2500000,
       "cost_usd": 600.00
     },
     {
-      "model": "anthropic/claude-3-sonnet",
+      "model": "anthropic/claude-sonnet-5-5",
       "provider": "anthropic",
       "requests": 7543,
       "tokens": 2734000,

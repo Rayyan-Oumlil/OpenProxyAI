@@ -136,7 +136,7 @@ function ExperimentModal({
               type="text"
               value={targetModel}
               onChange={(e) => setTargetModel(e.target.value)}
-              placeholder="e.g. openai/gpt-4o"
+              placeholder="e.g. openai/gpt-6.1-sol"
               disabled={Boolean(initial)}
             />
           </label>
@@ -163,7 +163,7 @@ function ExperimentModal({
                     type="text"
                     value={v.model}
                     onChange={(e) => updateVariant(idx, "model", e.target.value)}
-                    placeholder="e.g. anthropic/claude-3-5-sonnet"
+                    placeholder="e.g. anthropic/claude-sonnet-5-5"
                     className="variant-input"
                     aria-label={`Variant ${idx + 1} model`}
                   />

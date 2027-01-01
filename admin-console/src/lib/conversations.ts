@@ -10,7 +10,7 @@ export const REASON_LABEL: Record<WithheldReason, string> = {
   over_budget: "Left out to fit the context size",
 };
 
-/** "2 earlier messages were not sent to openai/gpt-4o: more sensitive than it is cleared for." Empty when nothing was held back. */
+/** "2 earlier messages were not sent to openai/gpt-6.1-sol: more sensitive than it is cleared for." Empty when nothing was held back. */
 export function withheldNotice(context: ContextSummary): string {
   const count = context.withheld.length;
   if (count === 0) return "";

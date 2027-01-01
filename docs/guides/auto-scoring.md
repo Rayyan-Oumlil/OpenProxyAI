@@ -6,7 +6,7 @@ Have an evaluator grade a sample of live requests. Needs the Conversation Intell
 2. `POST /api/v1/scoring-policies`
 
 ```json
-{"evaluator_id": "…", "sample_rate": 0.1, "model": "openai/gpt-4o-mini"}
+{"evaluator_id": "…", "sample_rate": 0.1, "model": "openai/gpt-6-luna"}
 ```
 
 `model` is optional. Only requests made after the policy is created are graded, within a few minutes. Scores appear on the request with source `judge`.

@@ -12,7 +12,7 @@ Upload a JSONL file of chat requests and run them as one job. Unlike a provider'
 One request per line:
 
 ```json
-{"custom_id": "q1", "method": "POST", "url": "/v1/chat/completions", "body": {"model": "openai/gpt-4o-mini", "messages": [{"role": "user", "content": "Summarise Q3."}], "temperature": 0.2, "max_tokens": 200}}
+{"custom_id": "q1", "method": "POST", "url": "/v1/chat/completions", "body": {"model": "openai/gpt-6-luna", "messages": [{"role": "user", "content": "Summarise Q3."}], "max_tokens": 200}}
 ```
 
 The whole file is checked before anything runs, and a problem is named by line (422 `invalid_batch_file`). Rules: up to 5,000 lines, 256 KB a line, 16 MB a file; unique `custom_id` (1 to 64 characters); only `POST /v1/chat/completions`; `body` holds `model` (`provider/name`), `messages` (text only) and optionally `temperature` and `max_tokens`. Streaming, tools and other fields are refused rather than ignored.

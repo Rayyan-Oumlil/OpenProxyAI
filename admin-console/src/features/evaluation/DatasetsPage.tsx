@@ -114,7 +114,7 @@ function ImportDialog({ dataset, onClose }: { dataset: Dataset; onClose: () => v
         <form className="stack-form" onSubmit={submit}>
           <label className="inline-control">
             Model (optional)
-            <input value={model} onChange={(e) => setModel(e.target.value)} placeholder="e.g. openai/gpt-4o-mini" />
+            <input value={model} onChange={(e) => setModel(e.target.value)} placeholder="e.g. openai/gpt-6-luna" />
           </label>
           <div className="flex gap-3">
             <label className="inline-control">

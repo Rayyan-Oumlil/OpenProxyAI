@@ -58,9 +58,9 @@ An admin can open **Batch jobs** in the console to see progress and cost for eve
 Three requests in `requests.jsonl`. If your policy blocks something in one of them, that line comes back as a refusal and the other two are unaffected.
 
 ```json
-{"custom_id": "ticket-101", "method": "POST", "url": "/v1/chat/completions", "body": {"model": "openai/gpt-4o-mini", "messages": [{"role": "user", "content": "Summarise this ticket in one sentence: printer offline since Monday."}], "max_tokens": 60}}
-{"custom_id": "ticket-102", "method": "POST", "url": "/v1/chat/completions", "body": {"model": "openai/gpt-4o-mini", "messages": [{"role": "user", "content": "Summarise this ticket in one sentence: VPN drops every hour."}], "temperature": 0.2, "max_tokens": 60}}
-{"custom_id": "ticket-103", "method": "POST", "url": "/v1/chat/completions", "body": {"model": "openai/gpt-4o-mini", "messages": [{"role": "user", "content": "Summarise this ticket in one sentence: new laptop request."}], "max_tokens": 60}}
+{"custom_id": "ticket-101", "method": "POST", "url": "/v1/chat/completions", "body": {"model": "openai/gpt-6-luna", "messages": [{"role": "user", "content": "Summarise this ticket in one sentence: printer offline since Monday."}], "max_tokens": 60}}
+{"custom_id": "ticket-102", "method": "POST", "url": "/v1/chat/completions", "body": {"model": "openai/gpt-6-luna", "messages": [{"role": "user", "content": "Summarise this ticket in one sentence: VPN drops every hour."}], "max_tokens": 60}}
+{"custom_id": "ticket-103", "method": "POST", "url": "/v1/chat/completions", "body": {"model": "openai/gpt-6-luna", "messages": [{"role": "user", "content": "Summarise this ticket in one sentence: new laptop request."}], "max_tokens": 60}}
 ```
 
 Upload it, then start the batch with a cap of 2 dollars:

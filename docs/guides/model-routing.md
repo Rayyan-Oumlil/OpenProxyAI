@@ -180,7 +180,7 @@ curl -X PATCH http://localhost:8000/api/v1/provider-keys/{key_id} \
 Direct specific models to specific provider keys using fnmatch patterns. This is useful when:
 
 - Different models are hosted on different provider accounts
-- You want gpt-4 on one key and gpt-3.5-turbo on another
+- You want gpt-6.1-sol on one key and gpt-6-luna on another
 - A provider key has quota limits per model
 
 ### Pattern Syntax
@@ -189,8 +189,8 @@ Uses standard fnmatch glob syntax:
 
 | Pattern | Matches |
 |---------|---------|
-| `openai/gpt-4o` | Exact match: `openai/gpt-4o` |
-| `openai/gpt-4*` | All gpt-4 variants: `openai/gpt-4o`, `openai/gpt-4-turbo`, etc. |
+| `openai/gpt-6.1-sol` | Exact match: `openai/gpt-6.1-sol` |
+| `openai/gpt-6*` | All gpt-6 variants: `openai/gpt-6.1-sol`, `openai/gpt-6-luna`, etc. |
 | `openai/*` | All OpenAI models |
 | `*/embedding*` | Embedding models from any provider |
 | `*` | All models (default if patterns empty) |
@@ -205,10 +205,10 @@ curl -X POST http://localhost:8000/api/v1/provider-keys \
   -H "Content-Type: application/json" \
   -d '{
     "provider": "openai",
-    "key_alias": "GPT-4 Only Key",
+    "key_alias": "Sol Only Key",
     "api_key": "sk-...",
     "weight": 5,
-    "model_patterns": ["openai/gpt-4*"]
+    "model_patterns": ["openai/gpt-6.1-sol*"]
   }'
 ```
 
@@ -225,11 +225,11 @@ When a request comes in for a model:
 3. **Select by weight:** Randomly choose from the candidate set weighted by their weights
 4. **Use the key:** Decrypt the selected key's `api_key_encrypted` and forward to LiteLLM
 
-**Example:** Request for `openai/gpt-4o`
+**Example:** Request for `openai/gpt-6.1-sol`
 
 Keys available:
-- Key A: pattern=`["openai/gpt-4*"]`, weight=5 ← matches
-- Key B: pattern=`["openai/gpt-3.5*"]`, weight=3 ← doesn't match
+- Key A: pattern=`["openai/gpt-6.1-sol*"]`, weight=5 ← matches
+- Key B: pattern=`["openai/gpt-6-luna*"]`, weight=3 ← doesn't match
 - Key C: pattern=`[]`, weight=2 ← no pattern (catch-all)
 
 Routing: 100% chance to use Key A (only match) instead of falling back to all keys.
@@ -367,7 +367,7 @@ Configure keys for multiple providers simultaneously:
 ]
 ```
 
-Requests for `openai/gpt-4o` use the OpenAI key, while `anthropic/claude-3-sonnet` uses the Anthropic key, and so on.
+Requests for `openai/gpt-6.1-sol` use the OpenAI key, while `anthropic/claude-sonnet-5-5` uses the Anthropic key, and so on.
 
 ## Data Residency & Regional Routing
 
@@ -437,7 +437,7 @@ HTTP 400 Bad Request
 }
 ```
 
-Model must be in the format `provider/model-name` (e.g., `openai/gpt-4o`).
+Model must be in the format `provider/model-name` (e.g., `openai/gpt-6.1-sol`).
 
 ## Permissions
 

@@ -45,6 +45,7 @@ From the admin console (or `POST /api/v1/api-keys`), create a key scoped to `pro
 OpenProxyAI is OpenAI-API-compatible. Point any existing OpenAI SDK at it:
 
 ```python
+import os
 from openai import OpenAI
 
 client = OpenAI(
@@ -53,7 +54,7 @@ client = OpenAI(
 )
 
 response = client.chat.completions.create(
-    model="gpt-4o",
+    model="openai/gpt-6.1-sol",
     messages=[{"role": "user", "content": "hello"}],
     extra_headers={
         "x-openproxy-team-id": "00000000-0000-0000-0000-000000000000",  # your team's UUID

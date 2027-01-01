@@ -5,7 +5,7 @@ description: The OpenAI Realtime API through the gateway, with policy, limits, b
 
 # Realtime
 
-`WS /v1/realtime?model=openai/gpt-4o-realtime-preview`
+`WS /v1/realtime?model=openai/gpt-realtime-2.1`
 
 You speak the provider's own Realtime protocol; the gateway sits in the middle. Only OpenAI is supported.
 

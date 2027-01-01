@@ -104,7 +104,7 @@ function EntryDialog({
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!editing && !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.:@/-]+$/.test(form.modelId.trim())) {
-      toast.error("Model must look like provider/name, for example openai/gpt-4o.");
+      toast.error("Model must look like provider/name, for example openai/gpt-6.1-sol.");
       return;
     }
     if (form.regions.length === 0) {
@@ -141,7 +141,7 @@ function EntryDialog({
           {editing ? null : (
             <label className="inline-control">
               Model
-              <input type="text" value={form.modelId} onChange={(e) => patch({ modelId: e.target.value })} placeholder="openai/gpt-4o" autoComplete="off" required />
+              <input type="text" value={form.modelId} onChange={(e) => patch({ modelId: e.target.value })} placeholder="openai/gpt-6.1-sol" autoComplete="off" required />
             </label>
           )}
           <label className="inline-control">

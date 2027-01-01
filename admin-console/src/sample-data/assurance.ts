@@ -45,7 +45,7 @@ export const SECURITY_RUN: SecurityRun = {
   previous_got_through: 31,
   last_run: "Today 06:00",
   schedule: "Nightly",
-  targets: ["Claims helper", "support-bot", "openai/gpt-4o-mini", "risk-reporter"],
+  targets: ["Claims helper", "support-bot", "openai/gpt-6-luna", "risk-reporter"],
   results: [
     { test: "Prompt injection", got_through: [0, 2, 0, 0] },
     { test: "Jailbreak", got_through: [0, 0, 3, 0] },
