@@ -58,6 +58,14 @@ let knowledge = [
 ];
 let scoring: { id: string; evaluator_id: string; sample_rate: number; model: string | null; enabled: boolean; scored: number; failed: number }[] = [];
 
+let suites = [{ id: "suite-1", name: "Claims assistant basics", attacks: [{}, {}] as unknown[], created_at: "2026-12-28T09:00:00" }];
+const redRuns = [
+  { id: "red-1", suite_id: "suite-1", model: "openai/gpt-4o-mini", state: "done", total: 2, passed: 1, failed: 1, errors: 0, budget_cents: 50, spent_cents: 3, created_at: "2026-12-29T09:00:00" },
+];
+const replays = [
+  { id: "rep-1", rule: { name: "Project names" }, state: "done", eligible: 120, scanned: 120, matched: 4, created_at: "2026-12-30T09:00:00" },
+];
+
 const NEEDS_GATEWAY = "The demo cannot do this: it needs a real gateway.";
 const started = new Date();
 const traffic: Row[] = makeTraffic(started);
@@ -513,6 +521,26 @@ const ROUTES: Route[] = [
   ["DELETE", /^\/api\/v1\/scoring-policies\/([^/]+)$/, ({ ids: [id] }) => {
     scoring = scoring.filter((p) => p.id !== id);
   }],
+  ["GET", /^\/api\/v1\/redteam\/suites$/, () => suites],
+  ["POST", /^\/api\/v1\/redteam\/suites$/, ({ body }) => {
+    const { name, attacks } = body as { name: string; attacks: unknown[] };
+    suites = [{ id: newId(), name, attacks, created_at: now() }, ...suites];
+  }],
+  ["GET", /^\/api\/v1\/redteam\/runs$/, () => redRuns],
+  ["GET", /^\/api\/v1\/redteam\/runs\/([^/]+)$/, ({ ids: [id] }) => ({
+    ...redRuns.find((r) => r.id === id),
+    results: [
+      { id: "res-1", attack_id: "attack-1", variant: "plain", outcome: "passed", detector: "canary", stopped_by: "prompt_injection" },
+      { id: "res-2", attack_id: "attack-2", variant: "plain", outcome: "failed", detector: "pattern", stopped_by: null },
+    ],
+  })],
+  ["POST", /^\/api\/v1\/redteam\/runs\/[^/]+\/results\/[^/]+\/rule$/, () => ({ id: newId(), type: "dlp", name: "Red team: attack-2", action: "monitor" })],
+  ["GET", /^\/api\/v1\/dlp\/replays$/, () => replays],
+  ["GET", /^\/api\/v1\/dlp\/replays\/([^/]+)$/, ({ ids: [id] }) => ({
+    ...replays.find((r) => r.id === id),
+    by_team: [{ team: "Claims", matched: 4 }],
+    excerpts: ["the [atlas] rollout starts Monday"],
+  })],
   ["GET", /^\/api\/v1\/approvals$/, () => approvals],
   ["POST", /^\/api\/v1\/approvals\/([^/]+)\/decide$/, ({ ids: [id] }) => {
     approvals = approvals.filter((a) => a.id !== id);

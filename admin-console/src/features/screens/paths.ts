@@ -11,7 +11,6 @@ export const SCREEN_PATHS = [
   "data-discovery",
   "user-context",
   "investigate",
-  "security-tests",
   "p/aidr",
   "cases",
   "cases/:id",
