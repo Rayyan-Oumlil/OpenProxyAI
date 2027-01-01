@@ -34,6 +34,7 @@ class ApiKey(UUIDPrimaryKeyMixin, Base):
     name: Mapped[str | None] = mapped_column(String(100))
     permissions: Mapped[list[str]] = mapped_column(JSONB, nullable=False, server_default='["proxy:llm"]')
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
+    suspended: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")  # its agent is paused
     last_used_at: Mapped[datetime | None] = mapped_column()
     expires_at: Mapped[datetime | None] = mapped_column()
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)

@@ -282,6 +282,9 @@ async def validate_api_key(db: AsyncSession, redis: Redis, api_key: str) -> ApiK
 	if model.user.org_id != model.org_id:
 		raise INVALID_CREDENTIALS_ERROR
 
+	if model.suspended is True:
+		raise HTTPException(status_code=403, detail="This agent is paused. An administrator can resume it.")
+
 	# "Last used" is shown to people as a date and time, so to the minute is plenty. Writing it on every request cost an UPDATE, a
 	# commit and a re-select for each one; now only the first request in each window pays. Authorization is unaffected: every check
 	# above still runs on every request, nothing about who may call is cached.

@@ -164,6 +164,7 @@ async def call_tool(
     pins: PinStore | None = None,
     access: ToolAccess | None = None,
     taint: TaintContext | None = None,
+    before_forward: Callable[[str, dict], Awaitable[dict | None]] | None = None,
 ) -> ToolCallOutcome:
     """tools/call: resolve the server, apply policy, forward, and describe what happened."""
     if not isinstance(name, str):
@@ -190,6 +191,12 @@ async def call_tool(
         return ToolCallOutcome(
             tool=name, server=server.name, status_code=446, decision=blocked, pin_status=pin_status,
             error={"code": ERR_TAINT, "message": message, "data": {"reason_code": reason}},
+        )
+    held = await before_forward(name, arguments) if before_forward is not None else None
+    if held is not None:  # last, so nothing is spent or waited for on a call the rules refuse anyway
+        return ToolCallOutcome(
+            tool=name, server=server.name, status_code=446, decision=decision, pin_status=pin_status,
+            error={"code": ERR_POLICY_BLOCKED, "message": held["message"], "data": held["data"]},
         )
     return await forward(server, name, "tools/call", {"name": tool, "arguments": arguments}, call, decision, pin_status, taint)
 
