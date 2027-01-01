@@ -3,13 +3,10 @@ import type { SCREEN_PATHS } from "./paths";
 import { investigate } from "./views/assurance";
 import { dataDiscovery, employeeView, protectedContent, ragProtection } from "./views/dlp";
 import { assistants, builder, knowledgeSources, liveAssistant, newAssistant, publish, releaseCheck } from "./views/factory";
-import { accessRules, aiApps } from "./views/governance";
 import { userContext } from "./views/intelligence";
 
 /** One definition per route: the type fails the build when a route has no screen. */
 export const SCREENS: Record<(typeof SCREEN_PATHS)[number], ScreenDefinition> = {
-  "ai-apps": aiApps,
-  "access-rules": accessRules,
   "employee-view": employeeView,
   "protected-content": protectedContent,
   "rag-protection": ragProtection,

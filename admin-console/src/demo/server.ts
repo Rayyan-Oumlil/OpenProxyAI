@@ -77,6 +77,13 @@ let assets = [
   { asset_type: "api_key", asset_id: "key-ci", name: "ci-pipeline", owner: null, review_by: null },
 ];
 
+let shadowApps = [
+  { app: "chatgpt", name: "ChatGPT", people: 31, visits: 412, personal_accounts: 0, status: "approved" },
+  { app: "claude", name: "Claude", people: 11, visits: 96, personal_accounts: 0, status: "in_review" },
+  { app: "deepseek", name: "DeepSeek", people: 4, visits: 21, personal_accounts: 0, status: "not_approved" },
+];
+let accessRules = [{ app: "deepseek", action: "block", note: "Not approved for company data." }];
+
 const NEEDS_GATEWAY = "The demo cannot do this: it needs a real gateway.";
 const started = new Date();
 const traffic: Row[] = makeTraffic(started);
@@ -593,6 +600,17 @@ const ROUTES: Route[] = [
   ["PUT", /^\/api\/v1\/governance\/reviews$/, ({ body }) => {
     const { asset_id, review_by } = body as { asset_id: string; review_by: string };
     assets = assets.map((a) => (a.asset_id === asset_id ? { ...a, review_by, owner: ME.email } : a));
+  }],
+  ["GET", /^\/api\/v1\/shadow\/apps$/, () => ({
+    apps: shadowApps, apps_found: shadowApps.length, not_approved: shadowApps.filter((a) => a.status === "not_approved").length, people_covered: 38, people_total: 42,
+  })],
+  ["PUT", /^\/api\/v1\/shadow\/apps\/([^/]+)$/, ({ ids: [id], body }) => {
+    const { status } = body as { status: string };
+    shadowApps = shadowApps.map((a) => (a.app === id ? { ...a, status } : a));
+  }],
+  ["GET", /^\/api\/v1\/access-rules$/, () => ({ rules: accessRules, services: shadowApps.map((a) => ({ app: a.app, name: a.name })) })],
+  ["PUT", /^\/api\/v1\/access-rules$/, ({ body }) => {
+    accessRules = (body as { rules: typeof accessRules }).rules;
   }],
   ["GET", /^\/api\/v1\/approvals$/, () => approvals],
   ["POST", /^\/api\/v1\/approvals\/([^/]+)\/decide$/, ({ ids: [id] }) => {

@@ -34,6 +34,8 @@ const CasesPage = lazy(() => import("./features/detection/CasesPage").then((m) =
 const BaselinesPage = lazy(() => import("./features/detection/BaselinesPage").then((m) => ({ default: m.BaselinesPage })));
 const PosturePage = lazy(() => import("./features/posture/PosturePage").then((m) => ({ default: m.PosturePage })));
 const GovernancePage = lazy(() => import("./features/posture/GovernancePage").then((m) => ({ default: m.GovernancePage })));
+const AiAppsPage = lazy(() => import("./features/shadow/AiAppsPage").then((m) => ({ default: m.AiAppsPage })));
+const AccessRulesPage = lazy(() => import("./features/shadow/AccessRulesPage").then((m) => ({ default: m.AccessRulesPage })));
 const ReportsPage = lazy(() => import("./features/detection/ReportsPage").then((m) => ({ default: m.ReportsPage })));
 const ScreenRoute = lazy(() => import("./features/screens/ScreenRoute").then((m) => ({ default: m.ScreenRoute })));
 const DashboardPage = lazy(() => import("./features/dashboard/DashboardPage").then((m) => ({ default: m.DashboardPage })));
@@ -127,6 +129,8 @@ export function App() {
             <Route path="data-privacy" element={<DataPrivacyPage />} />
             <Route path="integrations" element={<IntegrationsPage />} />
             <Route path="reports" element={<ReportsPage />} />
+            <Route path="ai-apps" element={<AiAppsPage />} />
+            <Route path="access-rules" element={<AccessRulesPage />} />
             <Route path="posture" element={<PosturePage />} />
             <Route path="governance-center" element={<GovernancePage />} />
             <Route path="p/aidr" element={<AlertsPage />} />

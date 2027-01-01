@@ -29,14 +29,3 @@ describe("screens without a backend", () => {
     for (const path of SCREEN_PATHS.filter((p) => !p.includes(":"))) expect(listed).toContain(`/${path}`);
   });
 });
-
-describe("actions change what is on screen", () => {
-  it("adds an access rule", async () => {
-    show("/access-rules");
-    press("New rule");
-    fill("Service or group", "Image generators");
-    press("Save");
-    expect(await screen.findByText("Image generators")).not.toBeNull();
-  });
-
-});

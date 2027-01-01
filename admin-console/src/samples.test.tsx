@@ -34,7 +34,6 @@ const SAMPLE_READERS = [
   "features/screens/views/assurance.ts",
   "features/screens/views/dlp.ts",
   "features/screens/views/factory.ts",
-  "features/screens/views/governance.ts",
   "features/screens/views/intelligence.ts",
 ];
 

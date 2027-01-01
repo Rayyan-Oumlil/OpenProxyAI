@@ -3,8 +3,6 @@
  * without loading them.
  */
 export const SCREEN_PATHS = [
-  "ai-apps",
-  "access-rules",
   "employee-view",
   "protected-content",
   "rag-protection",
