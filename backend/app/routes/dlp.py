@@ -11,17 +11,17 @@ from typing import Literal
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from redis.asyncio import Redis
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser, get_db, get_redis
-from app.models.dlp import DiscoveredFile, DlpIncident, DlpRule, GuardEvent
+from app.models.dlp import DiscoveredFile, DlpIncident, DlpPassage, DlpRule, GuardEvent
 from app.models.request_log import RequestLog
 from app.models.user import User
 from app.modules import require_module
 from app.routes.uploads import read_upload
 from app.schemas.paging import CursorPage, ListParams, list_params, paginate
-from app.services import dlp_engine, dlp_store
+from app.services import dlp_engine, dlp_store, embeddings, pii_detection, reworded
 from app.services.admin_audit_service import get_ip, log_admin_action
 
 MAX_LIST_BYTES = 1_000_000
@@ -131,6 +131,11 @@ class Overview(BaseModel):
 
 
 def _check(kind: str, config: dict) -> None:
+	if kind == "documents" and config.get("match_reworded") is True and not embeddings.enabled():
+		raise HTTPException(
+			status_code=422,
+			detail={"error": "embeddings_off", "detail": "Matching reworded text needs embeddings, which are off on this installation"},
+		)
 	try:
 		dlp_engine.check_config(kind, config)
 	except ValueError as exc:
@@ -181,7 +186,9 @@ async def change_rule(
 	rule = await _rule(db, current_user.org_id, rule_id)
 	changes = body.model_dump(exclude_none=True)
 	if rule.kind == "documents" and "config" in changes:
-		raise HTTPException(status_code=422, detail={"error": "invalid_rule", "detail": "Add documents to this rule by uploading them"})
+		if set(changes["config"]) - {"match_reworded", "threshold"}:
+			raise HTTPException(status_code=422, detail={"error": "invalid_rule", "detail": "Add documents to this rule by uploading them"})
+		changes["config"] = {**rule.config, **changes["config"]}
 	_check(rule.kind, changes.get("config", rule.config))
 	for name, value in changes.items():
 		setattr(rule, name, value)
@@ -236,13 +243,41 @@ async def add_document(
 	if not added:
 		raise HTTPException(status_code=422, detail={"error": "invalid_file", "detail": "The document is too short to recognise"})
 	config = {
+		**rule.config,
 		"hashes": sorted(added | set(rule.config.get("hashes", []))),
 		"documents": list(dict.fromkeys([*rule.config.get("documents", []), name])),
 	}
 	_check(rule.kind, config)
+	if config.get("match_reworded"):
+		config["reworded_documents"] = await _keep_passages(db, current_user.org_id, rule, name, content)
 	rule.config = config
 	rule.version += 1
 	return await _saved(db, redis, request, current_user, "dlp_rule.updated", rule)
+
+
+async def _keep_passages(db: AsyncSession, org_id: uuid.UUID, rule: DlpRule, name: str, content: str) -> list[str]:
+	"""Store the vectors of a document's windows, and say which documents the rule now holds them for."""
+	normalized = pii_detection.normalize(content)
+	pieces = [normalized[start:end] for start, end in reworded.windows(normalized)]
+	of_rule = (DlpPassage.org_id == org_id, DlpPassage.rule_id == rule.id)
+	model = embeddings.model_id()
+	# The same document sent again is replaced; vectors of a model no longer in use are dropped.
+	await db.execute(delete(DlpPassage).where(*of_rule, or_(DlpPassage.document == name, DlpPassage.embedding_model != model)))
+	held = await db.scalar(select(func.count()).select_from(DlpPassage).where(*of_rule))
+	if held + len(pieces) > reworded.MAX_PASSAGES:
+		raise HTTPException(
+			status_code=422, detail={"error": "invalid_rule", "detail": "This rule holds as much as it can match by meaning: use another rule"},
+		)
+	try:
+		made = await asyncio.to_thread(embeddings.embed, pieces)
+	except embeddings.Unavailable as exc:
+		raise HTTPException(status_code=503, detail={"error": "embeddings_unavailable", "detail": str(exc)}) from exc
+	db.add_all(
+		DlpPassage(id=uuid.uuid4(), org_id=org_id, rule_id=rule.id, document=name, embedding=vector, embedding_model=model) for vector in made
+	)
+	await db.flush()
+	documents = await db.scalars(select(DlpPassage.document).where(*of_rule).distinct().order_by(DlpPassage.document))
+	return list(documents.all())
 
 
 @router.post("/test-sentence", response_model=SentenceResult)
@@ -251,7 +286,7 @@ async def test_sentence(
 ) -> SentenceResult:
 	"""What the rules would do with a sentence. Nothing is sent or recorded."""
 	rules = await dlp_store.load(current_user.org_id, db, redis)
-	normalized, findings = dlp_engine.scan(body.text, rules, body.direction)
+	normalized, findings = await asyncio.to_thread(dlp_engine.scan, body.text, rules, body.direction)
 	return SentenceResult(
 		action=dlp_engine.strongest(findings),
 		rules=list(dict.fromkeys(f.rule_name for f in findings)),

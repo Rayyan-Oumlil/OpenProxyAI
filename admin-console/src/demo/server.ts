@@ -460,6 +460,7 @@ type DemoDlpRule = { id: string; name: string; kind: string; config: object; app
 let dlpRules: DemoDlpRule[] = [
   { id: "d1", name: "Client names", kind: "words", config: { words: ["Northwind", "Contoso"] }, applies_to: "prompts", action: "mask", enabled: true },
   { id: "d2", name: "Secrets", kind: "builtin", config: { detector: "secrets" }, applies_to: "both", action: "block", enabled: true },
+  { id: "d3", name: "Board papers", kind: "documents", config: { documents: ["merger-plan.pdf"], match_reworded: true, reworded_documents: ["merger-plan.pdf"] }, applies_to: "prompts", action: "block", enabled: true },
 ];
 const incidentStates = new Map<string, string>();
 
@@ -646,7 +647,8 @@ const ROUTES: Route[] = [
     return rule;
   }],
   ["PATCH", /^\/api\/v1\/dlp\/rules\/([^/]+)$/, ({ ids: [id], body }) => {
-    dlpRules = dlpRules.map((rule) => (rule.id === id ? { ...rule, ...(body as { enabled: boolean }) } : rule));
+    const { config, ...rest } = body as { enabled?: boolean; config?: object };
+    dlpRules = dlpRules.map((rule) => (rule.id === id ? { ...rule, ...rest, config: { ...rule.config, ...config } } : rule));
     return dlpRules.find((rule) => rule.id === id);
   }],
   ["DELETE", /^\/api\/v1\/dlp\/rules\/([^/]+)$/, ({ ids: [id] }) => {

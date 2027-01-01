@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { apiClient } from "../../api/client";
 import * as transport from "../../api/transport";
 import { renderScreen, serve, teardown } from "../../test/screen";
 import { ConfirmProvider } from "../../components/ui/ConfirmDialog";
@@ -22,5 +23,17 @@ describe("protected documents", () => {
     expect(await screen.findByText("1 protected document")).not.toBeNull();
     fireEvent.change(screen.getByLabelText("Add a document to Board papers"), { target: { files: [new File(["text"], "plan.txt")] } });
     await waitFor(() => expect(upload).toHaveBeenCalledWith("/api/v1/dlp/rules/d1/documents", expect.objectContaining({ method: "POST" })));
+  });
+
+  it("asks for reworded copies to be matched too", async () => {
+    serve({ "/api/v1/dlp/rules": [{ id: "d1", name: "Board papers", kind: "documents", config: { documents: ["merger.txt"] }, applies_to: "prompts", action: "block", enabled: true }] });
+    const patch = vi.spyOn(apiClient, "patch").mockResolvedValue({});
+    renderScreen(
+      <ConfirmProvider>
+        <CustomRules />
+      </ConfirmProvider>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Start matching reworded copies for Board papers" }));
+    await waitFor(() => expect(patch).toHaveBeenCalledWith("/api/v1/dlp/rules/d1", { config: { match_reworded: true } }, "t"));
   });
 });

@@ -52,3 +52,13 @@ Raise the container's memory limit before turning it on. Passages are given thei
 ## Who may be quoted a document
 
 Each document is for everyone who can use the assistant, or only for the teams you name. A passage from a restricted document is never fetched for anyone outside those teams, including an admin who is not in them. A change applies at once, without publishing. A new copy of a file keeps the readers it had unless you choose others.
+
+## Catching reworded copies
+
+A [protected documents rule](/core-concepts/policies-and-guardrails) recognises copied wording. With **Also catch reworded copies** it also recognises a passage somebody put in their own words. It needs embeddings.
+
+- Turn it on before you upload: the document's text is never kept, so only files uploaded while it is on are covered. The rule says how many are.
+- Each window of one or two sentences in a prompt is compared with the document's. Only vectors are stored.
+- It applies to **prompts**. Answers are still checked for copied wording.
+- It is a likeness, not a proof. It misses some rewordings, and it can match other text on the same subject. Start with **Record** or **Warn**, look at what it catches, then choose **Block**. The `threshold` field of the rule (0.5 to 0.99) sets how close counts; the default is 0.72 for `small-en` and 0.65 for `multilingual`.
+- When a prompt cannot be checked (embeddings turned off, a different model than the one that made the vectors, or more than about 6,000 words), the rule counts it as a match. A blocking rule then blocks.

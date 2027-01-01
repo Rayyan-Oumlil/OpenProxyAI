@@ -37,12 +37,12 @@ export function DiscoveryPage() {
     <section className="page-wrap">
       <PageHeader title="Data discovery" description="See what is sensitive in a file before it goes anywhere an assistant can read it. The text is not kept." />
       {error ? <p role="alert">{error instanceof Error ? error.message : "That did not work"}</p> : null}
-      <Panel title="Scan a text file">
+      <Panel title="Scan a text, PDF or Word file">
         <label className="inline-control">
           Scan a file
           <input
             type="file"
-            accept=".txt,.md,.csv,text/*"
+            accept=".txt,.md,.csv,.pdf,.docx,text/*"
             disabled={upload.isPending}
             onChange={(e) => {
               const file = e.target.files?.[0];
