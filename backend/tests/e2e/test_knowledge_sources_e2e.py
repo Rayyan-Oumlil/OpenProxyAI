@@ -2,13 +2,12 @@
 
 import asyncio
 import json
-import uuid
 
 import pytest
 
 from app.config import settings
 from app.services import jobs, knowledge_sync
-from tests.e2e.conftest import _run, admin_headers, upstream_calls
+from tests.e2e.conftest import admin_headers, upstream_calls
 from tests.e2e.test_assistants_e2e import _ask, _create, _publish
 from tests.e2e.test_knowledge_search_e2e import _team
 
@@ -144,3 +143,17 @@ def test_another_organization_sees_nothing_and_cannot_attach_the_source(e2e_clie
 	assert refused.status_code == 404
 	assert e2e_client.delete(f"/api/v1/sources/{source}", headers=theirs).status_code == 404
 	assert e2e_client.delete(f"/api/v1/sources/{source}", headers=headers).status_code == 204
+
+
+def test_removing_a_source_detaches_it_so_its_assistants_can_still_be_saved(e2e_client, make_tenant, folder, app_role_sessions):
+	tenant = make_tenant()
+	headers = admin_headers(e2e_client, tenant)
+	folder(tenant)
+	source = _source(e2e_client, headers)
+	assistant = _create(e2e_client, headers, source_ids=[source])
+	_publish(e2e_client, headers, assistant)
+	assert e2e_client.delete(f"/api/v1/sources/{source}", headers=headers).status_code == 204
+	[listed] = e2e_client.get("/api/v1/assistants", headers=headers).json()
+	assert listed["source_ids"] == []
+	back = e2e_client.post(f"/api/v1/assistants/{assistant}/rollback", headers=headers, json={"version": 1})
+	assert back.status_code == 200 and back.json()["source_ids"] == []

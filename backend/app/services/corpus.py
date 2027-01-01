@@ -5,6 +5,7 @@ from __future__ import annotations
 import unicodedata
 from collections import Counter
 from collections.abc import Sequence
+from dataclasses import replace
 
 import regex
 
@@ -54,7 +55,8 @@ def clean(text: str) -> str:
 
 def classify(text: str, rules: Sequence[dlp_engine.Rule]) -> tuple[str, list[str]]:
 	"""How sensitive (low, medium, high) and what was found, by the built-in detectors and the organization's rules."""
-	findings = dlp_engine.scan(text, [*_FINDERS, *rules], "prompts")[1]
+	# Whole documents are classified by what they contain. Comparing by meaning is for prompts: a long file is over its limit.
+	findings = dlp_engine.scan(text, [*_FINDERS, *(replace(r, passages=None, stale=False) for r in rules)], "prompts")[1]
 	high = any(f.rule_id == "secrets" or f.action == "block" for f in findings)
 	types = sorted({f.label if f.rule_id in ("pii", "secrets") else f.rule_name for f in findings})
 	return "high" if high else "medium" if findings else "low", types

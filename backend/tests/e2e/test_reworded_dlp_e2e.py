@@ -1,13 +1,10 @@
 """A protected document is caught when somebody puts it in their own words."""
 
-import uuid
 
 import pytest
 from sqlalchemy import text
 
 from app.config import settings
-from app.services import dlp_engine
-from app.services.dlp_engine import Rule
 from tests import fake_embeddings
 from tests.e2e.conftest import _run, admin_headers, upstream_calls
 

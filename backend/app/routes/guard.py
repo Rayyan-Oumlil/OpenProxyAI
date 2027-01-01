@@ -6,6 +6,7 @@ and the organization's data protection rules let it through (masked where they s
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -79,7 +80,7 @@ async def guard_chunks(body: ChunksIn, auth: ProxyAuth, db: AsyncSession = Depen
 		if await _carries_instructions(chunk.text):
 			removed.append(Removed(id=chunk.id, reason="hidden_instruction"))
 			continue
-		normalized, findings = dlp_engine.scan(chunk.text, rules, "prompts")
+		normalized, findings = await asyncio.to_thread(dlp_engine.scan, chunk.text, rules, "prompts")
 		if dlp_engine.strongest(findings) == "block":
 			removed.append(Removed(id=chunk.id, reason="protected_content"))
 			continue

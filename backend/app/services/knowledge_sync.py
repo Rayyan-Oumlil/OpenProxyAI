@@ -40,20 +40,21 @@ def secret_of(source: KnowledgeSource) -> dict:
 	return json.loads(crypto_service.decrypt(source.secret_encrypted)) if source.secret_encrypted else {}
 
 
-async def pending(db: AsyncSession, source: KnowledgeSource) -> bool:
+async def pending(db: AsyncSession, source: KnowledgeSource, states: tuple[str, ...] = ("queued", "running")) -> bool:
 	"""Whether a run for this source is waiting or going."""
 	found = await db.scalar(
 		select(Job.id).where(
-			Job.org_id == source.org_id, Job.kind == SYNC_JOB, Job.status.in_(("queued", "running")),
+			Job.org_id == source.org_id, Job.kind == SYNC_JOB, Job.status.in_(states),
 			Job.payload["source_id"].astext == str(source.id),
 		).limit(1)
 	)
 	return found is not None
 
 
-async def request_sync(db: AsyncSession, source: KnowledgeSource, *, full: bool = False) -> bool:
-	"""Queue a sync unless one is already under way. ``full`` reads and checks every document again."""
-	if await pending(db, source):
+async def request_sync(db: AsyncSession, source: KnowledgeSource, *, full: bool = False, changed: bool = False) -> bool:
+	"""Queue a sync unless one is already under way. ``full`` reads and checks every document again. ``changed``: the
+	source was just edited, so a run that is already going is not enough; only one still waiting will see the edit."""
+	if await pending(db, source, ("queued",) if changed else ("queued", "running")):
 		return False
 	source.status, source.error = "syncing", None
 	await jobs.enqueue(db, org_id=source.org_id, kind=SYNC_JOB, payload={"source_id": str(source.id), "after": "", "full": full})
@@ -128,12 +129,12 @@ async def _ingest(
 
 	pieces, held = [], ""
 	for piece in assistants.split(content):
-		normalized, findings = dlp_engine.scan(piece, rules, "prompts")
+		blocked, kept_text = await asyncio.to_thread(dlp_engine.check_and_mask, piece, rules)
 		injected, _ = await injection_detector.detect(piece)
-		if injected or dlp_engine.strongest(findings) == "block":
+		if injected or blocked:
 			held = "It carries instructions aimed at the model." if injected else "A data protection rule blocks it."
 			break
-		pieces.append(dlp_engine.mask(normalized, findings) if any(f.action == "mask" for f in findings) else piece)
+		pieces.append(kept_text)
 
 	readers = source.team_ids if document.team_ids is None else document.team_ids
 	original = None if held else await _original(db, document, readers, sketch)
@@ -198,7 +199,7 @@ async def sync(db: AsyncSession, org_id: uuid.UUID, payload: dict) -> None:
 
 async def _rules(db: AsyncSession, org_id: uuid.UUID) -> list[dlp_engine.Rule]:
 	rows = await db.scalars(select(DlpRule).where(DlpRule.org_id == org_id, DlpRule.enabled.is_(True)).order_by(DlpRule.created_at))
-	return [dlp_store.as_rule(row) for row in rows.all()]
+	return [await dlp_store.with_passages(org_id, db, dlp_store.as_rule(row)) for row in rows.all()]
 
 
 async def _passages(db: AsyncSession, source_id: uuid.UUID) -> int:
@@ -222,4 +223,4 @@ async def apply_readers(db: AsyncSession, source: KnowledgeSource) -> None:
 	duplicates = await db.scalar(select(SourceDocument.id).where(SourceDocument.source_id == source.id, SourceDocument.status == "duplicate").limit(1))
 	if duplicates is not None:
 		await _reread_duplicates(db, originals)
-		await request_sync(db, source)
+		await request_sync(db, source, changed=True)

@@ -218,6 +218,13 @@ def scan(text: str, rules: Sequence[Rule], direction: str) -> tuple[str, list[Fi
 	return normalized, sorted(findings, key=lambda f: (f.start, f.end))
 
 
+def check_and_mask(text: str, rules: Sequence[Rule]) -> tuple[bool, str]:
+	"""For a passage about to be kept: whether a rule blocks it, and the text as it may be stored. CPU bound."""
+	normalized, findings = scan(text, rules, "prompts")
+	kept = mask(normalized, findings) if any(f.action == "mask" for f in findings) else text
+	return strongest(findings) == "block", kept
+
+
 def strongest(findings: Sequence[Finding]) -> str | None:
 	return max((f.action for f in findings), key=ACTIONS.index, default=None)
 

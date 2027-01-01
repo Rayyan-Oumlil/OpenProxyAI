@@ -13,6 +13,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser, get_db
+from app.models.assistant import Assistant
 from app.models.knowledge_source import KnowledgeSource, SourceDocument
 from app.models.team import Team
 from app.services import connectors, crypto_service, knowledge_sync
@@ -198,7 +199,7 @@ async def change(
 		await db.flush()
 		await knowledge_sync.apply_readers(db, source)
 	if reread:
-		await knowledge_sync.request_sync(db, source)
+		await knowledge_sync.request_sync(db, source, changed=True)
 	return await _done(db, request, current_user, "knowledge_source.update", source, {"fields": sorted(body.model_fields_set)})
 
 
@@ -210,6 +211,9 @@ async def remove(source_id: uuid.UUID, request: Request, current_user: CurrentUs
 		db, org_id=current_user.org_id, actor_id=current_user.id, actor_email=current_user.email, action="knowledge_source.delete",
 		resource_type="knowledge_source", resource_id=str(source.id), after={"name": source.name}, ip_address=get_ip(request),
 	)
+	# Assistants that read it stop doing so; left in their drafts, it would stop them from being saved.
+	for assistant in await db.scalars(select(Assistant).where(Assistant.org_id == current_user.org_id)):
+		assistant.source_ids = [i for i in assistant.source_ids if i != str(source.id)]
 	await db.delete(source)
 	await db.commit()
 

@@ -37,10 +37,10 @@ def _plain(rule: Rule) -> dict:
 
 async def load(org_id: uuid.UUID, db: AsyncSession, redis: Redis) -> list[Rule]:
 	"""A read that fails raises: a request is never let through because its rules could not be read."""
-	return [await _with_passages(org_id, db, rule) for rule in await _rules(org_id, db, redis)]
+	return [await with_passages(org_id, db, rule) for rule in await _rules(org_id, db, redis)]
 
 
-async def _with_passages(org_id: uuid.UUID, db: AsyncSession, rule: Rule) -> Rule:
+async def with_passages(org_id: uuid.UUID, db: AsyncSession, rule: Rule) -> Rule:
 	if rule.kind != "documents" or not rule.config.get("match_reworded"):
 		return rule
 	model = embeddings.model_id() if embeddings.enabled() else ""

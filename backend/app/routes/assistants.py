@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from datetime import UTC, datetime
 from typing import Literal
@@ -254,12 +255,12 @@ async def add_document(
 	rules = await dlp_store.load(current_user.org_id, db, redis)
 	pieces = []
 	for piece in service.split(content):
-		normalized, findings = dlp_engine.scan(piece, rules, "prompts")
+		blocked, kept_text = await asyncio.to_thread(dlp_engine.check_and_mask, piece, rules)
 		injected, _ = await injection_detector.detect(piece)
-		if injected or dlp_engine.strongest(findings) == "block":
+		if injected or blocked:
 			why = "it carries instructions aimed at the model" if injected else "a data protection rule blocks it"
 			raise HTTPException(status_code=422, detail={"error": "document_held", "detail": f"{name} was not added: {why}."})
-		pieces.append(dlp_engine.mask(normalized, findings) if any(f.action == "mask" for f in findings) else piece)
+		pieces.append(kept_text)
 	of_this = (AssistantChunk.assistant_id == assistant.id, AssistantChunk.document == name)
 	if team_ids is None:
 		readers = await db.scalar(select(AssistantChunk.team_ids).where(*of_this).limit(1)) or []
@@ -335,7 +336,11 @@ async def rollback(
 		raise HTTPException(status_code=404, detail="Version not found")
 	for name in ("instructions", "model", "team_ids", "source_ids"):
 		setattr(assistant, name, old.snapshot.get(name, []))  # versions from before sources have none
-	return await _publish(db, request, current_user, assistant, dict(old.snapshot), f"Back to version {old.version}", "assistant.rollback")
+	# A source removed since then is not brought back.
+	live = {str(i) for i in await db.scalars(select(KnowledgeSource.id).where(KnowledgeSource.org_id == current_user.org_id))}
+	assistant.source_ids = [i for i in assistant.source_ids if i in live]
+	snapshot = {**old.snapshot, "source_ids": assistant.source_ids}
+	return await _publish(db, request, current_user, assistant, snapshot, f"Back to version {old.version}", "assistant.rollback")
 
 
 @router.get("/{assistant_id}/versions", response_model=list[VersionOut], dependencies=ADMIN)
