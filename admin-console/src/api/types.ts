@@ -349,6 +349,8 @@ export type PolicyConfigRequest = {
   model_rate_limits?: Record<string, { rpm?: number; tpm?: number }>;
   prompt_injection_detection_enabled?: boolean;
   response_guardrails_enabled?: boolean;
+  response_checks?: string[];
+  response_link_hosts?: string[];
   response_pii_redact?: boolean;
   /** The class of a request that shows no sign of being more sensitive */
   default_data_class?: DataClass;
@@ -429,6 +431,8 @@ export type PolicyConfigResponse = {
   updated_at: string | null;
   prompt_injection_detection_enabled: boolean;
   response_guardrails_enabled: boolean;
+  response_checks?: string[];
+  response_link_hosts?: string[];
   response_pii_redact: boolean;
 };
 

@@ -50,6 +50,8 @@ class PolicyConfigRequest(BaseModel):
 	prompt_injection_detection_enabled: bool | None = None
 	response_guardrails_enabled: bool | None = None
 	response_pii_redact: bool | None = None
+	response_checks: list[Literal["links", "hidden_text", "active_html"]] | None = None
+	response_link_hosts: list[str] | None = Field(default=None, max_length=100)
 	mcp_allowed_tools: list[ToolPattern] | None = None
 	mcp_blocked_tools: list[ToolPattern] | None = None
 	default_data_class: DataClass | None = None
@@ -95,6 +97,8 @@ class PolicyConfigResponse(BaseModel):
 	prompt_injection_detection_enabled: bool
 	response_guardrails_enabled: bool
 	response_pii_redact: bool
+	response_checks: list[str] = []
+	response_link_hosts: list[str] = []
 	mcp_allowed_tools: list[str] = []
 	mcp_blocked_tools: list[str] = []
 	default_data_class: str = "internal"

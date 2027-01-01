@@ -22,7 +22,7 @@ from app.schemas.chat import ChatCompletionRequest, EmbeddingRequest
 from app.utils.logging import get_logger
 from app.services import attribute_rules, behavior, pii_detection, presidio_service
 from app.services.attribute_rules import AttributeRule
-from app.services import dlp_check, dlp_engine, dlp_store
+from app.services import dlp_check, dlp_engine, dlp_store, response_checks
 from app.services.data_class import DATA_CLASSES, DEFAULT_DATA_CLASS
 from app.services.refusal_explanations import explain_policy
 
@@ -99,6 +99,8 @@ class PolicyConfig:
 	prompt_injection_detection_enabled: bool = False
 	response_guardrails_enabled: bool = False
 	response_pii_redact: bool = False
+	response_checks: list[str] = field(default_factory=list)  # see services/response_checks.py
+	response_link_hosts: list[str] = field(default_factory=list)  # links to these are left alone
 	# MCP gateway: fnmatch patterns on namespaced tool names ("<server>__<tool>"); empty allowlist = all tools.
 	mcp_allowed_tools: list[str] = field(default_factory=list)
 	mcp_blocked_tools: list[str] = field(default_factory=list)
@@ -176,6 +178,8 @@ class PolicyConfig:
 			prompt_injection_detection_enabled=bool(data.get("prompt_injection_detection_enabled", False)),
 			response_guardrails_enabled=bool(data.get("response_guardrails_enabled", False)),
 			response_pii_redact=bool(data.get("response_pii_redact", False)),
+			response_checks=[c for c in data.get("response_checks") or [] if c in response_checks.CHECKS],
+			response_link_hosts=[str(h) for h in data.get("response_link_hosts") or []],
 			mcp_allowed_tools=list(data.get("mcp_allowed_tools") or []),
 			mcp_blocked_tools=list(data.get("mcp_blocked_tools") or []),
 			default_data_class=_valid_class(data.get("default_data_class"), DEFAULT_DATA_CLASS),
@@ -210,6 +214,8 @@ class PolicyConfig:
 			"prompt_injection_detection_enabled": self.prompt_injection_detection_enabled,
 			"response_guardrails_enabled": self.response_guardrails_enabled,
 			"response_pii_redact": self.response_pii_redact,
+			"response_checks": self.response_checks,
+			"response_link_hosts": self.response_link_hosts,
 			"mcp_allowed_tools": self.mcp_allowed_tools,
 			"mcp_blocked_tools": self.mcp_blocked_tools,
 			"default_data_class": self.default_data_class,
@@ -756,15 +762,22 @@ class PolicyService:
 		return replace(decision, findings=found, redacted_text=decision.redacted_text or masked)
 
 	def _evaluate_guardrails(self, response_text: str, config: "PolicyConfig") -> "PolicyDecision":
+		"""Clean what would leak or run, then judge what is left."""
+		if not config.response_guardrails_enabled:
+			return PolicyDecision(allowed=True)
+		cleaned, found = response_checks.clean(response_text, config.response_checks, config.response_link_hosts)
+		decision = self._judge_answer(cleaned, config)
+		if not found or not decision.allowed:
+			return decision
+		return replace(decision, redacted_text=decision.redacted_text or cleaned, reason_code=decision.reason_code or "response_cleaned")
+
+	def _judge_answer(self, response_text: str, config: "PolicyConfig") -> "PolicyDecision":
 		"""
 		Evaluate policy on response text (after LLM completion).
 		Returns PolicyDecision with allowed=True if no violation.
 		If response_pii_redact=True and PII found, returns PolicyDecision with
 		allowed=True but sets redacted_text on the decision.
 		"""
-		if not config.response_guardrails_enabled:
-			return PolicyDecision(allowed=True)
-
 		# Check blocked keywords in response
 		if hasattr(config, 'blocked_keywords') and config.blocked_keywords:
 			for kw in config.blocked_keywords:

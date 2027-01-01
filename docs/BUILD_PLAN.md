@@ -4,14 +4,18 @@ Full plan: [superpowers/plans/2026-12-31-console-backend.md](superpowers/plans/2
 
 ## Start a new session
 
-Work from the `feat/console-screens` branch: the new console screens are there and not yet on `main`. Then paste:
+Work from `main`. Then paste:
 
-> Read docs/BUILD_PLAN.md and the full plan it links. Show phases 0 to 3 to real companies before starting phase 4. Do not push or deploy without asking me.
+> Read docs/BUILD_PLAN.md and the full plan it links. Do not push, merge or deploy without asking me.
 
-## Where things stand (2026-12-31)
+## Where things stand (2027-01-01)
+
+Everything in the table was merged to `main` and deployed on 2027-01-01 (database revision `1a2b3c4d5e6f`), except the rows marked *in review*. The "not built" notes are still current. Where a row mentions a branch or an undeployed API, that is history.
 
 | Part | State |
 |---|---|
+| Scheduled jobs, starter attacks, response checks (*in review*) | Jobs only visit organizations with work due. 24 starter attacks and weekly runs. Links that leak data, hidden characters and running markup are removed from answers. |
+| Detection follow-up (*in review*) | New-network alerts, sensitivity, weekly report, sealed case export. Injection can run on a local ONNX model, measured (shrunk copy: 11 of 24 starter attacks, text patterns: 2) but not enabled; the API needs about 2 GB for it. Migration head `4d5e6f7a8b9c`. |
 | Product modules (turn features on per organization) | Committed, off by default |
 | Company monthly budget (part of phase 2) | Live on the API since 31 Dec |
 | New console screens in `admin-console/` | Built, on branch `feat/console-screens`. Screens on made-up data now show in development and `/demo` only (task 1.13) |
@@ -34,14 +38,11 @@ Work from the `feat/console-screens` branch: the new console screens are there a
 
 ## Order
 
-Done: phases 0 to 3, 10, 11, 12, 5, and parts of 7. Next, in this order:
+All phases of the console plan are built at least in part. What remains is the "not built" list of each row, and:
 
-1. Screens for what has an API and no screen (review queue, knowledge, automatic scoring, red teaming, policy replay, tool rules).
-2. Phase 8: detection, cases, replay and forensics, weekly report.
-3. Phases 13 and 14: security posture, attack surface, security analytics, governance center.
-4. Phase 4: browser extension, shadow AI, access rules.
-5. The rest of phase 7, then phase 6: knowledge and document protection.
-6. Phases 9 and 15: AI factory, orchestrator, studio, AgentOps.
+1. Enable the measured injection model on the server (more memory for the API, `PROMPT_INJECTION_MODEL_DIR`).
+2. Test against the real OpenAI and Anthropic APIs (needs keys).
+3. Turn module limits on (`MODULES_ENFORCED`), after setting each organization's plan.
 
 Integration hub connectors are built on request.
 

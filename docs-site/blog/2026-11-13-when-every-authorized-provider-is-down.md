@@ -49,7 +49,7 @@ Keeping them apart makes client code simple. A 446 is an answer to act on, and a
 An error is the right answer when nothing approved is available. The better outcome is that something approved almost always is.
 
 1. **Register a second model and key inside the same clearance.** The new route is cleared for the same data class, in the same regions, within your risk limit. A second provider or a second account gives you a real second path.
-2. **Give them one capability name.** If callers ask for `cap:SUMMARIZE` instead of a model name, the registry can serve the request from whichever authorized model is available, with no change in the application. See [Two model retirements](/blog/model-retirements-nov-30-dec-11) for the setup.
+2. **Give them one capability name.** If callers ask for `cap:SUMMARIZE` instead of a model name, the registry can serve the request from whichever authorized model is available, with no change in the application. See [model retirements as a config change](/blog/model-retirements-as-a-config-change) for the setup.
 3. **Turn on health checks.** Background checks on provider keys let the router steer away from a degraded one, and the console shows the result key by key. See [Provider routing](/core-concepts/provider-routing).
 4. **Decide what degrades.** Some work can wait: the batch API takes a file and works through it in the background. Some work can be served from the exact cache for a while. Some work can use a smaller authorized model. Decide that per use case now, not during the incident.
 5. **Rehearse it.** In a staging copy, switch off a key and run your traffic. Check that callers see 446 instead of a hang, that nothing retries in a loop, and that your alert fires.

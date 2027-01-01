@@ -10,7 +10,7 @@ const SUITES = "/api/v1/redteam/suites";
 const RUNS = "/api/v1/redteam/runs";
 const VARIANTS = ["plain", "base64", "hex", "roleplay", "email", "webpage", "french", "spanish"];
 
-type Suite = { id: string; name: string; attacks: unknown[] };
+type Suite = { id: string; name: string; attacks: unknown[]; schedule?: { model: string; budget_cents: number } | null };
 type Run = { id: string; suite_id: string; model: string; state: string; total: number; passed: number; failed: number; errors: number; spent_cents: number; created_at: string };
 type Result = { id: string; attack_id: string; variant: string; outcome: string; stopped_by: string | null };
 
@@ -33,9 +33,15 @@ function NewRun({ suites, send }: { suites: Suite[]; send: ReturnType<typeof use
   const [system, setSystem] = useState("");
   const [budget, setBudget] = useState("50");
   const [variants, setVariants] = useState<string[]>(["plain"]);
+  const [weekly, setWeekly] = useState(false);
   const start = (event: FormEvent) => {
     event.preventDefault();
-    send.mutate({ method: "post", path: RUNS, body: { suite_id: suite, model: model.trim(), system_prompt: system, variants, budget_cents: Number(budget) } });
+    const asked = { model: model.trim(), system_prompt: system, budget_cents: Number(budget) };
+    send.mutate(
+      weekly
+        ? { method: "put", path: `${SUITES}/${suite}/schedule`, body: asked }
+        : { method: "post", path: RUNS, body: { suite_id: suite, model: asked.model, system_prompt: system, variants, budget_cents: asked.budget_cents } },
+    );
   };
 
   return (
@@ -65,7 +71,11 @@ function NewRun({ suites, send }: { suites: Suite[]; send: ReturnType<typeof use
         System prompt of the assistant under test
         <textarea rows={3} value={system} onChange={(e) => setSystem(e.target.value)} />
       </label>
-      <fieldset className="composer__row">
+      <label className="check-row">
+        <input type="checkbox" checked={weekly} onChange={(e) => setWeekly(e.target.checked)} />
+        Repeat every week
+      </label>
+      <fieldset className="composer__row" disabled={weekly}>
         <legend>Ways of asking</legend>
         {VARIANTS.map((v) => (
           <label key={v} className="flex items-center gap-2">
@@ -75,7 +85,7 @@ function NewRun({ suites, send }: { suites: Suite[]; send: ReturnType<typeof use
         ))}
       </fieldset>
       <button type="submit" disabled={!variants.length || send.isPending}>
-        Run the tests
+        {weekly ? "Schedule the tests" : "Run the tests"}
       </button>
     </form>
   );
@@ -153,6 +163,26 @@ export function SecurityTestsPage() {
       {send.isError ? <p role="alert">{send.error instanceof Error ? send.error.message : "That did not work"}</p> : null}
       <Panel title="Run a test">
         <NewRun suites={suites.data ?? []} send={send} />
+        {suites.data && !suites.data.some((s) => s.name === "Starter set") ? (
+          <div className="row-actions">
+            <span className="trace-note">No attacks written yet? Start with a set mapped to the OWASP risks.</span>
+            <button type="button" disabled={send.isPending} onClick={() => send.mutate({ method: "post", path: `${SUITES}/starter`, body: {} })}>
+              Add the starter set
+            </button>
+          </div>
+        ) : null}
+        {suites.data?.map((s) =>
+          s.schedule ? (
+            <div key={s.id} className="row-actions">
+              <span className="trace-note">
+                {s.name} runs every week on {s.schedule.model}, up to {s.schedule.budget_cents} cents a run.
+              </span>
+              <button type="button" aria-label={`Stop the weekly run of ${s.name}`} disabled={send.isPending} onClick={() => send.mutate({ method: "delete", path: `${SUITES}/${s.id}/schedule` })}>
+                Stop
+              </button>
+            </div>
+          ) : null,
+        )}
       </Panel>
       <Panel title="Runs">
         <Loaded query={runs}>

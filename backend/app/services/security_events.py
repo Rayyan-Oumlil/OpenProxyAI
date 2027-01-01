@@ -36,6 +36,7 @@ CATALOG: dict[str, tuple[int, str]] = {
     "AI-TAINT-BLOCK": (8, "Side-effect tool blocked after untrusted content"),
     "AI-BUDGET-EXCEEDED": (5, "Budget exceeded"),
     "AI-RATE-LIMIT": (4, "Rate limit hit"),
+    "AI-SIEM-TEST": (1, "Test event sent by an operator"),
 }
 
 DLP_REASONS = {"pii_detected", "response_pii_detected", "blocked_keyword", "response_keyword_blocked"}

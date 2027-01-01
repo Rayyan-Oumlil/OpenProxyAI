@@ -159,6 +159,10 @@
       "label": "Single sign-on and SCIM"
      },
      {
+      "doc": "guides/entra-id",
+      "label": "Microsoft Entra ID"
+     },
+     {
       "doc": "guides/secrets-from-vault",
       "label": "Provider keys from Vault"
      }
@@ -200,6 +204,10 @@
      {
       "doc": "guides/payload-capture",
       "label": "Capturing traffic for evaluation"
+     },
+     {
+      "doc": "guides/detection-and-testing",
+      "label": "Detection and security tests"
      },
      {
       "doc": "guides/webhooks",

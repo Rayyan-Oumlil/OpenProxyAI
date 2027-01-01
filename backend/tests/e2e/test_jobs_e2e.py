@@ -164,3 +164,28 @@ def test_a_job_is_not_run_early_nor_by_a_process_that_does_not_know_its_kind(mak
 		return await jobs.claim(tenant.org_id)
 
 	assert worker(scenario()) is None
+
+
+def test_a_pass_visits_only_organizations_with_a_job_that_is_due(make_tenant, worker, monkeypatch):
+	busy, later, idle = make_tenant(), make_tenant(), make_tenant()
+	visited: list[uuid.UUID] = []
+	real_claim = jobs.claim
+
+	async def claim(org_id):
+		visited.append(org_id)
+		return await real_claim(org_id)
+
+	monkeypatch.setattr(jobs, "claim", claim)
+	kind = f"due-{uuid.uuid4().hex[:8]}"
+	jobs.handler(kind)(lambda db, org_id, payload: asyncio.sleep(0))
+
+	async def scenario():
+		await _enqueue(busy.org_id, kind)
+		await _enqueue(later.org_id, kind, run_after=datetime.now(UTC) + timedelta(hours=1))
+		await jobs.run_due_jobs()
+
+	worker(scenario())
+
+	assert set(visited) == {busy.org_id}
+	assert [row["status"] for row in _rows(busy.org_id)] == ["done"]
+	assert idle.org_id not in visited
