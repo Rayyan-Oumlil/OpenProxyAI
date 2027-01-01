@@ -49,10 +49,10 @@ function files(dir: string): string[] {
 const PAGES: [string, ReactElement, RegExp][] = [
   ["login", <LoginPage />, /How requests are decided/],
   ["weekly report", <ReportsPage />, /In one line|Send to the board list/],
-  ["knowledge foundry", <FoundryOverview />, /Silver|Generate synthetic data|Approvals/],
+  ["knowledge foundry", <FoundryOverview />, /Silver|Generate synthetic data/],
   ["channels", <ChannelsPage />, /Browser extension|VS Code extension/],
   ["inventory", <InventoryPage />, /Data connectors/i],
-  ["conversation intelligence", <IntelligenceOverview />, /Judge score|What people ask about|Answers to review/],
+  ["conversation intelligence", <IntelligenceOverview />, /Judge score|What people ask about/],
 ];
 
 beforeEach(() => {

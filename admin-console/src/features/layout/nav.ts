@@ -19,6 +19,7 @@ import {
   FlaskConical,
   FolderSearch,
   Gauge,
+  History,
   Grid2x2,
   House,
   Inbox,
@@ -149,6 +150,7 @@ export const PRODUCTS: Product[] = [
     overview("dlp"),
     item("Incidents", "/incidents", Siren),
     item("Rules", "/rules", ListChecks),
+    item("Rule replay", "/rule-replay", History),
     item("What employees see", "/employee-view", Eye),
     item("Protected content", "/protected-content", FileText),
     item("RAG protection", "/rag-protection", FileSearch),
@@ -169,7 +171,7 @@ export const PRODUCTS: Product[] = [
   ]),
   product("knowledge_foundry", "Knowledge Foundry", "Foundry", Database, [
     item("Pipeline", "/p/knowledge_foundry", LayoutDashboard),
-    item("Approvals", "/approvals", ClipboardCheck),
+    item("Approved knowledge", "/knowledge", ClipboardCheck),
     item("Datasets", "/datasets", Database, { hidden: true }),
   ]),
   product("assurance", "Assurance and Investigation", "Assure", ClipboardCheck, [

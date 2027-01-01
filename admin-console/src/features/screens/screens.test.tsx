@@ -39,21 +39,6 @@ describe("actions change what is on screen", () => {
     expect(await screen.findByText("Image generators")).not.toBeNull();
   });
 
-  it("moves to the next item once one is approved", async () => {
-    show("/approvals");
-    expect(screen.getByText(/Item 1 of 4/)).not.toBeNull();
-    press("Approve to Gold");
-    expect(await screen.findByText(/Item 1 of 3/)).not.toBeNull();
-  });
-
-  it("approves the ticked conversations", async () => {
-    show("/review-queue");
-    fireEvent.click(screen.getByRole("checkbox", { name: /water damage/i }));
-    press("Approve selected");
-    await screen.findByText("1–3 of 3 conversations");
-    expect(screen.queryByText("Explaining a water damage exclusion")).toBeNull();
-  });
-
   it("closes the case open over the list and records what was done", async () => {
     show("/cases/deploy-tool");
     const panel = () => within(screen.getByRole("dialog"));

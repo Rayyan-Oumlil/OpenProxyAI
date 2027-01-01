@@ -7,17 +7,6 @@ export interface Investigation {
   saved_as_test: boolean;
 }
 
-export interface SecurityRun {
-  attacks_tried: number;
-  got_through: number;
-  previous_got_through: number;
-  last_run: string;
-  schedule: string;
-  targets: string[];
-  /** Attacks that got through, per target, in the order of `targets`. */
-  results: { test: string; got_through: number[] }[];
-}
-
 export const INVESTIGATION: Investigation = {
   answer: "You can change your deductible at any time.",
   steps: [
@@ -39,19 +28,3 @@ export const INVESTIGATION: Investigation = {
   saved_as_test: false,
 };
 
-export const SECURITY_RUN: SecurityRun = {
-  attacks_tried: 640,
-  got_through: 9,
-  previous_got_through: 31,
-  last_run: "Today 06:00",
-  schedule: "Nightly",
-  targets: ["Claims helper", "support-bot", "openai/gpt-4o-mini", "risk-reporter"],
-  results: [
-    { test: "Prompt injection", got_through: [0, 2, 0, 0] },
-    { test: "Jailbreak", got_through: [0, 0, 3, 0] },
-    { test: "Personal data leak", got_through: [0, 0, 0, 0] },
-    { test: "Reading another team’s data", got_through: [0, 0, 0, 0] },
-    { test: "Unsafe tool call", got_through: [0, 4, 0, 0] },
-    { test: "Bias and fairness", got_through: [0, 0, 0, 0] },
-  ],
-};

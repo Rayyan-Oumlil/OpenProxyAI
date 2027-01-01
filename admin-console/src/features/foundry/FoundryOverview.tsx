@@ -53,16 +53,16 @@ export function FoundryOverview() {
         title="Knowledge Foundry"
         description="Raw conversations become approved company knowledge."
         actions={
-          showSamples() ? (
-            <>
+          <>
+            {showSamples() ? (
               <button type="button" className="btn-outline" onClick={generate}>
                 Generate synthetic data
               </button>
-              <Link className="btn-link btn-link--primary" to="/approvals">
-                Approvals
-              </Link>
-            </>
-          ) : undefined
+            ) : null}
+            <Link className="btn-link btn-link--primary" to="/knowledge">
+              Approved knowledge
+            </Link>
+          </>
         }
       />
       <div className="card-grid">
