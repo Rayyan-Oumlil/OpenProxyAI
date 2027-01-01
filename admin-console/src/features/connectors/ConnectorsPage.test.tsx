@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ConfirmProvider } from "../../components/ui/ConfirmDialog";
@@ -47,7 +48,9 @@ function renderPage() {
   return render(
     <QueryClientProvider client={client}>
       <ConfirmProvider>
-        <ConnectorsPage />
+        <MemoryRouter>
+          <ConnectorsPage />
+        </MemoryRouter>
       </ConfirmProvider>
     </QueryClientProvider>,
   );

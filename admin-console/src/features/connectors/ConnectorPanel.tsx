@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 
 import { DataTable, type Column } from "../../components/ui/DataTable";
 import { formatDate } from "../../lib/utils";
@@ -120,7 +121,7 @@ export function ConnectorPanel({ connector, busy, onUpdate, onNewVersion, onActi
           {connector.health_detail ?? "Not tested yet."}
           {connector.health_checked_at ? ` Checked ${formatDate(connector.health_checked_at)}.` : ""}
         </p>
-        <a href="/tool-rules">Tool rules</a>
+        <Link to="/tool-rules">Tool rules</Link>
       </div>
       <DataTable
         caption={`Tools of ${connector.name}`}
