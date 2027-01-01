@@ -1,25 +1,30 @@
 # OpenProxyAI website
 
-The marketing site (home, product, security, providers, pricing). React, TypeScript, Vite and Tailwind, deployed on Vercel. It is separate from the admin console in `../admin-console`.
+The marketing site, in English and French. Static pages built with Vite and deployed on Vercel. It is separate from the admin console in `../admin-console`.
 
 ```bash
 npm ci
-npm run dev      # local dev server
+npm run dev      # generate the pages and start the dev server
 npm run lint
-npm run build    # type-check and production build
+npm test
+npm run build    # generate, type-check and build
 ```
 
-Pages are in `src/pages`, composed from `src/sections`.
+## How a page is made
 
-## Search and sharing requirements (keep these through any redesign)
+| Where | What |
+|---|---|
+| `design/<Name>.dc.html` | The page as drawn on the design canvas: styles, markup and behaviour. `<Name>Fr` is the French version. |
+| `scripts/routes.mjs` | The address and title of each design file |
+| `scripts/build-pages.mjs` | Writes one pre-rendered page per address to `.site/` (not committed) |
+| `src/runtime.ts` | Runs a page's behaviour in the browser, and the analytics |
+| `public/images/site/` | Console pictures used by the pages |
 
-Each page is pre-rendered to static HTML at build time (`scripts/prerender.mjs`), then hydrated in the browser. The build writes `sitemap.xml` and per-page tags. When you change the UI:
+To change a page, replace its design file (or edit it) and rebuild. The dev server does not watch `design/`: run `npm run pages` after an edit.
 
-- **No browser APIs while rendering.** `window`, `document`, `matchMedia`, `Date.now()` and `Math.random()` may only be used inside `useEffect` or event handlers. Otherwise the server render fails or hydration warns. Render a stable first state, then update after mount.
-- **One `<h1>` per page**, with real text (not an image). Keep headings in order.
-- **Add every new route in two places:** the `Routes` in `src/App.tsx` and the `pages` list in `scripts/prerender.mjs` (title, description). The list also feeds the sitemap.
-- **Titles and descriptions** are set per page in `scripts/prerender.mjs`. Keep titles under about 60 characters and descriptions under about 160. If you change the `document.title` calls in the page components, keep them equal to the prerender titles.
-- **Do not hide copy behind tabs or click-to-load.** Content that exists only after a click is not indexed.
-- **Keep `public/robots.txt`, `public/llms.txt` and `public/og-image.png`.** Keep the 1200x630 share image up to date with the brand.
-- **Links between pages must be real anchors** (`<Link>` or `<a href>`), not click handlers.
-- After a redesign, run `npm run build`, open `dist/index.html` and confirm the page text is in the file, then check the site with a rich-results test and a share-preview check.
+## Rules the pages keep
+
+- No inline scripts or `on…` handlers: the Content-Security-Policy in `vercel.json` blocks them, and the build fails on them.
+- A link to a design page that has no address in `scripts/routes.mjs` fails the build.
+- A canvas image (`/_blob/…`) must be saved in `public/images/site` and listed in `build-pages.mjs`.
+- One `<h1>` per page. Keep `public/robots.txt`, `public/llms.txt` and `public/og-image.png`.
