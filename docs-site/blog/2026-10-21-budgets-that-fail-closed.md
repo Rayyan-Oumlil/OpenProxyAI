@@ -4,6 +4,8 @@ image: /img/blog/og/budgets-that-fail-closed.png
 title: "What should happen at 100% of an LLM budget? Choose it before it happens"
 tags: [engineering, product]
 description: "Hard stop, degrade to a cheaper model, or alert only: what each does to production traffic at 100% of a spend limit, and how OpenProxyAI gives you a clear stop with an early warning."
+topic: costs
+cover: /img/blog/covers/budgets-that-fail-closed.svg
 ---
 
 Every LLM budget has a moment when spend reaches the limit. Most teams set the number and never decide what happens next. So the behavior is whatever the tool does by default, found out during an incident. That is the wrong time to learn it.

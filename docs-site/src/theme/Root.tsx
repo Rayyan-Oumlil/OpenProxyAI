@@ -1,10 +1,13 @@
 import React, {useCallback, useEffect, useState} from 'react';
+import {useLocation} from '@docusaurus/router';
 
 import Search from '@site/src/components/design/Search';
 import {SearchContext} from '@site/src/components/design/SearchContext';
 
 /** Holds the search window, which the header and the home page both open. `od` carries the design's colours. */
 export default function Root({children}: {children: React.ReactNode}): React.JSX.Element {
+  // `bg` turns on the blog's styles (blog.css), archive and tag pages included.
+  const blog = useLocation().pathname.startsWith('/blog');
   const [searching, setSearching] = useState(false);
   const open = useCallback(() => setSearching(true), []);
   const close = useCallback(() => setSearching(false), []);
@@ -23,7 +26,7 @@ export default function Root({children}: {children: React.ReactNode}): React.JSX
 
   return (
     <SearchContext.Provider value={open}>
-      <div className="od">
+      <div className={blog ? 'od bg' : 'od'}>
         {children}
         {searching && <Search onClose={close} />}
       </div>

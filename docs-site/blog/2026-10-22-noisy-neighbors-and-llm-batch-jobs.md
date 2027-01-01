@@ -4,6 +4,8 @@ image: /img/blog/og/noisy-neighbors-and-llm-batch-jobs.png
 title: "Noisy neighbors: keep one team's batch job from starving everyone else"
 tags: [product, engineering]
 description: "A nightly enrichment job can eat the rate limit that your support chat needs. Here is how team ceilings, organization limits and a batch API with a cost cap keep one workload from crowding out the others."
+topic: costs
+cover: /img/blog/covers/noisy-neighbors-and-llm-batch-jobs.svg
 ---
 
 At 9:00 a.m. the support team's chat assistant starts returning errors. Nothing is wrong with it. At 8:55 the data team started a job that sends ten thousand documents through the same model, using the same shared limits. Cloud engineers know this as the noisy neighbor problem: one tenant's heavy work makes the shared resource slow or unavailable for everyone else. LLM traffic has it too, and the fix is the same idea: give each workload its own ceiling, and give heavy work a different lane.

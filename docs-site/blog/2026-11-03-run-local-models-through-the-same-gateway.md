@@ -4,6 +4,8 @@ image: /img/blog/og/run-local-models-through-the-same-gateway.png
 title: "Run local models through the same gateway, with the same policies and budgets"
 tags: [product, security]
 description: "Ollama, vLLM and other self-hosted endpoints can sit behind the same OpenAI-compatible API as your cloud models, with the same policy checks, budgets and audit trail, and a clearance level for sensitive data."
+topic: start
+cover: /img/blog/covers/run-local-models-through-the-same-gateway.svg
 ---
 
 Some prompts should never leave your network. Customer records, health data and internal source code are common examples. Many teams answer that with a model they run themselves, using Ollama or vLLM. Then a second problem appears: the local model lives outside the controls everything else has. No budget, no audit trail, no policy, and applications need separate code to reach it. You can instead put it behind the same gateway as your cloud models. This post shows how, and how to make sure sensitive requests only ever reach it.

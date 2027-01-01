@@ -4,6 +4,8 @@ image: /img/blog/og/owasp-top-10-for-agentic-applications.png
 title: "OWASP's Top 10 for Agentic Applications: the five risks a gateway can reduce"
 tags: [security, product]
 description: "OWASP published its first Top 10 for Agentic Applications on December 9, 2025. Here is what the list says, and which of its risks a gateway's keys, tool rules, pinning, limits and audit trail help with."
+topic: agents
+cover: /img/blog/covers/owasp-top-10-for-agentic-applications.svg
 ---
 
 On December 9, 2025, the OWASP GenAI Security Project published the OWASP Top 10 for Agentic Applications. It is a peer-reviewed list of the biggest security risks for AI systems that plan, call tools and act on other systems. If your teams are moving from chatbots to agents, this is the list your security review will start quoting. This post summarizes it, then maps the risks a gateway can really help with, and says where a gateway is not the right tool.

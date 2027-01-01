@@ -4,6 +4,8 @@ image: /img/blog/og/when-to-use-the-batch-api.png
 title: "When to push LLM work into the batch API, and what changes when you do"
 tags: [engineering, product]
 description: When a pile of LLM calls belongs in a batch job instead of a loop, and how OpenProxyAI's batch API gives that work a start, an end, a cost ceiling and full policy coverage on every line.
+topic: costs
+cover: /img/blog/covers/when-to-use-the-batch-api.svg
 ---
 
 Some LLM work does not need an answer in two seconds. Summarizing last quarter's tickets, tagging a document archive, running a prompt over a test set: these are piles of calls, and nobody is waiting on any single one. A script with a loop works until it hits a rate limit, forgets what it already paid for, or keeps going after the budget is gone. A batch job gives that pile a start, an end and a cost ceiling.

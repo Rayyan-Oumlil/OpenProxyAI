@@ -4,6 +4,8 @@ image: /img/blog/og/classification-markings-in-prompts.png
 title: "Classification markings in prompts: keep what must not leave the boundary"
 tags: [security, product]
 description: "Documents carry markings such as Internal Use Only or Top Secret. Use blocked phrases and data classes to stop marked text at the gateway, avoid false positives, and roll the rules out in log-only first."
+topic: rules
+cover: /img/blog/covers/classification-markings-in-prompts.svg
 ---
 
 Most sensitive documents say so on the page. A footer reads "Internal use only". A header reads "Confidential". In some organizations the marking is a formal label with rules attached. Then someone pastes a paragraph into a chat prompt, and the marking travels with it to a model provider. The text already told you it should not go there. A gateway can listen. Here is how to turn markings into two controls: a hard stop for phrases that must never leave, and a data class that decides which models may see the rest.

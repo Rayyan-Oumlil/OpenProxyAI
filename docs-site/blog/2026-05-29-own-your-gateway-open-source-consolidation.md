@@ -4,6 +4,8 @@ image: /img/blog/og/own-your-gateway.png
 title: "Open source gateways and consolidation: why owning yours matters"
 tags: [architecture, product]
 description: "Portkey open-sourced its gateway in March 2026, and Palo Alto Networks closed its acquisition of Portkey in May. What it means for teams that put one service in front of every model call."
+topic: compare
+cover: /img/blog/covers/own-your-gateway.svg
 ---
 
 Two announcements in the AI gateway space landed two months apart. On March 24, 2026, Portkey announced that its gateway is fully open source. On May 29, 2026, Palo Alto Networks announced it had closed the acquisition of Portkey. Both are facts worth knowing, and neither is a reason to pick or avoid any product. They do point at a question every platform and security lead should answer: who controls the service that sees all of your prompts?

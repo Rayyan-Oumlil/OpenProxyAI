@@ -3,6 +3,8 @@ slug: four-milliseconds
 title: What actually happens in the milliseconds before your LLM call
 tags: [engineering, architecture]
 description: A request to gpt-4o passes through six stages before it ever reaches OpenAI. Here is what each one does, and why the order is not arbitrary.
+topic: start
+cover: /img/blog/covers/four-milliseconds.svg
 ---
 
 "Adds a few milliseconds of overhead" is the kind of line that shows up in every proxy's marketing copy. It undersells what is happening in that window. Six things happen, in a specific order, and the order is load-bearing: get it wrong and you either serve a cached answer to a request that policy should have refused, or you pay for cache infrastructure you cannot actually use.

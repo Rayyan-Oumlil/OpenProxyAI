@@ -4,6 +4,8 @@ image: /img/blog/og/self-hosted-llm-gateway-guide.png
 title: "Self-hosted LLM gateway: what it is, when you need one, how to choose"
 tags: [architecture, product]
 description: "A plain guide to the self-hosted LLM gateway: what it does, why teams run their own, what to expect from one, eight questions to evaluate it, and how to try OpenProxyAI in about five minutes."
+topic: start
+cover: /img/blog/covers/self-hosted-llm-gateway-guide.svg
 ---
 
 An LLM gateway (also called an LLM proxy or AI gateway) is a service that sits between your applications and the language model providers they call, so that every request passes through one controlled point. A self-hosted LLM gateway is one you run yourself, in your own cloud account or data center, so prompts, keys and logs never pass through a vendor's servers. It gives you one endpoint for every model, plus policy, budgets, caching, failover and an audit trail in one place. This guide explains when that matters and how to choose one.

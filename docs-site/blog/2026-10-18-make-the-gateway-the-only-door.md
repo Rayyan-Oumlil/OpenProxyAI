@@ -4,6 +4,8 @@ image: /img/blog/og/make-the-gateway-the-only-door.png
 title: "Make the gateway the only door to your AI providers"
 tags: [security, architecture]
 description: "A gateway only governs the traffic that goes through it. Here is how to close the side doors with network egress rules, and how OpenProxyAI keeps the front door worth using."
+topic: security
+cover: /img/blog/covers/make-the-gateway-the-only-door.svg
 ---
 
 A gateway can only enforce policy on requests it sees. If a team can still reach a model provider directly from their service, from a laptop script or from a notebook, then budgets, guardrails and audit logs cover only the traffic that behaves. The fix is not another policy. It is making the gateway the only route that works. This post covers the network rules that do that, the gateway-side controls that make the front door easy to use, and a short way to check that no side door is left.

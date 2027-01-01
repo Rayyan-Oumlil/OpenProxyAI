@@ -3,6 +3,8 @@ slug: openproxyai-vs-langchain
 title: "OpenProxyAI vs. LangChain: this isn't actually a competitor comparison"
 tags: [product, architecture]
 description: LangChain vs OpenProxyAI shows up in search often enough that it's worth answering directly — the honest answer is that they sit at different layers, and most teams running LangChain in production want something like OpenProxyAI underneath it, not instead of it.
+topic: compare
+cover: /img/blog/covers/openproxyai-vs-langchain.svg
 ---
 
 "LangChain vs. OpenProxyAI" is a comparison that gets searched for more than it should exist, because the two aren't really alternatives — they solve problems at different layers of the stack, and understanding why clarifies both products better than a feature-by-feature table would.

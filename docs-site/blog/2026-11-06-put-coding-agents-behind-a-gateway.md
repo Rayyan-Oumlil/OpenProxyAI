@@ -4,6 +4,8 @@ image: /img/blog/og/put-coding-agents-behind-a-gateway.png
 title: "Put your coding agents behind a gateway: budgets, visibility and policy"
 tags: [product, security]
 description: "Coding assistants in the IDE and the terminal send your code to a model all day. Point them at one OpenAI-compatible endpoint to get per-team budgets, a usage log and policy, without changing the tool."
+topic: agents
+cover: /img/blog/covers/put-coding-agents-behind-a-gateway.svg
 ---
 
 Coding assistants are the fastest-spreading AI tool in most engineering teams. Each developer has a key, a plan or a personal account, and nobody can answer simple questions. How much are we spending? Which models see our code? Did someone paste a secret into a prompt? A gateway answers these by sitting between the tool and the model. If your coding tool lets you set a custom OpenAI-compatible base URL, putting it behind OpenProxyAI is a settings change.

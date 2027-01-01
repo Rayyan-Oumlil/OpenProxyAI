@@ -3,6 +3,8 @@ slug: build-vs-buy-llm-gateway
 title: "Build vs. buy an LLM gateway: what the first six months actually look like"
 tags: [architecture, engineering]
 description: The pricing page version of this argument is a table. This is the longer version — what actually happens, month by month, when a team decides to build their own instead of buying one.
+topic: compare
+cover: /img/blog/covers/build-vs-buy-llm-gateway.svg
 ---
 
 "We'll just build a thin wrapper around the OpenAI SDK" is one of the most common founding decisions in a codebase, and for the first few weeks it's completely correct. The wrapper stays thin for a surprisingly long time. Then something happens — a second provider gets added, a security review asks about PII, finance asks for a cost breakdown by team — and the wrapper stops being thin.

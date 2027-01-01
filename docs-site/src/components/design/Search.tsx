@@ -1,5 +1,8 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
-import {useHistory} from '@docusaurus/router';
+import {useHistory, useLocation} from '@docusaurus/router';
+
+import {START_HERE, topicName} from '@site/src/components/blog/topics';
+import {usePosts} from '@site/src/components/blog/usePosts';
 
 import {whereIs} from './nav';
 import {searchPages} from './searchPages';
@@ -28,13 +31,17 @@ function marked(text: string, query: string): React.ReactNode {
   );
 }
 
-/** The search window. The index is built with the site: see src/plugins/searchIndex.mjs. */
+/** The search window: over the blog on blog pages, over the docs elsewhere. Indexes: src/plugins/searchIndex.mjs. */
 export default function Search({onClose}: {onClose: () => void}): React.JSX.Element {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const history = useHistory();
-  const {pages, failed, load} = useSearchIndex();
+  const blog = useLocation().pathname.startsWith('/blog');
+  const posts = usePosts();
+  const {pages, failed, load} = useSearchIndex(blog ? '/blog-search.json' : '/search-index.json');
+  const label = blog ? 'Search every post' : 'Search the docs';
+  const things = blog ? 'post' : 'page';
 
   useEffect(() => {
     load();
@@ -42,7 +49,19 @@ export default function Search({onClose}: {onClose: () => void}): React.JSX.Elem
   }, [load]);
 
   const hits: Hit[] = useMemo(() => {
+    const whereOf = (href: string) => {
+      const path = href.split('#')[0];
+      if (!blog) return whereIs(path)?.tab.name ?? '';
+      const post = posts.find((item) => item.permalink === path);
+      return post ? topicName(post.topic) : '';
+    };
     if (!query.trim()) {
+      if (blog) {
+        return START_HERE.flatMap(([slug]) => {
+          const post = posts.find((item) => item.slug === slug);
+          return post ? [{href: post.permalink, title: post.title, where: topicName(post.topic), text: post.description}] : [];
+        });
+      }
       return POPULAR.flatMap((href) => {
         const found = whereIs(href);
         return found ? [{href, title: found.page.label, where: found.tab.name, text: found.group}] : [];
@@ -53,17 +72,17 @@ export default function Search({onClose}: {onClose: () => void}): React.JSX.Elem
       .map((result) => ({
         href: result.href,
         title: result.heading ? `${result.title}: ${result.heading}` : result.title,
-        where: whereIs(result.href.split('#')[0])?.tab.name ?? '',
+        where: whereOf(result.href),
         text: marked(result.excerpt, query),
       }));
-  }, [pages, query]);
+  }, [blog, posts, pages, query]);
 
   function status(): string {
-    if (!query.trim()) return 'Most read';
+    if (!query.trim()) return blog ? 'Good first reads' : 'Most read';
     if (failed) return 'Search could not load. Check your connection and type again.';
     if (!pages) return 'Searching…';
-    if (hits.length === 0) return 'No page has these words. Try a shorter search.';
-    return `${hits.length} ${hits.length === 1 ? 'page' : 'pages'}`;
+    if (hits.length === 0) return `No ${things} has these words. Try a shorter search.`;
+    return `${hits.length} ${hits.length === 1 ? things : `${things}s`}`;
   }
 
   function follow(href: string): void {
@@ -84,13 +103,13 @@ export default function Search({onClose}: {onClose: () => void}): React.JSX.Elem
 
   return (
     <div className="ov" onClick={(event) => event.target === event.currentTarget && onClose()} onKeyDown={onKeyDown}>
-      <div className="sp" role="dialog" aria-modal="true" aria-label="Search the docs">
+      <div className="sp" role="dialog" aria-modal="true" aria-label={label}>
         <div className="si">
           <input
             ref={input}
             type="text"
-            aria-label="Search the docs"
-            placeholder="Search the docs"
+            aria-label={label}
+            placeholder={label}
             autoComplete="off"
             spellCheck={false}
             value={query}

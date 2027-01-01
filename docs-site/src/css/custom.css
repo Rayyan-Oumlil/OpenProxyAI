@@ -90,106 +90,32 @@ html[data-theme='dark'] {
 @media (max-width: 860px) { .od .mn h1 { font-size: 33px; } }
 @media (min-width: 861px) { .od .mo { display: none; } .od .dr { display: none; } }
 
-.blog-wrapper .od h1 { font-weight: 500; letter-spacing: -0.03em; }
-.od .pagination-nav__link { border-radius: 14px; }
-
-/* ---------- 9. Blog post ---------- */
-.blog-post-page .container {
-  max-width: 72rem;
-  margin-top: var(--op-space-6) !important;
-  margin-bottom: var(--op-space-12) !important;
-}
-
-.blog-post-page main.col {
-  flex: 1 1 0;
-  min-width: 0;
-  max-width: none;
-  margin-left: 0;
-}
-
-.blog-post-page main > article,
-.blog-post-page main > .pagination-nav {
-  max-width: var(--op-measure-post);
-  margin-right: auto;
-  margin-left: auto;
-}
-
-.blog-post-page .markdown {
-  font-size: 1.0625rem;
-  line-height: 1.75;
-}
-
-.blog-post-page .row > .col--2 {
-  flex: 0 0 15rem;
-  max-width: 15rem;
-}
-
-.blog-post-page article > footer {
-  margin-top: var(--op-space-12);
-  padding-top: var(--op-space-6);
-  border-top: 1px solid var(--op-border);
-  font-size: 0.875rem;
-  color: var(--op-text-subtle);
-}
-
-.blog-post-page article > footer b {
-  font-weight: 500;
-}
-
-.blog-post-page article > footer ul {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: var(--op-space-2);
-  margin: 0 0 0 var(--op-space-2);
-  vertical-align: middle;
-}
-
-.blog-post-page article > footer li {
-  margin: 0;
-}
-
-.blog-post-page article > footer li a {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  min-height: 32px;
-  padding: 0 var(--op-space-3);
-  border: 1px solid var(--op-border-strong);
-  border-radius: 999px;
-  color: var(--op-text);
-  font-size: 0.8125rem;
-  text-decoration: none;
-  transition: border-color var(--op-transition), color var(--op-transition);
-}
-
-/* Visual height stays 32px; the tap area is 44px. */
-.blog-post-page article > footer li a::after {
-  position: absolute;
-  inset: -6px 0;
-  content: '';
-}
-
-.blog-post-page article > footer li a:hover {
-  border-color: var(--op-text-subtle);
-  color: var(--op-text-strong);
-}
 
 
 /* Headings take their section's colour (the dark band), and links in text look like links. */
 .od h1, .od h2, .od h3 { color: inherit; }
 .od .markdown .sc a:not(.hash-link) { color: var(--link); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--link) 35%, transparent); text-underline-offset: 3px; }
 
-/* Blog posts are plain Markdown: they keep bullets and visible links. */
-.blog-wrapper .od .markdown ul { list-style: disc; }
-.blog-wrapper .od .markdown ol { list-style: decimal; }
-.blog-wrapper .od .markdown a:not(.hash-link) { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
 
 /* The theme's table of contents measures `.navbar`, so the header carries the class without its look. */
 .od .hd.navbar { display: block; height: auto; padding: 0; box-shadow: none; }
 
 /* The theme's main wrapper is a flex column: without a width, a page shrinks to its widest line. */
 .od .pg, .od .hm { width: 100%; }
-.blog-wrapper .od .markdown > * { margin-bottom: 1.25rem; }
-.blog-wrapper .od .markdown > h2 { margin-top: 2.25rem; margin-bottom: 0.75rem; }
-.blog-wrapper .od .markdown > h3 { margin-top: 1.75rem; margin-bottom: 0.5rem; }
-.blog-wrapper .od .markdown li + li { margin-top: 0.4rem; }
+
+/* Blog posts are plain Markdown inside the design's article. */
+.od.bg .sc .l > * { margin-bottom: 1.1em; }
+.od.bg .sc .l > h2 { margin: 2em 0 0.6em; font-size: 28px; line-height: 1.2; scroll-margin-top: 90px; }
+.od.bg .sc .l > h3 { margin: 1.6em 0 0.5em; font-size: 21px; line-height: 1.3; scroll-margin-top: 90px; }
+.od.bg .sc .l > h2:first-child { margin-top: 0; }
+.od.bg .sc .l > figure { margin: 1.8em 0; }
+.od.bg .sc .l ul { list-style: disc; padding-left: 22px; }
+.od.bg .sc .l ol { list-style: decimal; padding-left: 22px; }
+.od.bg .sc .l li + li { margin-top: 0.4em; }
+.od.bg .pc[hidden] { display: none; }
+.od.bg .gd > .pc[hidden] { display: none; }
+.od.bg .toc .cp { display: inline-flex; }
+@media (min-width: 861px) { .od.bg .bd .mo { display: none; } }
+/* The theme's wrapper is a flex column, so each page says how wide it is. */
+.od.bg .bh, .od.bg main { width: 100%; }
+.od.bg main { min-width: 0; }

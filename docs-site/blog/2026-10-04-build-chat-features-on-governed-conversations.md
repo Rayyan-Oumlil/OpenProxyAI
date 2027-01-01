@@ -4,6 +4,8 @@ image: /img/blog/og/build-chat-features-on-governed-conversations.png
 title: "Build chat features on conversations the gateway governs for you"
 tags: [product, engineering]
 description: "Let the gateway keep chat history, share it with a team, stream answers, and decide which earlier messages each model may see, so your app does not have to build any of that safely by itself."
+topic: start
+cover: /img/blog/covers/build-chat-features-on-governed-conversations.svg
 ---
 
 Every team that ships a chat feature ends up building the same plumbing: where history lives, who can read it, how to stream answers, and what happens when the user switches models. Then a security review asks the hard question. If message three held something confidential and message four goes to a different model, who checked that the model should see message three? OpenProxyAI can keep the conversation for you and answer that question by design.

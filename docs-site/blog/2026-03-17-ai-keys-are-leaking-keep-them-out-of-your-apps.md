@@ -4,6 +4,8 @@ image: /img/blog/og/ai-keys-are-leaking-keep-them-out-of-your-apps.png
 title: "AI service keys leaked 81% more in 2025. Keep provider keys out of your apps"
 tags: [security, product]
 description: "GitGuardian's State of Secrets Sprawl 2026 counts 1,275,105 leaked AI service secrets in 2025, up 81%. Here is how a gateway keeps provider keys out of apps and makes the keys apps do hold short-lived and revocable."
+topic: security
+cover: /img/blog/covers/ai-keys-are-leaking-keep-them-out-of-your-apps.svg
 ---
 
 GitGuardian published its State of Secrets Sprawl 2026 report on March 17, 2026. The headline for anyone building with LLMs: secrets tied to AI services reached 1,275,105 in 2025, up 81% from the year before. Eight of the ten fastest-growing kinds of leaked secret were AI related. Every one of those keys started life in someone's app, script or config file. The fix is not a better habit. It is fewer places where a key can live.

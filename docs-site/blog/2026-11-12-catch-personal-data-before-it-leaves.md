@@ -4,6 +4,8 @@ image: /img/blog/og/catch-personal-data-before-it-leaves.png
 title: "Catch personal data before it leaves: PII checks you can trust before you enforce"
 tags: [security, product]
 description: "Detect emails, card numbers and ID numbers in prompts before they reach a model provider. Start in log-only mode, move to enforce when the hits look right, and give users a refusal they can understand."
+topic: security
+cover: /img/blog/covers/catch-personal-data-before-it-leaves.svg
 ---
 
 Someone pastes a customer email thread into a chat box. Someone else sends a support ticket with a card number to a summarizer. Nobody meant harm, and the personal data (often called PII, for personally identifiable information) is now at a third-party model provider. You cannot train every employee to never do this, and you cannot review every prompt by hand. What you can do is check each request on its way out. OpenProxyAI does this at the gateway, so every application gets the same protection without changing its code.

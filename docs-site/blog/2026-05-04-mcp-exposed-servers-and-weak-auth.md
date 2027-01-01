@@ -4,6 +4,8 @@ image: /img/blog/og/mcp-exposed-servers-and-weak-auth.png
 title: "CSA on the MCP security crisis: how to put tool servers behind one door"
 tags: [security, architecture]
 description: "A Cloud Security Alliance research note dated May 4, 2026 describes exposed MCP servers, optional authentication and unguarded tool definitions. Here is what it says and how OpenProxyAI's MCP gateway answers each point."
+topic: agents
+cover: /img/blog/covers/mcp-exposed-servers-and-weak-auth.svg
 ---
 
 The Cloud Security Alliance (CSA) published a research note on May 4, 2026 titled "MCP Security Crisis: Systemic Design Flaws in AI Agent Infrastructure." It collects findings from several security teams about the Model Context Protocol (MCP), the standard that lets AI agents call tools. The headline is simple: many MCP servers are reachable, many have no authentication, and the protocol has few built-in defenses against a tool that changes or lies. This post covers what the note says and how to put your tool servers behind one governed door.

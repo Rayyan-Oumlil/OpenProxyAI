@@ -3,6 +3,8 @@ slug: openproxyai-vs-kong-ai-gateway
 title: "OpenProxyAI vs. Kong AI Gateway: AI-native vs. API gateway plus AI plugins"
 tags: [product, architecture]
 description: Kong AI Gateway extends a general-purpose API gateway you may already be running. OpenProxyAI was built for exactly one job. That difference in starting point shows up in who each is the better fit for.
+topic: compare
+cover: /img/blog/covers/openproxyai-vs-kong-ai-gateway.svg
 ---
 
 Kong AI Gateway is a genuinely capable product, and the comparison with OpenProxyAI mostly comes down to a starting-point question: are you extending API infrastructure you already run, or standing up something new and AI-specific from scratch.

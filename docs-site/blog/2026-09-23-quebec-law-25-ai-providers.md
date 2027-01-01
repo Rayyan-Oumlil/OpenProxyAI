@@ -4,6 +4,8 @@ image: /img/blog/og/quebec-law-25-ai-providers.png
 title: "Quebec's Law 25 and AI providers: what to settle before personal data leaves"
 tags: [security, product]
 description: "Since 22 September 2023, key Law 25 rules apply, including a privacy impact assessment before personal information leaves Quebec. A neutral guide for teams that send prompts to AI providers."
+topic: rules
+cover: /img/blog/covers/quebec-law-25-ai-providers.svg
 ---
 
 On 22 September 2023, a major set of Law 25 provisions took effect in Quebec. The Commission d'accès à l'information, the province's privacy regulator, announced it the same day. One rule matters a lot to teams that use AI models: before personal information is communicated outside Quebec, the organization must carry out a privacy impact assessment. Many AI providers process prompts outside Quebec. This post explains the rule in plain words, then shows how a gateway helps you know what is being sent and where. It is general information, not legal advice.

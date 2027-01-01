@@ -3,6 +3,8 @@ slug: row-level-security-by-construction
 title: "Row-level security: making data leaks impossible by construction"
 tags: [security, engineering]
 description: Application-level tenant isolation only works if every query remembers to filter correctly, forever. OpenProxyAI moves that guarantee into the database instead.
+topic: security
+cover: /img/blog/covers/row-level-security-by-construction.svg
 ---
 
 Every multi-tenant system has to answer the same question: what stops a bug in organization A's code path from returning organization B's data? The conventional answer is discipline: every query gets a `WHERE org_id = ?` clause, added by convention, reviewed in code review, hopefully never forgotten.

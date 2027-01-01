@@ -1,17 +1,15 @@
 import React, {isValidElement} from 'react';
 import MDXComponents from '@theme-original/MDXComponents';
-import {useLocation} from '@docusaurus/router';
 
 import CodeCard, {type CodeTab} from '@site/src/components/design/CodeCard';
 import Flow from '@site/src/components/design/Flow';
 
 const NAMES: Record<string, string> = {bash: 'Shell', sh: 'Shell', shell: 'Shell', python: 'Python', py: 'Python', json: 'JSON', yaml: 'YAML', yml: 'YAML', typescript: 'TypeScript', ts: 'TypeScript', javascript: 'JavaScript', js: 'JavaScript', sql: 'SQL', env: 'Environment', text: 'Text'};
 
-/** Blog posts keep the theme's blocks (their diagrams are mermaid); docs pages use the design's. */
+/** Docs and blog code both use the design's card. */
 function Pre(props: React.ComponentProps<'pre'>): React.JSX.Element {
-  const {pathname} = useLocation();
   const child = props.children;
-  if (pathname.startsWith('/blog') || !isValidElement<{className?: string; children?: unknown}>(child)) {
+  if (!isValidElement<{className?: string; children?: unknown}>(child)) {
     const Original = MDXComponents.pre as React.ComponentType<React.ComponentProps<'pre'>>;
     return <Original {...props} />;
   }

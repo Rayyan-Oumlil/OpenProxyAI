@@ -4,6 +4,8 @@ image: /img/blog/og/overlapping-ai-outages-failover-plan.png
 title: "Several AI services failed on September 3: a failover plan that holds up"
 tags: [architecture, engineering]
 description: "On September 3, 2026, ChatGPT, Claude and Grok had overlapping outages, with Gemini users also reporting problems. What the reports say, what they do not, and how to build an approved fallback plan."
+topic: models
+cover: /img/blog/covers/overlapping-ai-outages-failover-plan.svg
 ---
 
 On September 3, 2026, several of the best-known AI services had trouble on the same morning. eWeek called the overlap rare. The reports do not show a common cause, and each provider gave a different explanation. Still, the morning is a useful reminder for anyone with an AI feature in production: one provider being down is a plan, and several being down at once is a test of the plan.

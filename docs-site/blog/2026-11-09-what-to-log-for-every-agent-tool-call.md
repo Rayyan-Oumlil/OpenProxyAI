@@ -4,6 +4,8 @@ image: /img/blog/og/what-to-log-for-every-agent-tool-call.png
 title: "What to log for every agent tool call, and where OpenProxyAI records it"
 tags: [security, engineering]
 description: "A tool call by an agent should leave a record that answers who, under what permission, with which tool version, what the policy decided and what it cost. Here is the minimum, mapped to OpenProxyAI."
+topic: agents
+cover: /img/blog/covers/what-to-log-for-every-agent-tool-call.svg
 ---
 
 When an agent sends an email, opens a ticket or deletes a file, someone will eventually ask what happened and why it was allowed. If the answer is "we think the agent did it", you have a logging gap. A good tool call record is small and specific. It answers five questions, and you can write them down before you build anything. This post lists them, explains why each one earns its place, and shows what OpenProxyAI records for each tool call that passes through its MCP gateway.

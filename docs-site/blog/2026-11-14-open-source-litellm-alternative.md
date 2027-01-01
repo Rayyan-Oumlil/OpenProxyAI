@@ -4,6 +4,8 @@ image: /img/blog/og/open-source-litellm-alternative.png
 title: "Looking for a self-hosted LiteLLM alternative? Eight questions to ask"
 tags: [product, architecture]
 description: "LiteLLM is a widely used open-source proxy and SDK. If security, finance or compliance now has a say in AI usage, here are eight questions to ask any gateway, and how OpenProxyAI answers each."
+topic: compare
+cover: /img/blog/covers/open-source-litellm-alternative.svg
 ---
 
 LiteLLM is a widely used open-source proxy and SDK. It gives developers one OpenAI-style interface across many providers, and for a single team that is often all that is needed. So why do people search for an alternative? Usually because the audience changed. A security lead, a finance partner or an auditor joined the conversation, and the question moved from "can we call many models?" to "who may call which model, with what data, at what cost, and where is the evidence?" This guide gives you eight questions to ask any gateway, including ours.

@@ -4,6 +4,8 @@ image: /img/blog/og/sso-and-scim-for-ai-access.png
 title: "SSO and SCIM for AI access: onboard and offboard through your IdP"
 tags: [security, product]
 description: "Give people access to AI models through the identity provider you already run. Sign-in through SSO, automatic accounts and instant offboarding through SCIM, with roles that provisioning can never escalate."
+topic: security
+cover: /img/blog/covers/sso-and-scim-for-ai-access.svg
 ---
 
 Access to AI models spreads quickly: a console login here, an API key there, a shared account that nobody owns. When someone leaves, you find out months later that their key still works. The fix is the one you already use for every other tool: let your identity provider decide who has access. OpenProxyAI supports single sign-on (SSO) for sign-in and SCIM for automatic account creation and deactivation. SCIM is the standard that lets an identity provider create, update and deactivate accounts in other systems.

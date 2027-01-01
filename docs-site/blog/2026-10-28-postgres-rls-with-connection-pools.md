@@ -4,6 +4,8 @@ image: /img/blog/og/postgres-rls-with-connection-pools.png
 title: "Row-level security and connection pools: the mistakes that leak across tenants"
 tags: [security, engineering]
 description: "Row-level security is easy to demo and easy to get wrong behind a connection pool. How OpenProxyAI keeps every tenant's data scoped to the request, even when connections are shared."
+topic: security
+cover: /img/blog/covers/postgres-rls-with-connection-pools.svg
 ---
 
 Row-level security (RLS) is easy to demo and easy to get wrong in production. The demo uses one connection and one tenant. Production uses a pool, where one database connection serves tenant A now and tenant B a moment later. Most RLS leaks come from that gap: a setting that outlived its request, a role that skips the policy, or a background job that nobody scoped. This post covers what OpenProxyAI does about each. It builds on the earlier post [Row-level security: making data leaks impossible by construction](/blog/row-level-security-by-construction), which explains why the boundary belongs in the database.

@@ -4,6 +4,8 @@ image: /img/blog/og/python-sdk-real-streaming.png
 title: "Real streaming in the Python SDK, token by token"
 tags: [engineering]
 description: How the OpenProxyAI Python SDK streams chat completions token by token, in both sync and async clients, and what SDK authors should test against a real connection.
+topic: models
+cover: /img/blog/covers/python-sdk-real-streaming.svg
 ---
 
 Streaming is the feature users feel most. A model starts answering and the words appear as they are generated. The OpenProxyAI Python SDK supports it in both the sync and the async client: set `stream=True` and you receive every chunk, in order, as it arrives. This post explains what makes streaming different from an ordinary call, how the SDK handles it, and what we verify against a live model.

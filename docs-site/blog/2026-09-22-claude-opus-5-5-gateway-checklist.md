@@ -4,6 +4,8 @@ image: /img/blog/og/claude-opus-5-5-gateway-checklist.png
 title: "Claude Opus 5.5 is out: a launch-day checklist for your gateway"
 tags: [product, engineering]
 description: "Anthropic released Claude Opus 5.5 on 22 September 2026 at lower prices. Here is how a platform team can add a new model safely: registry, data classes, a small canary, evaluation and budgets."
+topic: models
+cover: /img/blog/covers/claude-opus-5-5-gateway-checklist.svg
 ---
 
 On 22 September 2026, Anthropic announced Claude Opus 5.5, the first model in its Claude 5.5 family. Anthropic says it costs 40 percent less to run than Opus 5 on typical workloads, with lower per-token prices. Every launch like this sets off the same internal debate: switch everyone today, or wait. A gateway turns that debate into a controlled rollout. This post covers what Anthropic announced and the five steps a platform team can follow, from registry entry to wider traffic.

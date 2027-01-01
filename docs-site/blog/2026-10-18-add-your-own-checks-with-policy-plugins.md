@@ -4,6 +4,8 @@ image: /img/blog/og/add-your-own-checks-with-policy-plugins.png
 title: "Add your own checks to the gateway with sandboxed policy plugins"
 tags: [security, product]
 description: "Block project codenames, internal ticket formats or any rule only your company knows. Write a small WebAssembly module, upload it, and it runs on every request in a sandbox that can only add restrictions."
+topic: security
+cover: /img/blog/covers/add-your-own-checks-with-policy-plugins.svg
 ---
 
 Built-in policy covers what most companies need: which models are allowed, keywords, personal data and prompt injection. Then a security lead says, "We also never want our acquisition codenames to leave the building," or "Block anything that looks like a customer account number in our format." No product ships that rule, because only you know it. Policy plugins let you add it yourself, without waiting for a release and without giving untrusted code any power over the gateway.

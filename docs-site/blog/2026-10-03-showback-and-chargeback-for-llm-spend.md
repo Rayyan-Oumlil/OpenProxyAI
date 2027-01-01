@@ -4,6 +4,8 @@ image: /img/blog/og/showback-and-chargeback-for-llm-spend.png
 title: "Showback and chargeback for LLM spend: label every request, report by team"
 tags: [product, engineering]
 description: "Turn one shared AI invoice into a per-team report. Tag requests with labels, tie keys and users to teams, set monthly budgets, and pull spend by team, user, key and model for finance."
+topic: costs
+cover: /img/blog/covers/showback-and-chargeback-for-llm-spend.svg
 ---
 
 The provider invoice says you spent a lot on AI last month. Finance wants to know which department owes what. Engineering shares two provider keys across six services and has no way to split the number. This is the usual starting point, and it is fixable without asking every team to change how it works. Because every request already passes through the gateway, each one can carry a team, a user, a key and a few labels of your choosing. That is all showback and chargeback need.

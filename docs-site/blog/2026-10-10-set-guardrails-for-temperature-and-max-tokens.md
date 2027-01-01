@@ -4,6 +4,8 @@ image: /img/blog/og/set-guardrails-for-temperature-and-max-tokens.png
 title: "Set guardrails for temperature and max tokens, once, for every team"
 tags: [product, engineering]
 description: "Let apps ask for creativity, reasoning depth and answer length in plain words, and set organization defaults and a ceiling. A runaway temperature or a huge max_tokens stops being a billing surprise."
+topic: models
+cover: /img/blog/covers/set-guardrails-for-temperature-and-max-tokens.svg
 ---
 
 Every model provider has its own knobs for how creative an answer is, how long it can be and how hard the model thinks. Applications set them in a dozen places, and any one of them can quietly drive cost or quality in the wrong direction. A copied snippet with a very high temperature, or an answer length set far above what the feature needs, is easy to miss in review. OpenProxyAI gives you two things: a provider-neutral way to ask for behavior, and an organization-level ceiling that no caller can go above.

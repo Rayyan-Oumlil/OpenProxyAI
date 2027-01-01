@@ -51,3 +51,11 @@ The docs follow the "OpenProxyAI docs" design canvas. Pages are still written in
 - `src/data/nav.json` is the order of the header, sidebar and home page. Add a new page there.
 - `src/data/flows.json` replaces the mermaid diagrams of the same page; `examples.json` adds language tabs.
 
+## Blog
+
+The blog follows its own design canvas (`src/css/blog.css`). A new post is a Markdown file in `blog/` and needs two extra front matter lines, or the build stops:
+
+- `topic`: `start`, `models`, `costs`, `security`, `agents`, `rules` or `compare`
+- `cover`: a 480×300 SVG in `static/img/blog/covers/`, with its moving copy beside it as `<name>.live.svg`
+
+A mermaid diagram can be replaced by a drawn SVG through `src/data/blog-diagrams.json`.

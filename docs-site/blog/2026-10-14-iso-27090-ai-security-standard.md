@@ -4,6 +4,8 @@ image: /img/blog/og/iso-27090-ai-security-standard.png
 title: "ISO/IEC 27090 is out: security guidance for AI systems, and the runtime layer"
 tags: [security, product]
 description: "ISO published ISO/IEC 27090 on 14 October 2026, guidance on threats to AI systems themselves. See what it covers and which runtime controls a gateway gives you to act on it."
+topic: rules
+cover: /img/blog/covers/iso-27090-ai-security-standard.svg
 ---
 
 ISO published ISO/IEC 27090 on 14 October 2026. It is guidance on a question security teams keep asking: how do you protect the AI system itself, not just use AI to defend something else? Auditors and customers tend to adopt ISO language fast, so expect to see its threat names in questionnaires soon. This post explains what the standard is, what it does not claim to be, and which of its ideas you can turn into running controls at the gateway layer.

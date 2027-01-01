@@ -4,6 +4,8 @@ image: /img/blog/og/protect-every-prompt-end-to-end.png
 title: "Follow one prompt through OpenProxyAI: seven checkpoints before and after the model"
 tags: [security, product]
 description: "What happens between your app and the model? A plain-words walk through one request: key, limits, policy, cache, routing, response checks and the audit log, with what each stage can stop."
+topic: security
+cover: /img/blog/covers/protect-every-prompt-end-to-end.svg
 ---
 
 Your app sends a prompt to a model. Between those two points, a lot can go wrong: an unknown caller, a runaway loop, an email address in the text, a model that should never see that data, an answer that leaks something. OpenProxyAI puts seven checkpoints on that path, in a fixed order, so every request gets the same treatment. This post follows one request from start to finish and says what each stop does for you.

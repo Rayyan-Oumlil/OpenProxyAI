@@ -4,6 +4,8 @@ image: /img/blog/og/test-a-model-change-before-you-ship-it.png
 title: "Test a model change on real examples before you ship it"
 tags: [product, engineering]
 description: "Use captured traffic, datasets, scored eval runs and adaptive experiments to find out whether a new model or prompt is better, with a cost cap and a recorded winner you choose to apply."
+topic: models
+cover: /img/blog/covers/test-a-model-change-before-you-ship-it.svg
 ---
 
 A new model is announced, the price is lower, and someone says it is "basically the same". Is it? Most teams find out from users. OpenProxyAI lets you find out first: score the candidate on real examples, then run a live experiment on a slice of traffic, and decide with numbers. Nothing switches until you say so.

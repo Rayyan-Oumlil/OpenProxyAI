@@ -4,6 +4,8 @@ image: /img/blog/og/data-class-taxonomy-people-use.png
 title: "Designing a data-class scheme that people will actually use"
 tags: [architecture, security]
 description: Four ordered data classes, a detector that can only raise them, and a model registry that compares ranks. How a short scale turns data sensitivity into routing decisions, with a worked example.
+topic: security
+cover: /img/blog/covers/data-class-taxonomy-people-use.svg
 ---
 
 Most data-classification schemes die in a spreadsheet. They have eleven labels, three owners, and nobody can say which label a support ticket gets. A gateway needs the opposite: a scale small enough that a developer picks the right label in a second, and ordered enough that a machine can compare two labels without a lookup table. OpenProxyAI uses exactly four classes, and this post explains why that works.

@@ -4,6 +4,8 @@ image: /img/blog/og/do-you-need-a-gateway-with-one-provider.png
 title: "Do you need an LLM gateway if you only use one provider?"
 tags: [product, architecture]
 description: "Using a single model provider is a fine place to start. A gateway still earns its place on day one with policy, key custody, cost visibility and audit, and it makes a future second provider a small change."
+topic: start
+cover: /img/blog/covers/do-you-need-a-gateway-with-one-provider.svg
 ---
 
 Plenty of teams use exactly one model provider, and that is a sensible choice. One contract, one set of docs, one bill. So the fair question is: if there is only one provider, what would a gateway add? A gateway is not mainly about juggling providers. It is about having one place where your rules, your keys, your costs and your records live. Those matter just as much with one provider as with five.
