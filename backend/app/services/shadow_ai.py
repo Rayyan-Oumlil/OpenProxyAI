@@ -28,6 +28,27 @@ CATALOGUE: dict[str, tuple[str, tuple[str, ...]]] = {
 	"poe": ("Poe", ("poe.com",)),
 }
 
+# AI tools that live in an editor: reported by the VS Code extension, recognized by their extension ids.
+IDE_CATALOGUE: dict[str, tuple[str, tuple[str, ...]]] = {
+	"github-copilot": ("GitHub Copilot", ("github.copilot", "github.copilot-chat")),
+	"claude-code": ("Claude Code", ("anthropic.claude-code",)),
+	"openai-codex": ("OpenAI Codex", ("openai.chatgpt",)),
+	"gemini-code-assist": ("Gemini Code Assist", ("google.geminicodeassist",)),
+	"amazon-q": ("Amazon Q", ("amazonwebservices.amazon-q-vscode",)),
+	"continue": ("Continue", ("continue.continue",)),
+	"cline": ("Cline", ("saoudrizwan.claude-dev",)),
+	"codeium": ("Windsurf (Codeium)", ("codeium.codeium",)),
+	"tabnine": ("Tabnine", ("tabnine.tabnine-vscode",)),
+}
+
+
+def name_of(app: str) -> str:
+	return (CATALOGUE.get(app) or IDE_CATALOGUE.get(app) or (app,))[0]
+
+
+def known(app: str) -> bool:
+	return app in CATALOGUE or app in IDE_CATALOGUE
+
 
 def action_for(app: str, rules: list[AccessRule]) -> tuple[str, str]:
 	"""The first rule naming this service or every service; allowed when none does."""
