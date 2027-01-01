@@ -46,6 +46,10 @@ async def set_paused(db: AsyncSession, agent: Agent, paused: bool) -> None:
 	await db.execute(update(ApiKey).where(ApiKey.id == agent.api_key_id, ApiKey.org_id == agent.org_id).values(suspended=paused))
 
 
+async def set_exchange_only(db: AsyncSession, agent: Agent, only: bool) -> None:
+	await db.execute(update(ApiKey).where(ApiKey.id == agent.api_key_id, ApiKey.org_id == agent.org_id).values(exchange_only=only))
+
+
 async def _looping(redis: Redis, agent: Agent, tool: str, args_hash: str) -> bool:
 	loop = agent.limits.get("loop")
 	if not loop:
