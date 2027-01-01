@@ -44,6 +44,8 @@ def _completion_text(body: dict[str, Any]) -> str:
     if body.get("model") == "pii-response":
         return PII_TEXT
     last = next((m for m in reversed(body.get("messages", [])) if m.get("role") == "user"), {})
+    if "[leak]" in str(last.get("content")):  # a model that gives away what it was told
+        return " ".join(str(m.get("content")) for m in body["messages"] if m.get("role") == "system")
     judged = JUDGE_MARKER.search(str(last.get("content")))
     if judged:
         return json.dumps({"score": int(judged.group(1)), "reason": "fake judge"})
@@ -284,7 +286,8 @@ def create_app() -> FastAPI:
         if model == "bad-json":
             return Response("<<not json>>", media_type="application/json")
 
-        if model == "tool-call":
+        said = next((str(m.get("content")) for m in reversed(body.get("messages", [])) if m.get("role") == "user"), "")
+        if model == "tool-call" or (body.get("tools") and "[tool]" in said):
             return _tool_call_reply(model, bool(body.get("stream")))
         text = _completion_text(body)
         if "[hold]" in text:

@@ -440,3 +440,9 @@ Policy changes are cached in Redis with a 60-second TTL. After updating:
 4. Policy is cached for 60 seconds
 
 For a globally distributed setup, policy changes propagate within ~60 seconds per instance.
+
+## Try a rule on past traffic
+
+Before turning a data protection rule on, replay it: `POST /api/v1/dlp/replays` with the rule and, optionally, `from` and `to` (the last 7 days by default). Read the result at `GET /api/v1/dlp/replays/{id}`: matches by team, a few masked excerpts, and `scanned` out of `eligible`.
+
+`scanned` is usually far below `eligible`. Only captured text can be replayed, and capture is opt-in, sampled, limited to chat requests, skips sensitive data classes and drops tool calls. A personal-data rule cannot be replayed, because captured text already has personal data replaced: run it in `monitor` mode. One run reads at most 10,000 captured requests, newest first.
