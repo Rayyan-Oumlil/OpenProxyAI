@@ -14,3 +14,9 @@ Have an evaluator grade a sample of live requests. Needs the Conversation Intell
 - A judge call is a normal gateway call: it counts toward the budget and shows in the logs. With the budget used up, grading waits.
 - A request the judge could not grade is counted in `failed` and not retried.
 - `PATCH /api/v1/scoring-policies/{id}` with `{"enabled": false}` pauses it; turning it on again grades what was captured meanwhile, if it has not expired.
+
+## Review queue
+
+`GET /api/v1/review-queue` lists captured conversations that a judge graded at 4 out of 5 or better, or that a person or application scored (above zero is useful, zero or below is marked down). `POST /api/v1/review-queue/decide` with `{"request_ids": ["…"], "approve": true}` decides them. `GET /api/v1/knowledge` lists what was approved and by whom, and `DELETE /api/v1/knowledge/{id}` removes one; it needs the Knowledge Foundry module.
+
+An approved question and answer are kept after the captured request expires.

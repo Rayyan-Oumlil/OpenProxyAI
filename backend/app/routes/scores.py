@@ -122,7 +122,7 @@ def _joined_to_logs():
 async def list_scores(
 	current_user: CurrentUser,
 	score_name: str | None = Query(None, max_length=100),
-	source: Literal["console", "api", "evaluator"] | None = None,
+	source: Literal["console", "api", "evaluator", "judge"] | None = None,
 	model: str | None = Query(None, max_length=100),
 	request_id: uuid.UUID | None = None,
 	experiment_id: uuid.UUID | None = None,
@@ -165,7 +165,7 @@ async def summarize_scores(
 	current_user: CurrentUser,
 	group_by: Literal["score_name", "model", "day"] = "score_name",
 	score_name: str | None = Query(None, max_length=100),
-	source: Literal["console", "api", "evaluator"] | None = None,
+	source: Literal["console", "api", "evaluator", "judge"] | None = None,
 	model: str | None = Query(None, max_length=100),
 	experiment_id: uuid.UUID | None = None,
 	since: datetime | None = None,
