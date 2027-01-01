@@ -28,7 +28,6 @@ const SAMPLE_READERS = [
   "features/intelligence/IntelligenceOverview.tsx",
   "features/intelligence/TopicsPanel.tsx",
   "features/screens/define.ts",
-  "features/screens/views/assurance.ts",
   "features/screens/views/dlp.ts",
   "features/screens/views/intelligence.ts",
 ];

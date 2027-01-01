@@ -5,5 +5,4 @@
 export const SCREEN_PATHS = [
   "employee-view",
   "user-context",
-  "investigate",
 ] as const;

@@ -1,6 +1,5 @@
 import type { ScreenDefinition } from "./define";
 import type { SCREEN_PATHS } from "./paths";
-import { investigate } from "./views/assurance";
 import { employeeView } from "./views/dlp";
 import { userContext } from "./views/intelligence";
 
@@ -8,5 +7,4 @@ import { userContext } from "./views/intelligence";
 export const SCREENS: Record<(typeof SCREEN_PATHS)[number], ScreenDefinition> = {
   "employee-view": employeeView,
   "user-context": userContext,
-  investigate,
 };
