@@ -8,6 +8,7 @@ from typing import Any
 
 from fastapi.responses import JSONResponse
 
+from app.services import tool_rules
 from app.services.policy_service import PolicyConfig, collect_strings, policy_service
 
 _ERROR_TYPES = {
@@ -97,9 +98,27 @@ def blocks_of_body(body: dict[str, Any]) -> dict[int, tuple[str, str]]:
 	return {index: (block["type"], said(block)) for index, block in enumerate(body.get("content") or [])}
 
 
-def check_answer(blocks: dict[int, tuple[str, str]], config: PolicyConfig, found: list[dict]) -> tuple[dict[int, str], str | None]:
+def calls_of_body(body: dict[str, Any]) -> list[tuple[str, str]]:
+	return [(b["name"], json.dumps(b["input"], ensure_ascii=False)) for b in body.get("content") or [] if "name" in b and "input" in b]
+
+
+def calls_of_stream(events: list[dict[str, Any]]) -> list[tuple[str, str]]:
+	said = blocks_of_stream(events)
+	return [
+		(block["name"], said.get(event["index"], ("", ""))[1] or json.dumps(block.get("input") or {}))
+		for event in events if event["type"] == "content_block_start" and "name" in (block := event["content_block"])
+	]
+
+
+def check_answer(
+	blocks: dict[int, tuple[str, str]], calls: list[tuple[str, str]], config: PolicyConfig, found: list[dict],
+) -> tuple[dict[int, str], str | None]:
 	"""(text blocks to replace, the reason the answer must not be sent at all). Only plain text can be rewritten: something
 	to hide in a tool call or in signed thinking stops the answer."""
+	entries, stopped_by = tool_rules.apply(calls, config.tool_rules)
+	found.extend(entries)
+	if stopped_by:
+		return {}, f"{tool_rules.REASON}: {stopped_by}"
 	replacements: dict[int, str] = {}
 	for index, (kind, said) in blocks.items():
 		if not said:

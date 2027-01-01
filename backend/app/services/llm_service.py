@@ -64,7 +64,8 @@ from app.services.stage_timing import StageTimer, timer_for_request
 from app.utils.logging import get_logger
 from app.utils.token_estimator import estimate_tokens
 from app.services import claude_subscription
-from app.services.stream_guard import check_stream
+from app.services.stream_guard import calls_of, check_stream
+from app.services import tool_rules
 
 logger = get_logger(__name__)
 
@@ -1393,6 +1394,13 @@ class LLMService:
 				raise HTTPException(
 					status_code=502,
 					detail={"error": "provider_error", "detail": "Empty response from provider"},
+				)
+			entries, stopped_by = tool_rules.apply(calls_of(_to_jsonable(response)), ctx.policy_config.tool_rules)
+			ctx.policy_metadata = _with_findings(ctx.policy_metadata, entries)
+			if stopped_by:
+				raise HTTPException(
+					status_code=POLICY_BLOCK_STATUS,
+					detail={"error": {"message": f"{tool_rules.REASON}: {stopped_by}", "code": "response_policy_violation"}},
 				)
 			resp_content = response.choices[0].message.content or ""
 			resp_decision = policy_service.evaluate_response(resp_content, ctx.policy_config)

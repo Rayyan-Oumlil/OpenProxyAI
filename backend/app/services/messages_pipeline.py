@@ -114,8 +114,8 @@ class _Call:
 			return Decimal(str(settings.UNPRICED_CALL_COST_USD))
 
 	def record(self, status_code: int, usage: dict[str, int] | None = None, cost: Decimal = Decimal("0"), error: str | None = None) -> None:
-		"""Written detached: a stream that ends early or a raised refusal never runs the response's background tasks."""
-		ls._log_detached(**self.entry(status_code, usage or {}, cost, error))
+		"""Written when the response has been sent, so every path that calls this must return one."""
+		self.background_tasks.add_task(ls.log_request, **self.entry(status_code, usage or {}, cost, error))
 
 	def headers(self) -> dict[str, str]:
 		return {
@@ -206,13 +206,13 @@ async def _answer(call: _Call, client: Any, response: Any, config: Any) -> Respo
 		await call.hold.settle(cost)  # before the response: the caller's next request must see this spend
 	if config.checks_answers:
 		found: list[dict] = []
-		replacements, blocked = shape.check_answer(shape.blocks_of_body(body), config, found)
+		replacements, blocked = shape.check_answer(shape.blocks_of_body(body), shape.calls_of_body(body), config, found)
 		call.policy_metadata = ls._with_findings(call.policy_metadata, found)
 		if blocked:
 			call.record(446, usage, cost, f"response_policy_violation:{blocked}")
 			return shape.error_response(446, f"The answer was blocked: {blocked}", call.rl_headers)
 		body = shape.rewrite_body(body, replacements)
-	call.background_tasks.add_task(ls.log_request, **call.entry(200, usage, cost, None))
+	call.record(200, usage, cost)
 	return JSONResponse(content=body, headers={**call.headers(), "X-OpenProxyAI-Cost-USD": f"{cost:.6f}"})
 
 
@@ -242,7 +242,7 @@ def _stream(call: _Call, client: Any, response: Any, config: Any) -> Response:
 			return
 		state["recorded"] = True
 		usage, cost = usage_and_cost()
-		call.record(status_code, usage, cost, error)
+		ls._log_detached(**call.entry(status_code, usage, cost, error))  # a client that left never runs background tasks
 
 	async def settle() -> None:
 		if call.hold is not None:
@@ -264,7 +264,7 @@ def _stream(call: _Call, client: Any, response: Any, config: Any) -> Response:
 					held.append(event)
 			if config.checks_answers:
 				found: list[dict] = []
-				replacements, blocked = shape.check_answer(shape.blocks_of_stream(held), config, found)
+				replacements, blocked = shape.check_answer(shape.blocks_of_stream(held), shape.calls_of_stream(held), config, found)
 				call.policy_metadata = ls._with_findings(call.policy_metadata, found)
 				await settle()
 				state["completed"] = True

@@ -270,11 +270,13 @@ def no_dlp_rules_on_a_mock_database():
 
 	from app.services import dlp_store
 
-	real = dlp_store.load
+	def only_on_a_real_database(real):
+		async def load(org_id, db, redis):
+			return await real(org_id, db, redis) if isinstance(db, AsyncSession) else []
 
-	async def load(org_id, db, redis):
-		return await real(org_id, db, redis) if isinstance(db, AsyncSession) else []
+		return load
 
 	with pytest.MonkeyPatch.context() as patch:
-		patch.setattr(dlp_store, "load", load)
+		for name in ("load", "load_tool_rules"):
+			patch.setattr(dlp_store, name, only_on_a_real_database(getattr(dlp_store, name)))
 		yield

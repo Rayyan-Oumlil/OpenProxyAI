@@ -46,3 +46,17 @@ class DlpIncident(UUIDPrimaryKeyMixin, Base):
 	excerpt_masked: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
 	created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
 	closed_at: Mapped[datetime | None] = mapped_column()
+
+
+class ToolRuleRow(UUIDPrimaryKeyMixin, Base):
+	__tablename__ = "tool_rules"
+
+	org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
+	name: Mapped[str] = mapped_column(String(120), nullable=False)
+	tool_pattern: Mapped[str] = mapped_column(String(200), nullable=False)
+	argument_pattern: Mapped[str] = mapped_column(String(500), nullable=False, server_default="")
+	action: Mapped[str] = mapped_column(String(10), nullable=False, server_default="monitor")
+	enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+	version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
+	created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+	created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)

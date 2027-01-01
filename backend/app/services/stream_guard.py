@@ -6,6 +6,7 @@ complete, checked whole, and only then sent. Same rules as the non-streaming pat
 
 from typing import Any
 
+from app.services import tool_rules
 from app.services.policy_service import PolicyConfig, policy_service
 
 
@@ -35,11 +36,42 @@ def _rewrite(payloads: list[dict], replacements: dict[int, str]) -> list[dict]:
 	]
 
 
+def _calls(payloads: list[dict]) -> list[tuple[str, str]]:
+	calls: dict[tuple[int, int], list[str]] = {}
+	for payload in payloads:
+		for choice in payload.get("choices") or []:
+			delta = choice.get("delta") or {}
+			found = [(t.get("index", 0), t.get("function") or {}) for t in delta.get("tool_calls") or []]
+			if delta.get("function_call"):
+				found.append((-1, delta["function_call"]))
+			for index, function in found:
+				call = calls.setdefault((choice.get("index", 0), index), ["", ""])
+				call[0] += function.get("name") or ""
+				call[1] += function.get("arguments") or ""
+	return [(name, arguments) for name, arguments in calls.values()]
+
+
+def calls_of(body: dict[str, Any]) -> list[tuple[str, str]]:
+	"""The tool calls in a whole (not streamed) chat answer."""
+	functions = []
+	for choice in body.get("choices") or []:
+		message = choice.get("message") or {}
+		functions += [t.get("function") or {} for t in message.get("tool_calls") or []]
+		if message.get("function_call"):
+			functions.append(message["function_call"])
+	return [(f.get("name") or "", f.get("arguments") or "") for f in functions]
+
+
 def check_stream(
 	payloads: list[dict[str, Any]], config: PolicyConfig, found: list[dict] | None = None,
 ) -> tuple[list[dict[str, Any]], str | None]:
 	"""The chunks to send, and the reason code when the answer must not be sent at all. What the data protection rules
 	found is added to ``found``."""
+	entries, stopped_by = tool_rules.apply(_calls(payloads), config.tool_rules)
+	if found is not None:
+		found.extend(entries)
+	if stopped_by:
+		return [], f"{tool_rules.REASON}: {stopped_by}"
 	replacements: dict[int, str] = {}
 	for index, text in _choice_texts(payloads).items():
 		decision = policy_service.evaluate_response(text, config)

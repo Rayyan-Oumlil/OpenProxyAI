@@ -81,6 +81,14 @@ def e2e_client(upstream: FakeUpstream) -> Generator[TestClient, None, None]:
 
 
 @pytest.fixture(autouse=True)
+def _logins_are_not_the_subject(monkeypatch) -> None:
+    """Every tenant's admin logs in from the same test address, which the per-address login limit would stop."""
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "AUTH_IP_RATE_LIMIT_MAX_ATTEMPTS", 100_000)
+
+
+@pytest.fixture(autouse=True)
 def _reset_upstream(upstream: FakeUpstream) -> None:
     httpx.post(f"{upstream.base_url.removesuffix('/v1')}/__reset")
 

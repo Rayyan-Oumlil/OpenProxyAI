@@ -10,6 +10,7 @@ the model name sent upstream (LiteLLM strips the ``openai/`` prefix) or by the b
     [judge-score=N] in the last user message -> a judge's JSON reply {"score": N, "reason": ...}
     "[hold]" in a message  -> responds once POST /__release is called (30 s at most)
     mid-stream-error      -> SSE that is cut after the first content chunk
+    model "tool-call"     -> the answer is a run_shell tool call
     /v1/messages          -> Anthropic shape: echoes the last user text; "[tool]" in it answers with a Bash tool call
                              running what follows the marker; model "claude-too-long" -> 400
     key "sk-bad"          -> 429 for any model (to exercise key fallback)
@@ -114,6 +115,27 @@ async def _anthropic_sse(model: str, blocks: list[dict[str, Any]]) -> AsyncItera
     yield _event("message_stop")
 
 
+SHELL_ARGUMENTS = '{"command": "rm -rf /tmp/x"}'
+
+
+def _tool_call_reply(model: str, stream: bool) -> Response:
+    call = {"id": "call_1", "type": "function", "function": {"name": "run_shell", "arguments": SHELL_ARGUMENTS}}
+    if not stream:
+        message = {"role": "assistant", "content": None, "tool_calls": [call]}
+        return JSONResponse({
+            "id": "chatcmpl-fake", "object": "chat.completion", "created": 0, "model": model,
+            "choices": [{"index": 0, "message": message, "finish_reason": "tool_calls"}], "usage": _usage(),
+        })
+    middle = len(SHELL_ARGUMENTS) // 2
+    chunks = [
+        _chunk(model, {"role": "assistant", "tool_calls": [{"index": 0, **call, "function": {"name": "run_shell", "arguments": SHELL_ARGUMENTS[:middle]}}]}),
+        _chunk(model, {"tool_calls": [{"index": 0, "function": {"arguments": SHELL_ARGUMENTS[middle:]}}]}),
+        _chunk(model, {}, finish="tool_calls"),
+        "data: [DONE]\n\n",
+    ]
+    return StreamingResponse(iter(chunks), media_type="text/event-stream")
+
+
 def create_app() -> FastAPI:
     app = FastAPI()
     calls: list[dict[str, Any]] = []
@@ -202,6 +224,12 @@ def create_app() -> FastAPI:
     async def responses(request: Request) -> dict[str, Any]:
         body = await request.json()
         calls.append({"path": "/v1/responses", "authorization": request.headers.get("authorization"), "body": body})
+        if body.get("model") == "tool-call":
+            return {
+                "id": "resp_fake", "object": "response", "created_at": 1, "status": "completed", "model": "tool-call",
+                "output": [{"type": "function_call", "id": "fc_1", "call_id": "call_1", "name": "run_shell", "arguments": SHELL_ARGUMENTS, "status": "completed"}],
+                "usage": {"input_tokens": PROMPT_TOKENS, "output_tokens": COMPLETION_TOKENS, "total_tokens": PROMPT_TOKENS + COMPLETION_TOKENS},
+            }
         return {
             "id": "resp_fake", "object": "response", "created_at": 1, "status": "completed", "model": body.get("model"),
             "output": [{"type": "message", "id": "msg_1", "role": "assistant", "status": "completed",
@@ -225,6 +253,8 @@ def create_app() -> FastAPI:
         if model == "bad-json":
             return Response("<<not json>>", media_type="application/json")
 
+        if model == "tool-call":
+            return _tool_call_reply(model, bool(body.get("stream")))
         text = _completion_text(body)
         if "[hold]" in text:
             for _ in range(600):
