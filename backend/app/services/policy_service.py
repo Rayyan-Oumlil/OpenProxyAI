@@ -92,7 +92,7 @@ class PolicyConfig:
 	blocked_keywords: list[str] = field(default_factory=list)
 	pii_detection_enabled: bool = True
 	pii_entities: list[str] = field(default_factory=list)
-	model_rate_limits: dict[str, dict[str, int]] = field(default_factory=dict)  # e.g. {"openai/gpt-4o": {"rpm": 100, "tpm": 50000}}
+	model_rate_limits: dict[str, dict[str, int]] = field(default_factory=dict)  # e.g. {"openai/gpt-6.1-sol": {"rpm": 100, "tpm": 50000}}
 	per_team_limits: dict[str, int] = field(default_factory=dict)  # {"rpm": 60, "tpm": 50000} applied when request has team_id
 	updated_at: datetime | None = None
 	prompt_injection_detection_enabled: bool = False

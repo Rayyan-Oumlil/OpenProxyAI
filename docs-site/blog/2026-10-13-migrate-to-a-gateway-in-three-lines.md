@@ -25,7 +25,7 @@ client = OpenAI(
 )
 
 response = client.chat.completions.create(
-    model="gpt-4o",                                   # line 3: optional, any provider's model
+    model="openai/gpt-6.1-sol",                       # line 3: any provider's model, as provider/model
     messages=[{"role": "user", "content": "hi"}],
 )
 ```

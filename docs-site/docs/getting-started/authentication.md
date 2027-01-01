@@ -10,7 +10,7 @@ description: API keys, permissions, rotation, and SSO for OpenProxyAI.
 Every request to the proxy is authenticated with a bearer API key:
 
 ```
-Authorization: Bearer sk_live_***
+Authorization: Bearer opai_***
 ```
 
 Keys are created from the admin console or via `POST /api/v1/api-keys`, and are shown in full exactly once at creation time. OpenProxyAI stores only a prefix and a hash — if a key is lost, revoke it and issue a new one; it cannot be recovered.

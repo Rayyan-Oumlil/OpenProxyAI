@@ -23,7 +23,7 @@ report() { # report <label> <expected> <got>
 status_of() { # status_of <key> <user message>
   curl -s -o /dev/null -w '%{http_code}' -X POST "$CHAT" \
     -H "Authorization: Bearer $1" -H 'Content-Type: application/json' \
-    -d "{\"model\":\"openai/gpt-4o-mini\",\"messages\":[{\"role\":\"user\",\"content\":\"$2\"}]}"
+    -d "{\"model\":\"openai/gpt-6-luna\",\"messages\":[{\"role\":\"user\",\"content\":\"$2\"}]}"
 }
 
 chat() { # chat <label> <expected status> <user message>

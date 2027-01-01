@@ -22,7 +22,7 @@ Below are the five seams that cause the most surprises, and how OpenProxyAI hand
 
 ## 1. Model names and routing
 
-Providers name models differently, and some names exist at more than one provider. OpenProxyAI addresses models as provider and model together, such as `openai/gpt-4o`. A name without a provider is rejected with a clear 400 error instead of guessed ([chat completions](/api-reference/chat-completions)).
+Providers name models differently, and some names exist at more than one provider. OpenProxyAI addresses models as provider and model together, such as `openai/gpt-6.1-sol`. A name without a provider is rejected with a clear 400 error instead of guessed ([chat completions](/api-reference/chat-completions)).
 
 Each response tells you what actually served the request, in the provider and model response headers, plus the cost of the call ([API reference overview](/api-reference/overview)). If failover moved the request to another key or to a backup model you allowed, you can see it.
 

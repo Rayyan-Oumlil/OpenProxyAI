@@ -47,10 +47,10 @@ A blocked request returns HTTP 446:
   "error": "routing_blocked",
   "reason_code": "no_authorized_model",
   "detail": "No model authorized for this request's data class can serve it.",
-  "explanation": "openai/gpt-4o cannot serve this request under your organization's data-region setting.",
+  "explanation": "openai/gpt-6.1-sol cannot serve this request under your organization's data-region setting.",
   "route_reason": "not_authorized:region",
   "data_class": "internal",
-  "requested_model": "openai/gpt-4o"
+  "requested_model": "openai/gpt-6.1-sol"
 }
 ```
 
@@ -95,7 +95,7 @@ curl -X POST https://your-gateway/api/v1/model-registry \
   -H "Authorization: Bearer $ADMIN_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "model_id": "azure/gpt-4o",
+    "model_id": "azure/gpt-6.1-sol",
     "provider_key_id": "KEY_ID_FROM_STEP_2",
     "max_data_class": "confidential",
     "regions": ["eu"],

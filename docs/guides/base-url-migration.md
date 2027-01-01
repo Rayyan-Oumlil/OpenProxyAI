@@ -20,7 +20,7 @@ from openai import OpenAI
 
 client = OpenAI(api_key="sk-...")  # OpenAI API key
 response = client.chat.completions.create(
-    model="gpt-4o-mini",
+    model="gpt-6-luna",
     messages=[{"role": "user", "content": "Hello"}],
 )
 ```
@@ -35,7 +35,7 @@ client = OpenAI(
     base_url="https://your-org.openproxyai.com/v1",
 )
 response = client.chat.completions.create(
-    model="gpt-4o-mini",
+    model="openai/gpt-6-luna",
     messages=[{"role": "user", "content": "Hello"}],
 )
 ```
@@ -56,7 +56,7 @@ const client = new OpenAI({
 });
 
 const response = await client.chat.completions.create({
-  model: "gpt-4o-mini",
+  model: "gpt-6-luna",
   messages: [{ role: "user", content: "Hello" }],
 });
 ```
@@ -72,7 +72,7 @@ const client = new OpenAI({
 });
 
 const response = await client.chat.completions.create({
-  model: "gpt-4o-mini",
+  model: "openai/gpt-6-luna",
   messages: [{ role: "user", content: "Hello" }],
 });
 ```
@@ -88,7 +88,7 @@ from anthropic import Anthropic
 
 client = Anthropic(api_key="sk-ant-...")
 message = client.messages.create(
-    model="claude-3-haiku-20240307",
+    model="claude-haiku-5-5",
     max_tokens=1024,
     messages=[{"role": "user", "content": "Hello"}],
 )
@@ -107,7 +107,7 @@ client = OpenAI(
 )
 # Use anthropic/... prefix for model routing
 response = client.chat.completions.create(
-    model="anthropic/claude-3-haiku-20240307",
+    model="anthropic/claude-haiku-5-5",
     messages=[{"role": "user", "content": "Hello"}],
     max_tokens=1024,
 )
@@ -129,7 +129,7 @@ const client = new Anthropic({
 });
 
 const message = await client.messages.create({
-  model: "claude-3-haiku-20240307",
+  model: "claude-haiku-5-5",
   max_tokens: 1024,
   messages: [{ role: "user", content: "Hello" }],
 });

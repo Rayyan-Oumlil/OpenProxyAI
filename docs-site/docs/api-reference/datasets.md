@@ -30,7 +30,7 @@ Everything here is **admin only** (a JWT from an organization admin) and recorde
 
 ```json
 {
-  "model": "openai/gpt-4o-mini",
+  "model": "openai/gpt-6-luna",
   "since": "2026-11-01T00:00:00Z",
   "score_name": "thumbs",
   "min_score": 1,

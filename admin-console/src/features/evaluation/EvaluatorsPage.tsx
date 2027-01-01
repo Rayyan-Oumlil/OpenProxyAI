@@ -121,7 +121,7 @@ function NewEvaluatorDialog({ onClose }: { onClose: () => void }) {
             <>
               <label className="inline-control">
                 Judge model
-                <input value={model} onChange={(e) => setModel(e.target.value)} placeholder="openai/gpt-4o-mini" />
+                <input value={model} onChange={(e) => setModel(e.target.value)} placeholder="openai/gpt-6-luna" />
               </label>
               <label className="inline-control">
                 Criteria: what is a good answer?

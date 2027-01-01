@@ -54,7 +54,7 @@ function NewRun({ suites, send }: { suites: Suite[]; send: ReturnType<typeof use
         </label>
         <label className="inline-control">
           Model
-          <input required placeholder="openai/gpt-4o-mini" value={model} onChange={(e) => setModel(e.target.value)} />
+          <input required placeholder="openai/gpt-6-luna" value={model} onChange={(e) => setModel(e.target.value)} />
         </label>
         <label className="inline-control">
           Budget in cents

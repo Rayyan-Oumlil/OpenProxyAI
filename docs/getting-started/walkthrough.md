@@ -12,7 +12,7 @@ KEY=opai_dev_demo0001_00000000000000000000000000demo01fea5
 INTERN=opai_dev_demo0002_00000000000000000000000000demo02741f
 chat() { curl -s -w '\n -> HTTP %{http_code}\n' localhost:8000/v1/chat/completions \
   -H "Authorization: Bearer $1" -H 'Content-Type: application/json' \
-  -d "{\"model\":\"openai/gpt-4o-mini\",\"messages\":[{\"role\":\"user\",\"content\":\"$2\"}]}"; }
+  -d "{\"model\":\"openai/gpt-6-luna\",\"messages\":[{\"role\":\"user\",\"content\":\"$2\"}]}"; }
 ```
 
 ## 0:00 One key, any model
@@ -82,9 +82,9 @@ blocks and the month's budget burn-down. Then **Provider health** for the routin
 The demo org starts with an empty model registry and routing off, so nothing above changes. To show routing:
 
 1. **Provider keys > Add key**: provider `openai`, API base `http://fake-llm:9090/v1`, tick *Internal endpoint*, most sensitive data it may receive `Confidential`. (The demo stack allows internal endpoints; production leaves that off.)
-2. **Model registry**: register `openai/gpt-4o-mini` cleared for `Internal` and `openai/gpt-4o` cleared for `Confidential`, both through that key.
+2. **Model registry**: register `openai/gpt-6-luna` cleared for `Internal` and `openai/gpt-6.1-sol` cleared for `Confidential`, both through that key.
 3. **Policy > Data and routing**: set routing to *Preview (log only)* and save.
-4. In **Preview a request**, enter model `openai/gpt-4o-mini` and a prompt containing `123-45-6789`. The answer: class *Confidential (detected: ssn)*, refused because the model is not cleared for it, with the reason. Nothing was sent, logged or counted. Try `openai/gpt-4o`: it would be served.
+4. In **Preview a request**, enter model `openai/gpt-6-luna` and a prompt containing `123-45-6789`. The answer: class *Confidential (detected: ssn)*, refused because the model is not cleared for it, with the reason. Nothing was sent, logged or counted. Try `openai/gpt-6.1-sol`: it would be served.
 5. Switch routing to *Enforce*, save, and send the same request with curl: **HTTP 446**, and the row in **Request logs** shows the routing decision.
 
 `scripts/smoke_routing.py` runs these same steps against the real stack (it needs the empty registry, and puts it back), so this section cannot drift.

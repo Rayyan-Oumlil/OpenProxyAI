@@ -93,7 +93,7 @@ def validate_config(kind: str, config: dict | None) -> dict:
 		if not isinstance(model, str) or not model:
 			raise ValueError("model is required")
 		if "/" not in model or model.startswith("/") or model.endswith("/"):
-			raise ValueError("model must be provider/model, for example openai/gpt-4o-mini")
+			raise ValueError("model must be provider/model, for example openai/gpt-6-luna")
 		criteria = config.get("criteria")
 		if not isinstance(criteria, str) or not criteria.strip():
 			raise ValueError("criteria is required: say what a good answer is")
@@ -227,7 +227,7 @@ async def evaluate(
 	outcome = await run_prompt(
 		db=db, redis=redis, org_id=org_id, user_id=user_id, model=config["model"],
 		messages=build_judge_messages(config, question, output, expected), policy_config=policy_config,
-		source="eval_judge", extra_metadata={"eval_run_id": run_id}, temperature=0, max_tokens=300,
+		source="eval_judge", extra_metadata={"eval_run_id": run_id}, temperature=0, max_tokens=300, drop_unsupported=True,
 	)
 	spent = {"cost_usd": outcome.cost_usd, "prompt_tokens": outcome.prompt_tokens, "completion_tokens": outcome.completion_tokens}
 	if outcome.error:

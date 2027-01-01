@@ -175,7 +175,7 @@ function Composer({
               id={ids.model}
               value={model}
               onChange={(e) => setModel(e.target.value)}
-              placeholder="provider/model, e.g. openai/gpt-4o"
+              placeholder="provider/model, e.g. openai/gpt-6.1-sol"
             />
           )}
         </label>

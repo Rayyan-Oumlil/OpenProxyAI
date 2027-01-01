@@ -25,7 +25,7 @@ const client = new OpenProxy({
 });
 
 const response = await client.chat.completions.create({
-  model: 'openai/gpt-4o',
+  model: 'openai/gpt-6.1-sol',
   messages: [{ role: 'user', content: 'hi' }],
 });
 
@@ -37,7 +37,7 @@ console.log(`Cost: $${response.gateway.costUsd} | Latency: ${response.gateway.la
 
 ```typescript
 const stream = await client.chat.completions.create({
-  model: 'openai/gpt-4o',
+  model: 'openai/gpt-6.1-sol',
   messages: [{ role: 'user', content: 'Write a haiku about proxies.' }],
   stream: true,
 });
@@ -80,7 +80,7 @@ import {
 
 try {
   await client.chat.completions.create({
-    model: 'openai/gpt-4o',
+    model: 'openai/gpt-6.1-sol',
     messages: [{ role: 'user', content: 'hi' }],
   });
 } catch (err) {
@@ -129,7 +129,7 @@ These are read from the `x-openproxyai-*` response headers — see [API Referenc
 Version 0.2.0 adds `models`, `rerank`, `images`, `audio`, `responses`, `feedback`, `files` and `batches`. They go through the same policy, routing and audit as chat.
 
 ```typescript
-await client.rerank.create({ model: 'cohere/rerank-v3', query: 'refund policy', documents: ['doc one', 'doc two'], top_n: 1 });
+await client.rerank.create({ model: 'cohere/rerank-v4.0-pro', query: 'refund policy', documents: ['doc one', 'doc two'], top_n: 1 });
 
 // Rate an answer (requestId is the x-openproxyai-request-id response header)
 await client.feedback.create({ request_id: requestId, thumbs: 'up' });

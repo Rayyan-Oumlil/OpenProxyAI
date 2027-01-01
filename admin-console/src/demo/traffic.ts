@@ -26,25 +26,25 @@ const DAYS = 180;
 
 /** USD per million tokens: prompt, completion. */
 const PRICES: Record<string, [number, number]> = {
-  "openai/gpt-4o": [2.5, 10],
-  "openai/gpt-4o-mini": [0.15, 0.6],
-  "anthropic/claude-sonnet-4-6": [3, 15],
+  "openai/gpt-6.1-sol": [2, 10],
+  "openai/gpt-6-luna": [0.1, 0.5],
+  "anthropic/claude-sonnet-5-5": [2, 10],
   "mistral/mistral-large-latest": [2, 6],
   "ollama/llama3:70b": [0, 0],
 };
 
 export function costOf(model: string, prompt: number, completion: number): number {
-  const [input, output] = PRICES[model] ?? PRICES["openai/gpt-4o-mini"];
+  const [input, output] = PRICES[model] ?? PRICES["openai/gpt-6-luna"];
   return (prompt * input + completion * output) / 1_000_000;
 }
 
 /** Who sends traffic, how much of it, and what they mostly use. */
 const SENDERS = [
-  { userId: "u2", teamId: "t1", keyId: "k1", share: 0.4, models: ["openai/gpt-4o-mini", "openai/gpt-4o-mini", "openai/gpt-4o"], size: 1 },
-  { userId: "u3", teamId: "t2", keyId: "k2", share: 0.25, models: ["anthropic/claude-sonnet-4-6", "openai/gpt-4o"], size: 4 },
+  { userId: "u2", teamId: "t1", keyId: "k1", share: 0.4, models: ["openai/gpt-6-luna", "openai/gpt-6-luna", "openai/gpt-6.1-sol"], size: 1 },
+  { userId: "u3", teamId: "t2", keyId: "k2", share: 0.25, models: ["anthropic/claude-sonnet-5-5", "openai/gpt-6.1-sol"], size: 4 },
   { userId: "u4", teamId: "t2", keyId: "k2", share: 0.15, models: ["ollama/llama3:70b", "mistral/mistral-large-latest"], size: 3 },
-  { userId: "u5", teamId: "t3", keyId: "k3", share: 0.15, models: ["openai/gpt-4o-mini", "mistral/mistral-large-latest"], size: 2 },
-  { userId: "u1", teamId: "t1", keyId: "k1", share: 0.05, models: ["anthropic/claude-sonnet-4-6"], size: 2 },
+  { userId: "u5", teamId: "t3", keyId: "k3", share: 0.15, models: ["openai/gpt-6-luna", "mistral/mistral-large-latest"], size: 2 },
+  { userId: "u1", teamId: "t1", keyId: "k1", share: 0.05, models: ["anthropic/claude-sonnet-5-5"], size: 2 },
 ];
 
 const REFUSALS = ["pii_detected", "pii_detected", "blocked_keyword", "no_authorized_model", "prompt_injection"];

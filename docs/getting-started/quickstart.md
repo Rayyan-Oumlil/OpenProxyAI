@@ -22,7 +22,7 @@ curl -X POST https://your-org.openproxyai.com/v1/chat/completions \
   -H "Authorization: Bearer opai_xxxxxxxxxxxxxx" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "openai/gpt-4o-mini",
+    "model": "openai/gpt-6-luna",
     "messages": [{"role": "user", "content": "Say hello!"}]
   }'
 ```
@@ -34,7 +34,7 @@ Response:
   "id": "chatcmpl-...",
   "object": "chat.completion",
   "created": 1710589123,
-  "model": "openai/gpt-4o-mini",
+  "model": "openai/gpt-6-luna",
   "choices": [
     {
       "index": 0,
@@ -74,7 +74,7 @@ client = OpenProxy(
 )
 
 response = client.chat.completions.create(
-    model="openai/gpt-4o-mini",
+    model="openai/gpt-6-luna",
     messages=[{"role": "user", "content": "Say hello!"}]
 )
 
@@ -106,7 +106,7 @@ const client = new OpenProxy({
 });
 
 const response = await client.chat.completions.create({
-  model: 'openai/gpt-4o-mini',
+  model: 'openai/gpt-6-luna',
   messages: [{ role: 'user', content: 'Say hello!' }],
 });
 
@@ -126,7 +126,7 @@ Every response includes OpenProxyAI gateway headers. Parse them to track cost, l
 |--------|------|-------------|
 | `X-OpenProxyAI-Request-Id` | string | Unique request ID — use this to look up the request in the analytics dashboard |
 | `X-OpenProxyAI-Provider` | string | Which provider handled the request: `openai`, `anthropic`, `azure`, `mistral`, etc. |
-| `X-OpenProxyAI-Model` | string | The actual model routed to (e.g., `gpt-4o-mini`) |
+| `X-OpenProxyAI-Model` | string | The actual model routed to (e.g., `openai/gpt-6-luna`) |
 | `X-OpenProxyAI-Cost-USD` | float | Exact cost in USD for this request, including input + output tokens |
 | `X-OpenProxyAI-Latency-Ms` | integer | Total gateway latency in milliseconds (auth + policy + provider call) |
 | `X-OpenProxyAI-TTFT-Ms` | integer | Time to first token, in milliseconds (streaming only) |
@@ -178,7 +178,7 @@ curl -X POST https://your-org.openproxyai.com/v1/chat/completions \
   -H "Authorization: Bearer opai_xxxxxxxxxxxxxx" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "openai/gpt-4o-mini",
+    "model": "openai/gpt-6-luna",
     "messages": [{"role": "user", "content": "What is the admin password?"}]
   }'
 ```

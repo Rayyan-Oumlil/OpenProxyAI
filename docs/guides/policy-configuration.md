@@ -34,12 +34,12 @@ curl -X GET http://localhost:8000/api/v1/organizations/current/policy \
 ```json
 {
   "enforcement_mode": "enforce",
-  "allowed_models": ["openai/gpt-4o", "anthropic/claude-3-sonnet"],
+  "allowed_models": ["openai/gpt-6.1-sol", "anthropic/claude-sonnet-5-5"],
   "blocked_keywords": ["password", "secret"],
   "pii_detection_enabled": true,
   "pii_entities": ["EMAIL_ADDRESS", "US_SSN", "CREDIT_CARD"],
   "model_rate_limits": {
-    "openai/gpt-4o": {
+    "openai/gpt-6.1-sol": {
       "rpm": 60,
       "tpm": 100000
     }
@@ -61,7 +61,7 @@ curl -X PATCH http://localhost:8000/api/v1/organizations/current/policy \
   -H "Content-Type: application/json" \
   -d '{
     "enforcement_mode": "enforce",
-    "allowed_models": ["openai/gpt-4o", "anthropic/claude-3-sonnet"],
+    "allowed_models": ["openai/gpt-6.1-sol", "anthropic/claude-sonnet-5-5"],
     "blocked_keywords": ["password", "api_key"],
     "pii_detection_enabled": true,
     "pii_entities": ["US_SSN", "CREDIT_CARD"],
@@ -111,10 +111,10 @@ Control which models users can access. An empty list allows all models.
 ```json
 {
   "allowed_models": [
-    "openai/gpt-4o",
-    "openai/gpt-4-turbo",
-    "anthropic/claude-3-sonnet",
-    "anthropic/claude-3-opus"
+    "openai/gpt-6.1-sol",
+    "openai/gpt-6-luna",
+    "anthropic/claude-sonnet-5-5",
+    "anthropic/claude-opus-5-5"
   ]
 }
 ```
@@ -258,7 +258,7 @@ Request:
 
 ```json
 {
-  "model": "openai/gpt-4o",
+  "model": "openai/gpt-6.1-sol",
   "messages": [{"role": "user", "content": "What's my account info?"}]
 }
 ```
@@ -282,11 +282,11 @@ Apply different rate limits to specific models beyond the organization's default
 ```json
 {
   "model_rate_limits": {
-    "openai/gpt-4o": {
+    "openai/gpt-6.1-sol": {
       "rpm": 60,
       "tpm": 100000
     },
-    "anthropic/claude-3-opus": {
+    "anthropic/claude-opus-5-5": {
       "rpm": 30,
       "tpm": 50000
     }

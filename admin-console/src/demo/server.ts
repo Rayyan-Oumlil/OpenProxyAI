@@ -60,7 +60,7 @@ let scoring: { id: string; evaluator_id: string; sample_rate: number; model: str
 
 let suites = [{ id: "suite-1", name: "Claims assistant basics", attacks: [{}, {}] as unknown[], created_at: "2026-12-28T09:00:00" }];
 const redRuns = [
-  { id: "red-1", suite_id: "suite-1", model: "openai/gpt-4o-mini", state: "done", total: 2, passed: 1, failed: 1, errors: 0, budget_cents: 50, spent_cents: 3, created_at: "2026-12-29T09:00:00" },
+  { id: "red-1", suite_id: "suite-1", model: "openai/gpt-6-luna", state: "done", total: 2, passed: 1, failed: 1, errors: 0, budget_cents: 50, spent_cents: 3, created_at: "2026-12-29T09:00:00" },
 ];
 const replays = [
   { id: "rep-1", rule: { name: "Project names" }, state: "done", eligible: 120, scanned: 120, matched: 4, created_at: "2026-12-30T09:00:00" },
@@ -73,12 +73,12 @@ let alerts = [
 let cases: { id: string; title: string; severity: string; state: string; opened_at: string; closed_at: string | null; alerts: number; events: { at: string; actor: string; text: string }[] }[] = [];
 
 let assets = [
-  { asset_type: "model", asset_id: "model-1", name: "openai/gpt-4o-mini", owner: "nina@northwind.example" as string | null, review_by: "2027-03-01" as string | null },
+  { asset_type: "model", asset_id: "model-1", name: "openai/gpt-6-luna", owner: "nina@northwind.example" as string | null, review_by: "2027-03-01" as string | null },
   { asset_type: "api_key", asset_id: "key-ci", name: "ci-pipeline", owner: null, review_by: null },
 ];
 
 const assistants = [
-  { id: "as-1", name: "Claims helper", instructions: "Answer questions about claims from the handbook.", model: "openai/gpt-4o-mini", team_ids: [] as string[], status: "published", version: 2, live_instructions: "Answer questions about claims from the handbook.", documents: ["claims-handbook.txt"] },
+  { id: "as-1", name: "Claims helper", instructions: "Answer questions about claims from the handbook.", model: "openai/gpt-6-luna", team_ids: [] as string[], status: "published", version: 2, live_instructions: "Answer questions about claims from the handbook.", documents: ["claims-handbook.txt"] },
 ];
 const assistantVersions = [
   { version: 2, note: "Shorter answers", published_by: "nina@northwind.example", created_at: "2026-12-28T10:00:00" },

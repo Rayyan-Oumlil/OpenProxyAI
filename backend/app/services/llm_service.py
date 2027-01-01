@@ -108,13 +108,13 @@ def split_model(model_name: str) -> tuple[str, str]:
 	if "/" not in model_name:
 		raise HTTPException(
 			status_code=status.HTTP_400_BAD_REQUEST,
-			detail={"error": "invalid_model", "detail": "Model must be provider/model (e.g. openai/gpt-4o)"},
+			detail={"error": "invalid_model", "detail": "Model must be provider/model (e.g. openai/gpt-6.1-sol)"},
 		)
 	provider, model = model_name.split("/", 1)
 	if not provider or not model:
 		raise HTTPException(
 			status_code=status.HTTP_400_BAD_REQUEST,
-			detail={"error": "invalid_model", "detail": "Model must be provider/model (e.g. openai/gpt-4o)"},
+			detail={"error": "invalid_model", "detail": "Model must be provider/model (e.g. openai/gpt-6.1-sol)"},
 		)
 	return provider, model
 

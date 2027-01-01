@@ -31,7 +31,7 @@ KEY=opai_dev_demo0001_00000000000000000000000000demo01fea5
 INTERN=opai_dev_demo0002_00000000000000000000000000demo02741f
 chat() { curl -si localhost:8000/v1/chat/completions \
   -H "Authorization: Bearer $1" -H 'Content-Type: application/json' \
-  -d "{\"model\":\"openai/gpt-4o-mini\",\"messages\":[{\"role\":\"user\",\"content\":\"$2\"}]}"; }
+  -d "{\"model\":\"openai/gpt-6-luna\",\"messages\":[{\"role\":\"user\",\"content\":\"$2\"}]}"; }
 ```
 
 The stand-in model server echoes your prompt, so ignore answer quality and latency numbers here. You are testing control, not intelligence.
@@ -92,7 +92,7 @@ curl -si localhost:8000/v1/chat/completions \
 
 curl -si localhost:8000/v1/chat/completions \
   -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
-  -H 'x-openproxy-fallback-model: openai/gpt-4o-mini' \
+  -H 'x-openproxy-fallback-model: openai/gpt-6-luna' \
   -d '{"model":"openai/fail-500","messages":[{"role":"user","content":"hello"}]}' \
   | grep -iE '^HTTP|x-openproxyai-model'
 ```

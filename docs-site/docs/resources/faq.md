@@ -19,7 +19,7 @@ Calling providers directly spreads keys, limits and logging across every applica
 
 ### Do I need to change my application code?
 
-Usually only the base URL and the API key. OpenProxyAI serves OpenAI-compatible endpoints, so existing OpenAI SDKs and frameworks work, and Python and TypeScript SDKs are also available. Model names take the form `provider/model`, for example `openai/gpt-4o`. See [OpenAI SDK and frameworks](/integrations/openai-sdk-and-frameworks).
+Usually only the base URL and the API key. OpenProxyAI serves OpenAI-compatible endpoints, so existing OpenAI SDKs and frameworks work, and Python and TypeScript SDKs are also available. Model names take the form `provider/model`, for example `openai/gpt-6.1-sol`. See [OpenAI SDK and frameworks](/integrations/openai-sdk-and-frameworks).
 
 ### How do I try it?
 

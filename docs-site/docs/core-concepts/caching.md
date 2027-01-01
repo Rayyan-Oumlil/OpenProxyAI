@@ -68,7 +68,7 @@ curl https://your-gateway/v1/chat/completions \
   -H "Authorization: Bearer $OPENPROXY_KEY" \
   -H "x-openproxy-cache: skip" \
   -H "Content-Type: application/json" \
-  -d '{"model":"openai/gpt-4o","messages":[{"role":"user","content":"What is our refund window?"}]}'
+  -d '{"model":"openai/gpt-6.1-sol","messages":[{"role":"user","content":"What is our refund window?"}]}'
 ```
 
 | Value | Reads the cache | Writes the cache |

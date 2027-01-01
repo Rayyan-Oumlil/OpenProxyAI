@@ -22,7 +22,7 @@ sequenceDiagram
     participant K3 as Key #3
     participant K1 as Key #1 (healthy)
 
-    App->>Router: request (gpt-4o)
+    App->>Router: request (gpt-6.1-sol)
     Router->>K3: forward
     K3-->>Router: 5xx / rate-limited
     Router->>Router: mark key #3 unhealthy

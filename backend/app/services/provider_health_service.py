@@ -17,50 +17,30 @@ from app.utils.provider_endpoint import api_base_still_allowed
 
 logger = logging.getLogger(__name__)
 
-# Minimal health check requests (cheapest models, 1 token)
-OPENAI_HEALTH_URL = "https://api.openai.com/v1/chat/completions"
-ANTHROPIC_HEALTH_URL = "https://api.anthropic.com/v1/messages"
+# Listing models costs nothing and names no model, so the check cannot break when a provider retires one.
+OPENAI_HEALTH_URL = "https://api.openai.com/v1/models"
+ANTHROPIC_HEALTH_URL = "https://api.anthropic.com/v1/models"
 HEALTH_TIMEOUT = 5.0
+# 403: the provider knows the key, which just may not list models (a restricted OpenAI key). A bad key is a 401.
+_KEY_WORKS = (200, 403)
+
+
+async def _lists_models(url: str, headers: dict[str, str]) -> bool:
+    try:
+        async with httpx.AsyncClient(timeout=HEALTH_TIMEOUT) as client:
+            r = await client.get(url, headers=headers)
+            return r.status_code in _KEY_WORKS
+    except Exception as e:
+        logger.debug("Health check of %s failed: %s", url, e)
+        return False
 
 
 async def _ping_openai(api_key: str) -> bool:
-    try:
-        async with httpx.AsyncClient(timeout=HEALTH_TIMEOUT) as client:
-            r = await client.post(
-                OPENAI_HEALTH_URL,
-                headers={"Authorization": f"Bearer {api_key}"},
-                json={
-                    "model": "gpt-4o-mini",
-                    "messages": [{"role": "user", "content": "x"}],
-                    "max_tokens": 1,
-                },
-            )
-            return r.status_code in (200, 201)
-    except Exception as e:
-        logger.debug("OpenAI health check failed: %s", e)
-        return False
+    return await _lists_models(OPENAI_HEALTH_URL, {"Authorization": f"Bearer {api_key}"})
 
 
 async def _ping_anthropic(api_key: str) -> bool:
-    try:
-        async with httpx.AsyncClient(timeout=HEALTH_TIMEOUT) as client:
-            r = await client.post(
-                ANTHROPIC_HEALTH_URL,
-                headers={
-                    "x-api-key": api_key,
-                    "anthropic-version": "2023-06-01",
-                    "content-type": "application/json",
-                },
-                json={
-                    "model": "claude-3-haiku-20240307",
-                    "max_tokens": 1,
-                    "messages": [{"role": "user", "content": "x"}],
-                },
-            )
-            return r.status_code in (200, 201)
-    except Exception as e:
-        logger.debug("Anthropic health check failed: %s", e)
-        return False
+    return await _lists_models(ANTHROPIC_HEALTH_URL, {"x-api-key": api_key, "anthropic-version": "2023-06-01"})
 
 
 async def _ping_custom_endpoint(api_base: str, api_key: str, is_internal: bool) -> bool:

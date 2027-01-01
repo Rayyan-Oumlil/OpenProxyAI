@@ -18,7 +18,7 @@ export const ME: UserMeResponse = { id: "u1", org_id: ORG, email: "alex@northwin
 
 export const POLICY: PolicyConfigRequest & { updated_at: string | null } = {
   enforcement_mode: "enforce", allowed_models: [], blocked_keywords: ["project-phoenix"], pii_detection_enabled: true,
-  pii_entities: ["EMAIL_ADDRESS", "US_SSN", "CREDIT_CARD"], model_rate_limits: { "openai/gpt-4o": { rpm: 300 } }, prompt_injection_detection_enabled: true,
+  pii_entities: ["EMAIL_ADDRESS", "US_SSN", "CREDIT_CARD"], model_rate_limits: { "openai/gpt-6.1-sol": { rpm: 300 } }, prompt_injection_detection_enabled: true,
   response_guardrails_enabled: true, response_pii_redact: true, default_data_class: "internal", data_class_map: {}, routing_mode: "enforce",
   max_risk_rating: "medium", routing_quality_signal: "feedback", payload_capture_sample_rate: 0.1, prompt_promotion_gate: true,
   prompt_gate_min_pass_rate: 0.8, prompt_gate_min_items: 10, conversations_enabled: true, updated_at: null,
@@ -67,9 +67,9 @@ export function makeRecords(now: Date) {
     trains_on_data: false, capabilities: [], cost_tier: "medium", owner: "Platform", enabled: true, created_at: ago(175), updated_at: ago(20), ...more,
   });
   const models: ModelRegistryEntry[] = [
-    model("m1", "openai/gpt-4o", "pk1", { max_data_class: "confidential", capabilities: ["CODE_GENERATION", "SUMMARIZATION"], cost_tier: "high" }),
-    model("m2", "openai/gpt-4o-mini", "pk1", { capabilities: ["SUMMARIZATION"], cost_tier: "low", risk_rating: "low" }),
-    model("m3", "anthropic/claude-sonnet-4-6", "pk2", { capabilities: ["CODE_GENERATION"], cost_tier: "high", retention_days: 0 }),
+    model("m1", "openai/gpt-6.1-sol", "pk1", { max_data_class: "confidential", capabilities: ["CODE_GENERATION", "SUMMARIZATION"], cost_tier: "high" }),
+    model("m2", "openai/gpt-6-luna", "pk1", { capabilities: ["SUMMARIZATION"], cost_tier: "low", risk_rating: "low" }),
+    model("m3", "anthropic/claude-sonnet-5-5", "pk2", { capabilities: ["CODE_GENERATION"], cost_tier: "high", retention_days: 0 }),
     model("m4", "mistral/mistral-large-latest", "pk3", { max_data_class: "public", regions: ["eu"] }),
     model("m5", "ollama/llama3:70b", "pk4", { max_data_class: "secret", regions: ["us"], risk_rating: "low", retention_days: 0, cost_tier: "low", owner: "Risk analytics" }),
   ];
@@ -104,7 +104,7 @@ export function makeRecords(now: Date) {
     id: `i${i + 1}`, dataset_id: "d1", request_id: null, messages: [{ role: "user", content: question }], output: null, expected, created_at: ago(40),
   }));
   const evaluators: Evaluator[] = [
-    { id: "e1", name: "helpful-judge", type: "llm_judge", config: { model: "openai/gpt-4o-mini", criteria: "Does the answer agree with the expected one?", scale: "1-5", pass_threshold: 4 }, created_at: ago(39) },
+    { id: "e1", name: "helpful-judge", type: "llm_judge", config: { model: "openai/gpt-6-luna", criteria: "Does the answer agree with the expected one?", scale: "1-5", pass_threshold: 4 }, created_at: ago(39) },
     { id: "e2", name: "exact-match", type: "exact", config: { case_sensitive: false, strip: true }, created_at: ago(39) },
   ];
   const run = (id: string, candidate: string, passed: number, days: number, more: Partial<EvalRun> = {}): EvalRun => ({
@@ -112,7 +112,7 @@ export function makeRecords(now: Date) {
     total_items: 4, completed_items: 4, scored_items: 4, failed_items: 0, passed_items: passed, mean_score: passed / 4, pass_rate: passed / 4, cost_usd: 0.004, max_cost_usd: 1, error: null,
     created_at: ago(days), started_at: ago(days), finished_at: ago(days), ...more,
   });
-  const runs: EvalRun[] = [run("r1", "openai/gpt-4o", 4, 2), run("r2", "openai/gpt-4o-mini", 3, 3), run("r3", "ollama/llama3:70b", 2, 9)];
+  const runs: EvalRun[] = [run("r1", "openai/gpt-6.1-sol", 4, 2), run("r2", "openai/gpt-6-luna", 3, 3), run("r3", "ollama/llama3:70b", 2, 9)];
   const runItems: Array<EvalRunItem & { run_id: string }> = runs.flatMap((r) =>
     items.map((item, i) => {
       const passed = i < r.passed_items;
@@ -132,11 +132,11 @@ export function makeRecords(now: Date) {
   ];
   const experiments: ExperimentResponse[] = [
     {
-      id: "x1", org_id: ORG, name: "Mini instead of full", target_model: "openai/gpt-4o", is_active: true, created_at: ago(12), mode: "adaptive", metric: "thumbs",
+      id: "x1", org_id: ORG, name: "Luna instead of Sol", target_model: "openai/gpt-6.1-sol", is_active: true, created_at: ago(12), mode: "adaptive", metric: "thumbs",
       min_samples_per_variant: 30, delta: 0.01, weight_floor: 5, winner_variant_id: null, stopped_reason: null, adaptive_error: null,
       variants: [
-        { id: "v1", experiment_id: "x1", model: "openai/gpt-4o-mini", traffic_weight: 64 },
-        { id: "v2", experiment_id: "x1", model: "openai/gpt-4o", traffic_weight: 36 },
+        { id: "v1", experiment_id: "x1", model: "openai/gpt-6-luna", traffic_weight: 64 },
+        { id: "v2", experiment_id: "x1", model: "openai/gpt-6.1-sol", traffic_weight: 36 },
       ],
     },
   ];

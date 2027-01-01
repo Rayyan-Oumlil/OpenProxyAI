@@ -28,7 +28,7 @@ from openproxy import OpenProxy
 client = OpenProxy(api_key="opai_your_key_here")
 
 response = client.chat.completions.create(
-    model="openai/gpt-4o",
+    model="openai/gpt-6.1-sol",
     messages=[{"role": "user", "content": "Summarize this contract in plain English."}],
 )
 print(response.choices[0].message.content)
@@ -44,7 +44,7 @@ from openproxy import AsyncOpenProxy
 async def main():
     async with AsyncOpenProxy(api_key="opai_your_key_here") as client:
         response = await client.chat.completions.create(
-            model="anthropic/claude-3-5-sonnet",
+            model="anthropic/claude-sonnet-5-5",
             messages=[{"role": "user", "content": "Hello!"}],
         )
         print(response.choices[0].message.content)
@@ -60,7 +60,7 @@ from openproxy import OpenProxy
 client = OpenProxy(api_key="opai_your_key_here")
 
 with client.chat.completions.create(
-    model="openai/gpt-4o",
+    model="openai/gpt-6.1-sol",
     messages=[{"role": "user", "content": "Write a poem about APIs."}],
     stream=True,
 ) as stream:
@@ -79,7 +79,7 @@ from openproxy import AsyncOpenProxy
 async def main():
     async with AsyncOpenProxy(api_key="opai_your_key_here") as client:
         stream = await client.chat.completions.create(
-            model="openai/gpt-4o",
+            model="openai/gpt-6.1-sol",
             messages=[{"role": "user", "content": "Tell me a story."}],
             stream=True,
         )
@@ -122,7 +122,7 @@ client = OpenProxy(api_key="opai_your_key_here")
 
 try:
     response = client.chat.completions.create(
-        model="openai/gpt-4o",
+        model="openai/gpt-6.1-sol",
         messages=[{"role": "user", "content": "Hello"}],
     )
 except AuthError:

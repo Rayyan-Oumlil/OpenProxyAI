@@ -15,7 +15,7 @@ OpenAI-compatible request and response shape. Any field the OpenAI API accepts i
 
 ```json
 {
-  "model": "gpt-4o",
+  "model": "openai/gpt-6.1-sol",
   "messages": [
     { "role": "user", "content": "Summarize for me@acme.com" }
   ],

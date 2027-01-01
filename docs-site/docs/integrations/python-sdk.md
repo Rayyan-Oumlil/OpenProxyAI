@@ -19,7 +19,7 @@ from openproxy import OpenProxy
 client = OpenProxy(api_key="opai_your_key_here", base_url="http://localhost:8000")
 
 response = client.chat.completions.create(
-    model="openai/gpt-4o",
+    model="openai/gpt-6.1-sol",
     messages=[{"role": "user", "content": "Summarize this contract in plain English."}],
 )
 print(response.choices[0].message.content)
@@ -35,7 +35,7 @@ from openproxy import AsyncOpenProxy
 async def main():
     async with AsyncOpenProxy(api_key="opai_your_key_here", base_url="http://localhost:8000") as client:
         response = await client.chat.completions.create(
-            model="anthropic/claude-3-5-sonnet",
+            model="anthropic/claude-sonnet-5-5",
             messages=[{"role": "user", "content": "Hello!"}],
         )
         print(response.choices[0].message.content)
@@ -51,7 +51,7 @@ from openproxy import OpenProxy
 client = OpenProxy(api_key="opai_your_key_here", base_url="http://localhost:8000")
 
 with client.chat.completions.create(
-    model="openai/gpt-4o",
+    model="openai/gpt-6.1-sol",
     messages=[{"role": "user", "content": "Write a poem about APIs."}],
     stream=True,
 ) as stream:
@@ -91,7 +91,7 @@ client = OpenProxy(api_key="opai_your_key_here", base_url="http://localhost:8000
 
 try:
     response = client.chat.completions.create(
-        model="openai/gpt-4o",
+        model="openai/gpt-6.1-sol",
         messages=[{"role": "user", "content": "Hello"}],
     )
 except AuthError:
@@ -155,7 +155,7 @@ Version 0.2.0 adds `models`, `rerank`, `images`, `audio`, `responses`, `feedback
 
 ```python
 # Rerank
-client.rerank.create("cohere/rerank-v3", "refund policy", ["doc one", "doc two"], top_n=1)
+client.rerank.create("cohere/rerank-v4.0-pro", "refund policy", ["doc one", "doc two"], top_n=1)
 
 # Rate an answer (request_id is the x-openproxyai-request-id response header)
 client.feedback.create(request_id, thumbs="up")

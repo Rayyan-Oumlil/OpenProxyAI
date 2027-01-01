@@ -130,7 +130,7 @@ def run(http: httpx.Client) -> None:
 	response = http.post(
 		f"{API}/v1/chat/completions",
 		headers={"Authorization": f"Bearer {DEMO_API_KEY}"},
-		json={"model": "openai/gpt-4o-mini", "messages": [{"role": "user", "content": PII_PROMPT}]},
+		json={"model": "openai/gpt-6-luna", "messages": [{"role": "user", "content": PII_PROMPT}]},
 	)
 	error = response.json().get("error") or response.json().get("detail") or {}
 	show("gateway", paint("1;31", f"HTTP {response.status_code}: {error.get('message', error) if isinstance(error, dict) else error}"))

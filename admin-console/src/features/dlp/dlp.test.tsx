@@ -81,7 +81,7 @@ describe("RulesPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Test" }));
     expect(await screen.findByText("Sent today, stopped if enforced")).not.toBeNull();
     await waitFor(() =>
-      expect(post).toHaveBeenCalledWith("/api/v1/policy/preview", { model: "openai/gpt-4o-mini", messages: [{ role: "user", content: "My SSN is 123-45-6789" }] }, "t"),
+      expect(post).toHaveBeenCalledWith("/api/v1/policy/preview", { model: "openai/gpt-6-luna", messages: [{ role: "user", content: "My SSN is 123-45-6789" }] }, "t"),
     );
   });
 });

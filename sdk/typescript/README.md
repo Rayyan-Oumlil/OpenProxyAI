@@ -11,7 +11,7 @@ const client = new OpenProxy({
 });
 
 const response = await client.chat.completions.create({
-  model: 'openai/gpt-4o',
+  model: 'openai/gpt-6.1-sol',
   messages: [{ role: 'user', content: 'Summarize this contract in plain English.' }],
 });
 

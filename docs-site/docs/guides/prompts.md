@@ -19,12 +19,11 @@ Compare sends the same prompt to two to four models in one call and returns, for
 curl -X POST https://your-gateway/api/v1/playground/compare \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{
-    "models": ["openai/gpt-4o", "anthropic/claude-sonnet-4-5"],
+    "models": ["openai/gpt-6.1-sol", "anthropic/claude-sonnet-5-5"],
     "messages": [
       {"role": "system", "content": "You are a support agent."},
       {"role": "user", "content": "Summarize our refund policy in two sentences."}
     ],
-    "temperature": 0.2,
     "max_tokens": 300
   }'
 ```
@@ -33,7 +32,7 @@ curl -X POST https://your-gateway/api/v1/playground/compare \
 |---|---|
 | `models` | 2 to 4 model names in `provider/model` form. An unknown provider fails the whole call with 400 before any model runs |
 | `messages` | At least one message with `role` and `content` |
-| `temperature`, `max_tokens` | Optional |
+| `temperature`, `max_tokens` | Optional. Some models, such as GPT-6, refuse `temperature` |
 | `behavior` | Optional `creativity`, `reasoning_depth`, `max_response_length`, `citations`. The organization's behavior ceiling can lower them. See [Behavior settings](/core-concepts/behavior-settings) |
 
 Each entry in `results` has `model`, `content`, `prompt_tokens`, `completion_tokens`, `cost_usd`, `latency_ms`, and `error`. One model failing does not fail the others; its entry carries the `error`. The `ttft_ms` field exists but is returned as null.
@@ -76,7 +75,7 @@ Call a template from your application by sending `prompt_id` and `variables` ins
 curl https://your-gateway/v1/chat/completions \
   -H "Authorization: Bearer $OPENPROXY_KEY" -H "Content-Type: application/json" \
   -d '{
-    "model": "openai/gpt-4o",
+    "model": "openai/gpt-6.1-sol",
     "prompt_id": "TEMPLATE_UUID",
     "variables": {"name": "Sam", "order_id": "A-1042", "company": "Acme"}
   }'

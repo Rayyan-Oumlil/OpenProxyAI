@@ -112,7 +112,7 @@ async def open_upstream(model_name: str, api_key: str) -> Any:
 
 	return await connect(
 		f"{settings.REALTIME_UPSTREAM_URL}?model={quote(model_name, safe='')}",
-		additional_headers={"Authorization": f"Bearer {api_key}", "OpenAI-Beta": "realtime=v1"},
+		additional_headers={"Authorization": f"Bearer {api_key}"},  # no OpenAI-Beta header: OpenAI ended the beta on 2026-05-12
 		max_size=settings.REALTIME_MAX_MESSAGE_BYTES * 4, open_timeout=10, ping_interval=20,
 	)
 

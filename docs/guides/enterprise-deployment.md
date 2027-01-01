@@ -291,7 +291,7 @@ Most applications require only 1 line change:
 import openai
 client = openai.OpenAI(api_key="sk-...")
 response = client.chat.completions.create(
-  model="gpt-4o-mini",
+  model="gpt-6-luna",
   messages=[{"role": "user", "content": "Hello"}]
 )
 ```
@@ -302,7 +302,7 @@ response = client.chat.completions.create(
 from openproxy import OpenProxy  # Change 1: Use OpenProxyAI SDK
 client = OpenProxy(api_key="opai_...", base_url="https://gateway.company.com")  # Change 2: your gateway and its key
 response = client.chat.completions.create(
-  model="openai/gpt-4o-mini",  # Note: Add provider prefix
+  model="openai/gpt-6-luna",  # Note: Add provider prefix
   messages=[{"role": "user", "content": "Hello"}]
 )
 ```

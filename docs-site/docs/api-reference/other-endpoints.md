@@ -35,8 +35,8 @@ curl http://localhost:8000/v1/models \
 {
   "object": "list",
   "data": [
-    {"id": "anthropic/claude-3-5-sonnet-20241022", "object": "model", "owned_by": "anthropic"},
-    {"id": "openai/gpt-4o", "object": "model", "owned_by": "openai"}
+    {"id": "anthropic/claude-sonnet-5-5", "object": "model", "owned_by": "anthropic"},
+    {"id": "openai/gpt-6.1-sol", "object": "model", "owned_by": "openai"}
   ]
 }
 ```
@@ -73,7 +73,7 @@ POST /v1/rerank
 Orders documents by relevance to a query. It works with the providers that support rerank (Cohere, Jina, Voyage and similar), not with OpenAI-compatible custom endpoints.
 
 ```json
-{"model": "cohere/rerank-english-v3.0", "query": "which is best?", "documents": ["a", {"text": "b"}], "top_n": 3}
+{"model": "cohere/rerank-v4.0-pro", "query": "which is best?", "documents": ["a", {"text": "b"}], "top_n": 3}
 ```
 
 | Field | Notes |
@@ -92,7 +92,7 @@ POST /v1/images/generations
 ```
 
 ```json
-{"model": "openai/dall-e-3", "prompt": "A lighthouse at dusk", "n": 1, "size": "1024x1024", "response_format": "url"}
+{"model": "openai/gpt-image-2", "prompt": "A lighthouse at dusk", "n": 1, "size": "1024x1024", "quality": "medium"}
 ```
 
 | Field | Notes |
@@ -118,9 +118,9 @@ POST /v1/audio/transcriptions
 ```bash
 curl http://localhost:8000/v1/audio/transcriptions \
   -H "Authorization: Bearer $OPENPROXY_API_KEY" \
-  -F model=openai/whisper-1 \
+  -F model=openai/gpt-transcribe \
   -F file=@meeting.mp3 \
-  -F response_format=verbose_json
+  -F response_format=json
 ```
 
 | Field | Notes |
@@ -142,7 +142,7 @@ POST /v1/audio/speech
 ```
 
 ```json
-{"model": "openai/tts-1", "input": "Hello from the gateway.", "voice": "alloy", "response_format": "mp3", "speed": 1.0}
+{"model": "elevenlabs/eleven_v3", "input": "Hello from the gateway.", "voice": "alloy", "response_format": "mp3", "speed": 1.0}
 ```
 
 | Field | Notes |
@@ -164,7 +164,7 @@ A narrowed version of the OpenAI Responses API. The narrowing is the point: the 
 
 ```json
 {
-  "model": "openai/gpt-4o",
+  "model": "openai/gpt-6.1-sol",
   "input": "Summarize this ticket in one sentence.",
   "instructions": "Answer in plain language.",
   "max_output_tokens": 200

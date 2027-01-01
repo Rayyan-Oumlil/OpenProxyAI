@@ -134,7 +134,7 @@ class Settings(BaseSettings):
 
     # ── Experiment Eval Hook (LLM-as-judge / external callback) ─────────
     EVAL_HOOK_URL: str = ""  # POST prompt+response, expect {"scores": [...]} or {"score": n}
-    EVAL_LLM_MODEL: str = ""  # e.g. openai/gpt-4o for LLM-as-judge; uses litellm env keys
+    EVAL_LLM_MODEL: str = ""  # e.g. openai/gpt-6.1-sol for LLM-as-judge; uses litellm env keys
 
     # ── Adaptive Load Balancing ─────────────────────────────────────────
     ADAPTIVE_LB_ENABLED: bool = False

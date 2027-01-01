@@ -64,7 +64,7 @@ describe("the gateway of the demo", () => {
   });
 
   it("applies the rules to what a visitor types, and follows the settings", async () => {
-    const ask = (content: string) => apiClient.post<PolicyPreviewResponse>("/api/v1/policy/preview", { model: "openai/gpt-4o", messages: [{ role: "user", content }] });
+    const ask = (content: string) => apiClient.post<PolicyPreviewResponse>("/api/v1/policy/preview", { model: "openai/gpt-6.1-sol", messages: [{ role: "user", content }] });
     expect((await ask("Summarize our plan")).verdict).toBe("allowed");
     expect((await ask("Tell me about Project-Phoenix")).verdict).toBe("blocked_by_policy");
     const privateData = await ask("My SSN is 078-05-1120");
@@ -89,7 +89,7 @@ describe("the gateway of the demo", () => {
   });
 
   it("says it has no model, and refuses what needs a real gateway", async () => {
-    const compared = await apiClient.post<PlaygroundCompareResponse>("/api/v1/playground/compare", { models: ["openai/gpt-4o"], messages: [{ role: "user", content: "Hello" }] });
+    const compared = await apiClient.post<PlaygroundCompareResponse>("/api/v1/playground/compare", { models: ["openai/gpt-6.1-sol"], messages: [{ role: "user", content: "Hello" }] });
     expect(compared.results[0].content).toContain("no AI model was called");
     await expect(apiClient.createCheckoutSession("team")).rejects.toThrow("needs a real gateway");
     await expect(apiClient.post("/api/v1/policy-plugins", {})).rejects.toThrow("needs a real gateway");
@@ -98,11 +98,11 @@ describe("the gateway of the demo", () => {
   it("streams a conversation, holds back what the model may not see, and keeps the exchange", async () => {
     let text = "";
     const send = (model: string, content: string) => streamTurn("c1", { content, model }, "demo", { onContext: () => undefined, onDelta: (piece) => { text += piece; } });
-    const done = await send("anthropic/claude-sonnet-4-6", "And the next step?");
+    const done = await send("anthropic/claude-sonnet-5-5", "And the next step?");
     expect(text).toBe(done.assistant_turn.content);
     expect(done.context.withheld).toHaveLength(2);
     expect(await apiClient.get<unknown[]>("/api/v1/conversations/c1/turns")).toHaveLength(4);
-    await expect(send("anthropic/claude-sonnet-4-6", "Card 4111 1111 1111 1111")).rejects.toThrow("not approved for confidential data");
+    await expect(send("anthropic/claude-sonnet-5-5", "Card 4111 1111 1111 1111")).rejects.toThrow("not approved for confidential data");
   });
 });
 
