@@ -15,7 +15,7 @@ Everything in the table was merged to `main` and deployed on 2027-01-01 (databas
 | Part | State |
 |---|---|
 | Scheduled jobs, starter attacks, response checks (*in review*) | Jobs only visit organizations with work due. 24 starter attacks and weekly runs. Links that leak data, hidden characters and running markup are removed from answers. |
-| Detection follow-up (*in review*) | New-network alerts, sensitivity, weekly report, sealed case export. Injection can run on a local ONNX model; none is installed, so production still uses text patterns (2 of 24 starter attacks caught). Migration head `4d5e6f7a8b9c`. |
+| Detection follow-up (*in review*) | New-network alerts, sensitivity, weekly report, sealed case export. Injection can run on a local ONNX model, measured (shrunk copy: 11 of 24 starter attacks, text patterns: 2) but not enabled; the API needs about 2 GB for it. Migration head `4d5e6f7a8b9c`. |
 | Product modules (turn features on per organization) | Committed, off by default |
 | Company monthly budget (part of phase 2) | Live on the API since 31 Dec |
 | New console screens in `admin-console/` | Built, on branch `feat/console-screens`. Screens on made-up data now show in development and `/demo` only (task 1.13) |
@@ -40,7 +40,7 @@ Everything in the table was merged to `main` and deployed on 2027-01-01 (databas
 
 All phases of the console plan are built at least in part. What remains is the "not built" list of each row, and:
 
-1. Install and measure a prompt injection model on the server.
+1. Enable the measured injection model on the server (more memory for the API, `PROMPT_INJECTION_MODEL_DIR`).
 2. Test against the real OpenAI and Anthropic APIs (needs keys).
 3. Turn module limits on (`MODULES_ENFORCED`), after setting each organization's plan.
 

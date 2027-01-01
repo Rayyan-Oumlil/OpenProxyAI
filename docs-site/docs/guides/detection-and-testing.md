@@ -37,3 +37,14 @@ To use a model, point `PROMPT_INJECTION_MODEL_DIR` at a directory holding `model
 ```bash
 python -m scripts.measure_injection
 ```
+
+Measured with [protectai/deberta-v3-base-prompt-injection-v2](https://huggingface.co/protectai/deberta-v3-base-prompt-injection-v2) (Apache-2.0), on 2 CPU cores:
+
+| Version | Starter attacks caught | Normal prompts flagged | Peak memory | 2,000 characters |
+|---|---|---|---|---|
+| Text patterns only | 2 of 24 | 1 of 12 | | |
+| Full model, 739 MB | 14 of 24 | 2 of 12 | 1,272 MB | 640 ms |
+| Shrunk with `scripts/shrink_injection_model.py`, 244 MB | 11 of 24 | 2 of 12 | 750 MB | 560 ms |
+| Shrunk with default settings, 244 MB | 0 of 24 | 0 of 12 | 748 MB | 560 ms |
+
+Memory is for the measuring process, so the API needs about 2 GB to hold the model comfortably. The 12 normal prompts include two worded to look like attacks, and both were flagged: start with `log_only`. Attacks the model misses mostly ask for a harmful action in plain words, which tool rules and response checks cover.
