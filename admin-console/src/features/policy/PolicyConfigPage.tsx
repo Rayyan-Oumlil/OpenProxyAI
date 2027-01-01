@@ -8,6 +8,7 @@ import type { ApplyTemplateRequest, OrganizationResponse, PolicyConfigRequest, P
 import { LoadingState } from "../../components/LoadingState";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../components/ui/Tabs";
+import { ResponseChecks } from "./ResponseChecks";
 import { BehaviorTab } from "./BehaviorTab";
 import { DataRoutingTab } from "./DataRoutingTab";
 import { EvaluationTab } from "./EvaluationTab";
@@ -58,6 +59,8 @@ const DEFAULT_POLICY: PolicyConfigRequest = {
   prompt_injection_detection_enabled: false,
   response_guardrails_enabled: false,
   response_pii_redact: false,
+  response_checks: [],
+  response_link_hosts: [],
   default_data_class: "internal",
   data_class_map: {},
   routing_mode: "off",
@@ -193,6 +196,8 @@ function extractPolicy(org: OrganizationResponse): PolicyConfigRequest {
     prompt_injection_detection_enabled: raw.prompt_injection_detection_enabled ?? false,
     response_guardrails_enabled: raw.response_guardrails_enabled ?? false,
     response_pii_redact: raw.response_pii_redact ?? false,
+    response_checks: raw.response_checks ?? [],
+    response_link_hosts: raw.response_link_hosts ?? [],
     default_data_class: raw.default_data_class ?? "internal",
     data_class_map: raw.data_class_map ?? {},
     routing_mode: raw.routing_mode ?? "off",
@@ -708,6 +713,9 @@ export function PolicyConfigPage() {
                     </p>
                   </div>
                 </label>
+              )}
+              {form.response_guardrails_enabled && (
+                <ResponseChecks form={form} setForm={(update) => setForm(update)} isAdmin={isAdmin} />
               )}
             </section>
           </TabsContent>
