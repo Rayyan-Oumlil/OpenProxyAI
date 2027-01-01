@@ -13,6 +13,7 @@ import { useAuth } from "./state/AuthContext";
 const HomePage = lazy(() => import("./features/home/HomePage").then((m) => ({ default: m.HomePage })));
 const GetStartedPage = lazy(() => import("./features/home/GetStartedPage").then((m) => ({ default: m.GetStartedPage })));
 const BudgetsPage = lazy(() => import("./features/governance/BudgetsPage").then((m) => ({ default: m.BudgetsPage })));
+const AgentsPage = lazy(() => import("./features/agents/AgentsPage").then((m) => ({ default: m.AgentsPage })));
 const InventoryPage = lazy(() => import("./features/governance/InventoryPage").then((m) => ({ default: m.InventoryPage })));
 const IncidentsPage = lazy(() => import("./features/dlp/IncidentsPage").then((m) => ({ default: m.IncidentsPage })));
 const RulesPage = lazy(() => import("./features/dlp/RulesPage").then((m) => ({ default: m.RulesPage })));
@@ -100,6 +101,7 @@ export function App() {
             <Route path="p/governance" element={<DashboardPage />} />
             <Route path="budgets" element={<BudgetsPage />} />
             <Route path="inventory" element={<InventoryPage />} />
+            <Route path="agents" element={<AgentsPage />} />
             <Route path="incidents" element={<IncidentsPage />} />
             <Route path="incidents/:id" element={<IncidentsPage />} />
             <Route path="rules" element={<RulesPage />} />

@@ -12,7 +12,6 @@ export const SCREEN_PATHS = [
   "review-queue",
   "user-context",
   "approvals",
-  "agents",
   "investigate",
   "security-tests",
   "p/aidr",

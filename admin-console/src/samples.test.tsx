@@ -37,7 +37,6 @@ const SAMPLE_READERS = [
   "features/screens/views/factory.ts",
   "features/screens/views/governance.ts",
   "features/screens/views/intelligence.ts",
-  "features/screens/views/observability.ts",
 ];
 
 function files(dir: string): string[] {
@@ -52,7 +51,7 @@ const PAGES: [string, ReactElement, RegExp][] = [
   ["weekly report", <ReportsPage />, /In one line|Send to the board list/],
   ["knowledge foundry", <FoundryOverview />, /Silver|Generate synthetic data|Approvals/],
   ["channels", <ChannelsPage />, /Browser extension|VS Code extension/],
-  ["inventory", <InventoryPage />, /Agents|Data connectors|agents/i],
+  ["inventory", <InventoryPage />, /Data connectors/i],
   ["conversation intelligence", <IntelligenceOverview />, /Judge score|What people ask about|Answers to review/],
 ];
 

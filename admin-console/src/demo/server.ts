@@ -4,6 +4,7 @@ import type {
   AdminAuditLogEntry, ApplyTemplateRequest, CreateExperimentRequest, ExperimentResponse, Page, PlaygroundCompareRequest, PolicyConfigRequest,
   PolicyPreviewRequest, PolicyTemplate, PromptTemplate, UpdateExperimentRequest,
 } from "../api/types";
+import type { Agent, AgentsSummary, Approval } from "../features/agents/types";
 import type { CreateMcpServerRequest } from "../features/mcp/types";
 import { ME, makeRecords, type Records } from "./records";
 import { cacheReport, overview, policyReport, runQuery, type Line, type Names, type QuerySpec } from "./reports";
@@ -32,6 +33,21 @@ class Reply {
     this.response = response;
   }
 }
+
+const agent = (name: string, owner: string, purpose: string, tool_servers: number, actions_today: number): Agent => ({
+  id: name, name, owner, purpose, privileges: "", tool_servers, actions_today, state: "healthy",
+});
+let agents: Agent[] = [
+  agent("support-bot", "maya@northwind.example", "Answer tickets", 2, 940),
+  agent("claims-triage", "nina@northwind.example", "Sort new claims", 1, 212),
+  agent("risk-reporter", "louis@northwind.example", "Weekly report", 1, 46),
+];
+let approvals: Approval[] = [
+  { id: "ap-1", agent: "claims-triage", tool: "claims__close", preview: '{"claim": "C-1042"}', expires_at: new Date(Date.now() + 3_600_000).toISOString() },
+];
+const agentSummary = (): AgentsSummary => ({
+  agents, actions_today: agents.reduce((sum, a) => sum + a.actions_today, 0), waiting_approval: approvals.length, loops_stopped: 1,
+});
 
 const NEEDS_GATEWAY = "The demo cannot do this: it needs a real gateway.";
 const started = new Date();
@@ -457,6 +473,18 @@ const ROUTES: Route[] = [
   // The demo keeps six months of traffic, so the period before always exists.
   ["GET", /^\/api\/v1\/overview\/governance$/, () => ({ cost_per_request_change: -0.06, budget_share: 0.42 })],
   ["GET", /^\/api\/v1\/budgets$/, () => budgetList()],
+  ["GET", /^\/api\/v1\/agents$/, () => agentSummary()],
+  ["POST", /^\/api\/v1\/agents$/, ({ body }) => {
+    const { name, purpose } = body as { name: string; purpose: string };
+    agents = [...agents, { id: newId(), name, purpose, owner: ME.email, privileges: "", tool_servers: 0, actions_today: 0, state: "new" }];
+  }],
+  ["POST", /^\/api\/v1\/agents\/([^/]+)\/(pause|resume)$/, ({ ids: [id, verb] }) => {
+    agents = agents.map((a) => (a.id === id ? { ...a, state: verb === "pause" ? "paused" : "healthy" } : a));
+  }],
+  ["GET", /^\/api\/v1\/approvals$/, () => approvals],
+  ["POST", /^\/api\/v1\/approvals\/([^/]+)\/decide$/, ({ ids: [id] }) => {
+    approvals = approvals.filter((a) => a.id !== id);
+  }],
   ["GET", /^\/api\/v1\/dlp\/rules$/, () => dlpRules],
   ["POST", /^\/api\/v1\/dlp\/rules$/, ({ body }) => {
     const rule = { ...(body as object), id: newId(), enabled: true } as DemoDlpRule;

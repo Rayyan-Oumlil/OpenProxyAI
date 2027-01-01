@@ -17,7 +17,7 @@ from app.routes.dlp import _admins_only
 from app.services import agents as service
 from app.services.admin_audit_service import get_ip, log_admin_action
 
-_GATE = [Depends(require_module("governance")), Depends(_admins_only)]
+_GATE = [Depends(require_module("observability")), Depends(_admins_only)]
 router = APIRouter(prefix="/api/v1/agents", tags=["Agents"], dependencies=_GATE)
 approvals_router = APIRouter(prefix="/api/v1/approvals", tags=["Agents"], dependencies=_GATE)
 

@@ -1,6 +1,6 @@
 import type { ApiKeyResponse, ModelRegistryEntry } from "../../api/types";
 import type { DataSource } from "../../sample-data/dlp";
-import type { Agent } from "../../sample-data/observability";
+import type { Agent } from "../agents/types";
 import type { McpServer } from "../mcp/types";
 
 export interface Asset {
@@ -25,10 +25,13 @@ export function inventory(models: ModelRegistryEntry[] = [], servers: McpServer[
   ];
 }
 
+export function agentAssets(agents: Agent[]): Asset[] {
+  return agents.map((a): Asset => ({ id: `agent:${a.id}`, name: a.name, kind: "Agent", detail: a.purpose, owner: a.owner || null, risk: null, active: a.state !== "paused", to: "/agents" }));
+}
+
 /** What has no registry yet. */
-export function agentsAndConnectors(agents: Agent[], sources: DataSource[]): Asset[] {
+export function connectorAssets(sources: DataSource[]): Asset[] {
   return [
-    ...agents.map((a): Asset => ({ id: `agent:${a.id}`, name: a.name, kind: "Agent", detail: a.purpose, owner: a.owner || null, risk: null, active: a.state !== "paused", to: "/agents" })),
     ...sources.map((s): Asset => ({ id: `source:${s.id}`, name: s.name, kind: "Data connector", detail: s.kind, owner: null, risk: s.risk ? capitalize(s.risk) : null, active: true, to: "/data-discovery" })),
   ];
 }
