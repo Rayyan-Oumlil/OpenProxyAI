@@ -25,6 +25,7 @@ from app.models.dataset import Dataset, DatasetItem
 from app.models.evaluation import EvalRun, EvalRunItem, Evaluator
 from app.models.mcp_server import McpServer
 from app.models.mcp_tool import McpTool, McpToolVersion
+from app.models.connector import Connector, ConnectorVersion
 from app.models.scim_token import ScimToken
 from app.models.tool_grant import ToolGrant
 from app.models.tool_trust_rule import ToolTrustRule
@@ -77,6 +78,8 @@ __all__ = [
     "EvalRun",
     "EvalRunItem",
     "McpServer",
+    "Connector",
+    "ConnectorVersion",
     "McpTool",
     "McpToolVersion",
     "ScimToken",

@@ -4,6 +4,7 @@ import type {
   AdminAuditLogEntry, ApiKeyResponse, ExperimentResponse, InviteResponse, ModelRegistryEntry, OrganizationResponse,
   PolicyConfigRequest, PromptTemplate, ProviderKeyResponse, UserMeResponse, UserResponse,
 } from "../api/types";
+import type { Connector, ConnectorTemplate } from "../features/connectors/types";
 import type { McpServer, McpTool } from "../features/mcp/types";
 import type { BatchJob } from "../features/govern/BatchJobsPage";
 import type { PolicyPlugin } from "../features/govern/PolicyPluginsPage";
@@ -78,6 +79,33 @@ export function makeRecords(now: Date) {
     { id: "s1", name: "github", url: "https://mcp.northwind.example/github", is_active: true, has_auth: true, pin_mode: "enforce", scan_mode: "redact", created_at: ago(60) },
     { id: "s2", name: "calendar", url: "https://mcp.northwind.example/calendar", is_active: true, has_auth: true, pin_mode: "warn", scan_mode: "log", created_at: ago(30) },
   ];
+  // Nothing here has been connected to anything, so no connector claims to work.
+  const connectorTool = (name: string, description: string, target: string, write = false) => ({ name, description, target, write, enabled: !write });
+  const connector = (id: string, name: string, kind: Connector["kind"], base_url: string, more: Partial<Connector>): Connector => ({
+    id, name, kind, base_url, auth_type: "bearer", has_secret: true, is_active: true, scan_mode: "log", template: null, health_path: null,
+    health_status: "untested", health_detail: null, health_checked_at: null, current_version: 1, tables: [], tools: [], skipped: [],
+    versions: [{ version: 1, tool_count: more.tools?.length ?? 0, created_at: ago(12) }], created_at: ago(12), ...more,
+  });
+  const connectors: Connector[] = [
+    connector("c1", "orders", "openapi", "https://orders.northwind.example/v1", { tools: [
+      connectorTool("list_orders", "List orders", "GET /orders"),
+      connectorTool("create_order", "Create an order", "POST /orders", true),
+    ] }),
+    connector("c2", "warehouse", "database", "postgresql://db.northwind.example:5432/sales", { auth_type: "password", tables: ["public.orders"], tools: [
+      connectorTool("query_orders", "Read rows of public.orders.", "SELECT public.orders"),
+    ] }),
+    connector("c3", "helpdesk", "openapi", "https://northwind.service-now.example/api/now", { template: "servicenow", tools: [
+      connectorTool("list_incidents", "List incidents", "GET /table/incident"),
+    ] }),
+  ];
+  const connectorTemplates: ConnectorTemplate[] = [
+    ["sap", "SAP S/4HANA business partners"],
+    ["servicenow", "ServiceNow Table API"],
+    ["salesforce", "Salesforce REST API"],
+    ["dynamics", "Dynamics 365 Web API"],
+    ["health_records", "Health records (FHIR R4)"],
+  ].map(([key, name]) => ({ key, name, address_hint: "https://your-system.example", tested_on_real_system: false }));
+
   const tool = (id: string, server_id: string, name: string, description: string, more: Partial<McpTool> = {}): McpTool => {
     const definition = { name, description, inputSchema: { type: "object" } };
     return {
@@ -182,7 +210,7 @@ export function makeRecords(now: Date) {
   const scim = { configured: false, token_prefix: null as string | null, created_at: null as string | null, last_used_at: null as string | null };
 
   return {
-    org, users, teams, apiKeys, providerKeys, models, servers, tools, datasets, items, evaluators, runs, runItems, templates, experiments, plugins, jobs, invites, audit,
+    org, users, teams, apiKeys, providerKeys, models, servers, tools, connectors, connectorTemplates: connectorTemplates.map((t) => ({ ...t, id: t.key })), datasets, items, evaluators, runs, runItems, templates, experiments, plugins, jobs, invites, audit,
     spaces, conversations, turns, contexts, scim,
   };
 }

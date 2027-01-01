@@ -56,7 +56,7 @@ class FakeDB:
 		return next((s for s in self.servers if s.id == key), None)
 
 	async def execute(self, *args, **kwargs):
-		return None
+		return _Rows([])  # no Integration Hub connectors
 
 	def add(self, obj):
 		self.added.append(obj)

@@ -34,6 +34,7 @@ from app.routes.playground import router as playground_router
 from app.routes.mcp import router as mcp_router
 from app.routes.mcp_bundles import router as mcp_bundles_router
 from app.routes.mcp_grants import router as mcp_grants_router
+from app.routes.connectors import router as connectors_router
 from app.routes.mcp_servers import router as mcp_servers_router
 from app.routes.mcp_trust_rules import router as mcp_trust_rules_router
 from app.routes.model_registry import router as model_registry_router
@@ -581,6 +582,8 @@ app.include_router(billing_router)
 app.include_router(playground_router)
 app.include_router(mcp_router)
 app.include_router(mcp_servers_router)
+# The admin API only: connector tools are served by the gateway's /v1/mcp, which a module never gates.
+app.include_router(connectors_router, dependencies=[Depends(require_module("ai_factory"))])
 app.include_router(mcp_grants_router)
 app.include_router(mcp_bundles_router)
 app.include_router(mcp_trust_rules_router)

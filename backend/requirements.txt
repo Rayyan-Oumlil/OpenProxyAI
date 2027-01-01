@@ -41,6 +41,8 @@ python-dotenv>=1.0.0
 orjson>=3.10.0
 httpx>=0.27.0
 stripe>=7.0.0
+# OpenAPI files may be YAML (services/connectors/openapi.py).
+pyyaml>=6.0
 
 # Observability
 langfuse>=2.0

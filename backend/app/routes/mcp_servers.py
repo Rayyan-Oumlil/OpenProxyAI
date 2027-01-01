@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.dependencies import CurrentUser, get_db
+from app.models.connector import Connector
 from app.models.mcp_server import McpServer
 from app.models.mcp_tool import McpTool
 from app.schemas.mcp_server import (
@@ -73,6 +74,9 @@ async def create_mcp_server(
 	_require_admin(current_user)
 	if reason := _url_refusal(payload.url):
 		raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=reason)
+	# Both kinds of upstream share the tool namespace "<name>__<tool>".
+	if await db.scalar(select(Connector.id).where(Connector.org_id == current_user.org_id, Connector.name == payload.name)):
+		raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=f"A connector is already named {payload.name}")
 	server = McpServer(
 		org_id=current_user.org_id,
 		name=payload.name,

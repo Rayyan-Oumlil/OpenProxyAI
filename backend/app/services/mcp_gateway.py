@@ -8,12 +8,14 @@ docs/architecture/mcp-gateway-design.md
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import uuid
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Protocol
 
+from app.services import tool_rules
 from app.services.mcp_client import McpUpstreamError
 from app.services.mcp_grants import ToolAccess
 from app.services.mcp_taint import REASON_SINK_NO_SESSION, REASON_SINK_TAINTED, TaintContext
@@ -46,6 +48,8 @@ class UpstreamServer:
     id: uuid.UUID | None = None
     pin_mode: str = PIN_OFF
     scan_mode: str = SCAN_OFF
+    apply_tool_rules: bool = False  # connectors: the tool-call rules apply to the call itself
+    disabled: frozenset[str] = frozenset()  # operations an administrator has switched off
 
 
 class PinStore(Protocol):
@@ -212,6 +216,11 @@ async def gate(
 ) -> tuple[ToolCallOutcome | None, PolicyDecision, str | None]:
     """Organisation policy, grants, then pinning. ``name`` is the namespaced name, ``pin_name`` the upstream one."""
     decision = policy_service.evaluate_tool_call(name, arguments, config)
+    if pin_name in server.disabled:
+        return ToolCallOutcome(
+            tool=name, server=server.name, status_code=446, decision=decision,
+            error={"code": ERR_POLICY_BLOCKED, "message": f"Tool {name} is switched off", "data": {"reason_code": "tool_disabled"}},
+        ), decision, None
     if not decision.allowed:
         return ToolCallOutcome(
             tool=name, server=server.name, status_code=446, decision=decision,
@@ -231,6 +240,23 @@ async def gate(
                     "code": ERR_POLICY_BLOCKED,
                     "message": f"Tool {name} is not available to this caller",
                     "data": {"reason_code": verdict.reason, "triggered_rules": ["tool_grants"]},
+                },
+            ), decision, None
+
+    if server.apply_tool_rules:
+        entries, stopped_by = tool_rules.apply([(name, json.dumps(arguments, ensure_ascii=False))], config.tool_rules)
+        if entries:
+            decision = replace(
+                decision, findings=[*(decision.findings or []), *entries],
+                triggered_rules=[*(decision.triggered_rules or []), *(f"tool_rule:{e['rule_id']}" for e in entries)],
+            )
+        if stopped_by:
+            return ToolCallOutcome(
+                tool=name, server=server.name, status_code=446, decision=replace(decision, allowed=False, action="block", reason_code=tool_rules.REASON),
+                error={
+                    "code": ERR_POLICY_BLOCKED,
+                    "message": f"Stopped by the tool rule {stopped_by}",
+                    "data": {"reason_code": tool_rules.REASON},
                 },
             ), decision, None
 

@@ -54,6 +54,8 @@ class Settings(BaseSettings):
     # The same switch for MCP tool servers: lets an org admin register a private or plain-http server. Same
     # multi-tenant warning. Link-local, multicast, unspecified and cloud metadata addresses stay refused.
     ALLOW_INTERNAL_MCP_SERVERS: bool = False
+    # The same switch for Integration Hub connectors (business APIs, SOAP services and databases).
+    ALLOW_INTERNAL_CONNECTORS: bool = False
 
     # ── Redis ────────────────────────────────────────────────────────
     REDIS_URL: str = "redis://redis:6379/0"
