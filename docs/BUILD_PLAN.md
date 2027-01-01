@@ -26,7 +26,16 @@ Work from the `feat/console-screens` branch: the new console screens are there a
 
 ## Order
 
-Phase 0 (decision records), 1 (connect the screens that already have a backend), 2 (budgets and alerts), 3 (data protection). Then show it to real companies. After that: 10 (coding agent gateway), 11 (policy replay), 12 (red teaming), 5 (agent control), 4 (browser extensions and shadow AI), then 6 to 9.
+Done: phases 0 to 3, 10, 11, 12, 5, and parts of 7. Next, in this order:
+
+1. Screens for what has an API and no screen (review queue, knowledge, automatic scoring, red teaming, policy replay, tool rules).
+2. Phase 8: detection, cases, replay and forensics, weekly report.
+3. Phases 13 and 14: security posture, attack surface, security analytics, governance center.
+4. Phase 4: browser extension, shadow AI, access rules.
+5. The rest of phase 7, then phase 6: knowledge and document protection.
+6. Phases 9 and 15: AI factory, orchestrator, studio, AgentOps.
+
+Integration hub connectors are built on request.
 
 ## Rules
 

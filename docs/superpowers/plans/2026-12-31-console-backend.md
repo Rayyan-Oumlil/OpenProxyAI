@@ -320,6 +320,37 @@ Tests: `test_a_leaked_canary_fails_the_attack`, `test_a_run_stops_at_its_budget`
 
 ---
 
+## Phase 13: Security posture, attack surface, security analytics
+
+Goal: say which of the organization's AI assets are at risk, what is exposed, and what to do about it. Built from what the gateway already knows; no scanning of the customer's network.
+
+- Findings are pure functions over configuration and records: keys that never expire or were not used for 90 days, agents with no owner or no limits, tool servers with unapproved or changed tools, models with no risk rating, capture or protection rules left off.
+- `GET /api/v1/posture` returns findings with severity, the asset, and the screen that fixes it. Nothing is changed automatically.
+- Security analytics: one view over decisions, incidents, detections and agent actions, with `bucketed` series.
+
+Tests: `test_a_fixed_finding_disappears`, `test_posture_never_reads_another_org`, `test_the_analytics_numbers_match_the_records`.
+
+## Phase 14: Governance center
+
+Goal: one place for who owns each AI asset and what was approved.
+
+- An owner and a review date on models, agents, tool servers and application keys; overdue reviews are posture findings.
+- One list of what is waiting for a person (tool calls, prompt promotions, knowledge) and what was decided, from the existing tables.
+
+Tests: `test_an_overdue_review_is_listed`, `test_a_decision_shows_who_made_it`.
+
+## Phase 15: Orchestrator, studio, AgentOps (after phase 9)
+
+- Orchestrator: several assistants on one job, each step going through the gateway, with approvals between steps and a budget for the whole job.
+- Studio: a screen to assemble an assistant from instructions, tools and knowledge, without code.
+- AgentOps: versions, a release check before publishing, and rollback.
+
+Tests: `test_a_job_stops_at_its_budget`, `test_a_step_that_needs_approval_waits`, `test_rollback_restores_the_previous_version`.
+
+## On request only
+
+Integration hub connectors (ERP, CRM, legacy systems): built when a customer asks for one.
+
 ## Order and size
 
 | Phase | Depends on | Rough size (one person) |
