@@ -1,7 +1,6 @@
 import type { ScreenDefinition } from "./define";
 import type { SCREEN_PATHS } from "./paths";
 import { investigate } from "./views/assurance";
-import { baselines, caseDetail, cases, detectionAlerts } from "./views/detection";
 import { dataDiscovery, employeeView, protectedContent, ragProtection } from "./views/dlp";
 import { assistants, builder, knowledgeSources, liveAssistant, newAssistant, publish, releaseCheck } from "./views/factory";
 import { accessRules, aiApps } from "./views/governance";
@@ -17,10 +16,6 @@ export const SCREENS: Record<(typeof SCREEN_PATHS)[number], ScreenDefinition> = 
   "data-discovery": dataDiscovery,
   "user-context": userContext,
   investigate,
-  "p/aidr": detectionAlerts,
-  cases,
-  "cases/:id": caseDetail,
-  baselines,
   "p/ai_factory": assistants,
   "assistants/new": newAssistant,
   "knowledge-sources": knowledgeSources,

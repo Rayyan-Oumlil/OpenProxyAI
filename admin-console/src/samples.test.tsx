@@ -32,7 +32,6 @@ const SAMPLE_READERS = [
   "features/intelligence/TopicsPanel.tsx",
   "features/screens/define.ts",
   "features/screens/views/assurance.ts",
-  "features/screens/views/detection.ts",
   "features/screens/views/dlp.ts",
   "features/screens/views/factory.ts",
   "features/screens/views/governance.ts",
@@ -81,7 +80,7 @@ describe("a_production_build_shows_no_sample_data", () => {
     const shown = navigationCommands().map((command) => command.to!.slice(1));
     expect(shown.filter((path) => (SCREEN_PATHS as readonly string[]).includes(path))).toEqual([]);
     expect(visibleProducts().map((p) => p.key)).not.toContain("ai_factory");
-    expect(visibleProducts().find((p) => p.key === "aidr")?.home).toBe("/reports");
+    expect(visibleProducts().find((p) => p.key === "aidr")?.home).toBe("/p/aidr");
   });
 
   it("keeps them in the demo", () => {

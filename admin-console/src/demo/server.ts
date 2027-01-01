@@ -66,6 +66,12 @@ const replays = [
   { id: "rep-1", rule: { name: "Project names" }, state: "done", eligible: 120, scanned: 120, matched: 4, created_at: "2026-12-30T09:00:00" },
 ];
 
+let alerts = [
+  { id: "det-1", kind: "repeated_blocks", severity: "high", subject_type: "api_key", subject_id: "key-ci", subject_name: "ci-pipeline", evidence: { count: 9, minutes: 10 }, case_id: null as string | null, created_at: "2026-12-31T22:10:00" },
+  { id: "det-2", kind: "new_tool", severity: "medium", subject_type: "agent", subject_id: "agent-claims", subject_name: "Claims agent", evidence: { tool: "payments__refund" }, case_id: null as string | null, created_at: "2026-12-31T18:40:00" },
+];
+let cases: { id: string; title: string; severity: string; state: string; opened_at: string; closed_at: string | null; alerts: number; events: { at: string; actor: string; text: string }[] }[] = [];
+
 const NEEDS_GATEWAY = "The demo cannot do this: it needs a real gateway.";
 const started = new Date();
 const traffic: Row[] = makeTraffic(started);
@@ -541,6 +547,36 @@ const ROUTES: Route[] = [
     by_team: [{ team: "Claims", matched: 4 }],
     excerpts: ["the [atlas] rollout starts Monday"],
   })],
+  ["GET", /^\/api\/v1\/detections\/baselines$/, () =>
+    ["requests", "stopped", "tool_calls"].map((metric, m) => ({ metric, values: Array.from({ length: 30 }, (_, i) => ((i * (7 + m * 4)) % 23) * (m === 0 ? 40 : 1)) }))],
+  ["GET", /^\/api\/v1\/detections$/, () => {
+    const open = alerts.filter((a) => cases.find((c) => c.id === a.case_id)?.state !== "closed");
+    return { detections: alerts, open: open.length, high: open.filter((a) => a.severity === "high").length, median_close_minutes: 38, per_day: Array(30).fill(0) };
+  }],
+  ["GET", /^\/api\/v1\/cases$/, () => cases],
+  ["POST", /^\/api\/v1\/cases$/, ({ body }) => {
+    const { title, severity, detection_ids } = body as { title: string; severity: string; detection_ids: string[] };
+    const made = { id: newId(), title, severity, state: "investigating", opened_at: now(), closed_at: null as string | null, alerts: detection_ids.length, events: [{ at: now(), actor: ME.email, text: "Case opened" }] };
+    cases = [made, ...cases];
+    alerts = alerts.map((a) => (detection_ids.includes(a.id) ? { ...a, case_id: made.id } : a));
+    return made;
+  }],
+  ["GET", /^\/api\/v1\/cases\/([^/]+)$/, ({ ids: [id] }) => ({
+    ...cases.find((c) => c.id === id),
+    detections: alerts.filter((a) => a.case_id === id),
+    timeline: [{ at: now(), what: "request", outcome: "stopped", detail: "blocked_keyword" }],
+  })],
+  ["PATCH", /^\/api\/v1\/cases\/([^/]+)$/, ({ ids: [id], body }) => {
+    const { state } = body as { state: string };
+    cases = cases.map((c) => (c.id === id ? { ...c, state, events: [...c.events, { at: now(), actor: ME.email, text: `State set to ${state}` }] } : c));
+  }],
+  ["POST", /^\/api\/v1\/cases\/([^/]+)\/events$/, ({ ids: [id], body }) => {
+    cases = cases.map((c) => (c.id === id ? { ...c, events: [...c.events, { at: now(), actor: ME.email, text: (body as { text: string }).text }] } : c));
+  }],
+  ["POST", /^\/api\/v1\/cases\/([^/]+)\/respond$/, ({ ids: [id], body }) => {
+    const text = (body as { action: string }).action === "revoke_key" ? "Key revoked" : "Agent paused";
+    cases = cases.map((c) => (c.id === id ? { ...c, events: [...c.events, { at: now(), actor: ME.email, text }] } : c));
+  }],
   ["GET", /^\/api\/v1\/approvals$/, () => approvals],
   ["POST", /^\/api\/v1\/approvals\/([^/]+)\/decide$/, ({ ids: [id] }) => {
     approvals = approvals.filter((a) => a.id !== id);

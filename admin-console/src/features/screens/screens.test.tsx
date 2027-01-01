@@ -39,12 +39,4 @@ describe("actions change what is on screen", () => {
     expect(await screen.findByText("Image generators")).not.toBeNull();
   });
 
-  it("closes the case open over the list and records what was done", async () => {
-    show("/cases/deploy-tool");
-    const panel = () => within(screen.getByRole("dialog"));
-    fireEvent.click(panel().getByRole("button", { name: "Revoke the key" }));
-    expect(await panel().findByText("Key revoked")).not.toBeNull();
-    fireEvent.click(panel().getByRole("button", { name: "Close case" }));
-    expect(await panel().findByRole("button", { name: "Reopen case" })).not.toBeNull();
-  });
 });

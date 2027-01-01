@@ -29,6 +29,9 @@ const ChannelsPage = lazy(() => import("./features/gateway/ChannelsPage").then((
 const CompanySignInPage = lazy(() => import("./features/settings/CompanySignInPage").then((m) => ({ default: m.CompanySignInPage })));
 const DataPrivacyPage = lazy(() => import("./features/settings/DataPrivacyPage").then((m) => ({ default: m.DataPrivacyPage })));
 const IntegrationsPage = lazy(() => import("./features/settings/IntegrationsPage").then((m) => ({ default: m.IntegrationsPage })));
+const AlertsPage = lazy(() => import("./features/detection/AlertsPage").then((m) => ({ default: m.AlertsPage })));
+const CasesPage = lazy(() => import("./features/detection/CasesPage").then((m) => ({ default: m.CasesPage })));
+const BaselinesPage = lazy(() => import("./features/detection/BaselinesPage").then((m) => ({ default: m.BaselinesPage })));
 const ReportsPage = lazy(() => import("./features/detection/ReportsPage").then((m) => ({ default: m.ReportsPage })));
 const ScreenRoute = lazy(() => import("./features/screens/ScreenRoute").then((m) => ({ default: m.ScreenRoute })));
 const DashboardPage = lazy(() => import("./features/dashboard/DashboardPage").then((m) => ({ default: m.DashboardPage })));
@@ -122,6 +125,10 @@ export function App() {
             <Route path="data-privacy" element={<DataPrivacyPage />} />
             <Route path="integrations" element={<IntegrationsPage />} />
             <Route path="reports" element={<ReportsPage />} />
+            <Route path="p/aidr" element={<AlertsPage />} />
+            <Route path="cases" element={<CasesPage />} />
+            <Route path="cases/:id" element={<CasesPage />} />
+            <Route path="baselines" element={<BaselinesPage />} />
             {(showSamples() ? SCREEN_PATHS : []).map((path) => (
               <Route key={path} path={path} element={<ScreenRoute />} />
             ))}
