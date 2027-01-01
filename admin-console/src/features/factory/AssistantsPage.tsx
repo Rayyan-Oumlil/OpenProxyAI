@@ -22,6 +22,9 @@ type Assistant = {
   version: number;
   live_instructions: string | null;
   documents: string[];
+  document_access: Record<string, string[]>;
+  meaning_search: boolean;
+  waiting: number;
 };
 type Team = { id: string; name: string };
 type Version = { version: number; note: string; published_by: string; created_at: string };
@@ -77,6 +80,88 @@ function Form({ start, submit, busy, onSubmit }: { start: Fields; submit: string
         {submit}
       </button>
     </form>
+  );
+}
+
+function Teams({ legend, chosen, onChange }: { legend: string; chosen: string[]; onChange: (ids: string[]) => void }) {
+  const teams = useApi<Team[]>("/api/v1/teams");
+  return (
+    <fieldset>
+      <legend>{legend}</legend>
+      {teams.data?.map((t) => (
+        <label key={t.id} className="check-row">
+          <input type="checkbox" checked={chosen.includes(t.id)} onChange={(e) => onChange(e.target.checked ? [...chosen, t.id] : chosen.filter((id) => id !== t.id))} />
+          {t.name}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+function Documents({ assistant, path }: { assistant: Assistant; path: string }) {
+  const { token } = useAuth();
+  const send = useSend();
+  const teams = useApi<Team[]>("/api/v1/teams");
+  const [readers, setReaders] = useState<string[]>([]);
+  const [editing, setEditing] = useState<string | null>(null);
+  const upload = useMutation({
+    mutationFn: async (file: File) => {
+      const body = new FormData();
+      body.append("file", file);
+      readers.forEach((id) => body.append("team_ids", id));
+      const response = await apiFetch(`${path}/documents`, { method: "POST", headers: { Authorization: `Bearer ${token}` }, body });
+      if (!response.ok) {
+        const answer = (await response.json().catch(() => null)) as { detail?: { detail?: string } } | null;
+        throw new Error(answer?.detail?.detail ?? `Upload failed (${response.status})`);
+      }
+    },
+    onSuccess: () => send.mutate({ method: "patch", path, body: {} }),
+  });
+  const named = (ids: string[]) => ids.map((id) => teams.data?.find((t) => t.id === id)?.name ?? "a team").join(", ");
+
+  return (
+    <Panel title="Documents it answers from">
+      <Problem error={send.error ?? upload.error} />
+      <p className="trace-note">
+        {assistant.meaning_search
+          ? assistant.waiting > 0
+            ? `Found by words and by meaning. ${assistant.waiting} passages are still being prepared for meaning.`
+            : "Found by words and by meaning."
+          : "Found by the words of the question. Search by meaning is off on this installation."}
+      </p>
+      <ul className="stack-form">
+        {assistant.documents.map((d) => (
+          <li key={d} className="row-actions">
+            <strong>{d}</strong>
+            <span className="trace-note">{assistant.document_access[d] ? `Only ${named(assistant.document_access[d])}` : "Everyone who can use the assistant"}</span>
+            <button type="button" aria-label={`Change who can read ${d}`} aria-expanded={editing === d} onClick={() => setEditing(editing === d ? null : d)}>
+              Who can read
+            </button>
+            {editing === d ? (
+              <Teams
+                legend={`Teams that can be quoted ${d} (none ticked: everyone)`}
+                chosen={assistant.document_access[d] ?? []}
+                onChange={(team_ids) => send.mutate({ method: "put", path: `${path}/documents/access`, body: { document: d, team_ids } })}
+              />
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      <Teams legend="Who can read the next file (none ticked: everyone, or as before for a file sent again)" chosen={readers} onChange={setReaders} />
+      <label className="inline-control">
+        Add a text, PDF or Word file
+        <input
+          type="file"
+          accept=".txt,.md,.csv,.pdf,.docx,text/*"
+          disabled={upload.isPending}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) upload.mutate(file);
+            e.target.value = "";
+          }}
+        />
+      </label>
+    </Panel>
   );
 }
 
@@ -145,26 +230,13 @@ function History({ assistant, send }: { assistant: Assistant; send: ReturnType<t
 }
 
 function Detail({ assistant }: { assistant: Assistant }) {
-  const { token } = useAuth();
   const send = useSend();
   const path = `${PATH}/${assistant.id}`;
-  const upload = useMutation({
-    mutationFn: async (file: File) => {
-      const body = new FormData();
-      body.append("file", file);
-      const response = await apiFetch(`${path}/documents`, { method: "POST", headers: { Authorization: `Bearer ${token}` }, body });
-      if (!response.ok) {
-        const answer = (await response.json().catch(() => null)) as { detail?: { detail?: string } } | null;
-        throw new Error(answer?.detail?.detail ?? `Upload failed (${response.status})`);
-      }
-    },
-    onSuccess: () => send.mutate({ method: "patch", path, body: {} }),
-  });
   const changed = assistant.version > 0 && assistant.instructions !== assistant.live_instructions;
 
   return (
     <>
-      <Problem error={send.error ?? upload.error} />
+      <Problem error={send.error} />
       <Panel title={`${assistant.name}: draft`}>
         {changed ? <p className="trace-note">The draft differs from what people talk to.</p> : null}
         <Form start={assistant} submit="Save the draft" busy={send.isPending} onSubmit={(body) => send.mutate({ method: "patch", path, body })} />
@@ -179,25 +251,7 @@ function Detail({ assistant }: { assistant: Assistant }) {
           ) : null}
         </div>
       </Panel>
-      <Panel title="Documents it answers from">
-        <ul className="stack-form">
-          {assistant.documents.map((d) => (
-            <li key={d}>{d}</li>
-          ))}
-        </ul>
-        <label className="inline-control">
-          Add a text file
-          <input
-            type="file"
-            accept=".txt,.md,.csv,text/*"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) upload.mutate(file);
-              e.target.value = "";
-            }}
-          />
-        </label>
-      </Panel>
+      <Documents assistant={assistant} path={path} />
       {assistant.status === "published" ? <TryIt id={assistant.id} /> : null}
       <History assistant={assistant} send={send} />
     </>

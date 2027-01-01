@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { apiClient } from "../../api/client";
@@ -9,7 +9,7 @@ vi.mock("../../state/AuthContext", () => ({ useAuth: () => ({ token: "t", user: 
 
 afterEach(teardown);
 
-const helper = { id: "a1", name: "Claims helper", instructions: "Answer in French.", model: "openai/gpt-4o-mini", team_ids: [], status: "published", version: 2, live_instructions: "Answer about claims.", documents: ["payouts.txt"] };
+const helper = { id: "a1", name: "Claims helper", instructions: "Answer in French.", model: "openai/gpt-4o-mini", team_ids: [], status: "published", version: 2, live_instructions: "Answer about claims.", documents: ["payouts.txt"], document_access: {}, meaning_search: true, waiting: 0 };
 
 describe("assistants", () => {
   it("publishes the draft and asks the assistant a question", async () => {
@@ -25,5 +25,17 @@ describe("assistants", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ask" }));
     expect(await screen.findByText("Within ten days.")).not.toBeNull();
     expect(screen.getByText("Sources: payouts.txt")).not.toBeNull();
+  });
+
+  it("limits a document to a team", async () => {
+    serve({ "/api/v1/assistants": [helper], "/api/v1/assistants/a1/versions": [], "/api/v1/teams": [{ id: "t1", name: "Claims" }], "/api/v1/playground/models": { models: [] } });
+    const put = vi.spyOn(apiClient, "put").mockResolvedValue({});
+    renderScreen(<AssistantsPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Open Claims helper" }));
+    expect(screen.getByText("Everyone who can use the assistant")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Change who can read payouts.txt" }));
+    const group = await screen.findByRole("group", { name: "Teams that can be quoted payouts.txt (none ticked: everyone)" });
+    fireEvent.click(within(group).getByLabelText("Claims"));
+    await waitFor(() => expect(put).toHaveBeenCalledWith("/api/v1/assistants/a1/documents/access", { document: "payouts.txt", team_ids: ["t1"] }, "t"));
   });
 });
