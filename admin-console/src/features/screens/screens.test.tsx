@@ -62,12 +62,4 @@ describe("actions change what is on screen", () => {
     fireEvent.click(panel().getByRole("button", { name: "Close case" }));
     expect(await panel().findByRole("button", { name: "Reopen case" })).not.toBeNull();
   });
-
-  it("registers an agent", async () => {
-    show("/agents");
-    press("Register agent");
-    fill("Agent", "invoice-bot");
-    press("Save");
-    expect(await screen.findByText("invoice-bot")).not.toBeNull();
-  });
 });

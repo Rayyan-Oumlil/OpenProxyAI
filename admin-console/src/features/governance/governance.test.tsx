@@ -54,6 +54,7 @@ describe("InventoryPage", () => {
     "/api/v1/model-registry": [{ id: "m1", model_id: "openai/gpt-4o", provider: "openai", owner: null, risk_rating: "low", enabled: true }],
     "/api/v1/mcp-servers": [{ id: "s1", name: "github", url: "https://mcp.example", is_active: false }],
     "/api/v1/api-keys": [{ id: "k1", name: "Support assistant", key_prefix: "sk-op-abc", is_active: true }],
+    "/api/v1/agents": { agents: [{ id: "a1", name: "support-bot", owner: "", purpose: "Answer tickets", state: "healthy" }] },
   };
 
   it("lists models, tool servers, application keys, agents and data connectors", async () => {

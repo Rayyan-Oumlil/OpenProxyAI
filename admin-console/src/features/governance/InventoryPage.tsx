@@ -11,10 +11,10 @@ import { PageHeader } from "../../components/ui/PageHeader";
 import { formatNumber } from "../../lib/utils";
 import { showSamples } from "../../samples";
 import { DISCOVERY } from "../../sample-data/dlp";
-import { AGENTS } from "../../sample-data/observability";
 import { useSample } from "../../sample-data/useSample";
+import type { AgentsSummary } from "../agents/types";
 import type { McpServer } from "../mcp/types";
-import { agentsAndConnectors, inventory, type Asset } from "./inventory";
+import { agentAssets, connectorAssets, inventory, type Asset } from "./inventory";
 
 const COLUMNS: Column<Asset>[] = [
   { key: "name", header: "Name", cell: (a) => a.name },
@@ -31,32 +31,30 @@ export function InventoryPage() {
   const servers = useApi<McpServer[]>("/api/v1/mcp-servers");
   const keys = useApi<ApiKeyResponse[]>("/api/v1/api-keys");
 
-  // The same keys as the Agents and Data discovery screens, so what is added there shows here.
-  const [{ agents }] = useSample("agents", AGENTS);
+  const agentList = useApi<AgentsSummary>("/api/v1/agents");
+  const agents = agentList.data?.agents;
+  // The same key as the Data discovery screen, so what is added there shows here.
   const [{ sources }] = useSample("data-discovery", DISCOVERY);
-  const rows = [...inventory(models.data, servers.data, keys.data), ...(showSamples() ? agentsAndConnectors(agents, sources) : [])];
+  const rows = [...inventory(models.data, servers.data, keys.data), ...agentAssets(agents ?? []), ...(showSamples() ? connectorAssets(sources) : [])];
   const missing = [
     ...(models.isError ? ["Models"] : []),
     ...(servers.isError ? ["Tool servers"] : []),
     ...(keys.isError ? ["Application keys"] : []),
+    ...(agentList.isError ? ["Agents"] : []),
   ];
-  const loading = models.isLoading || servers.isLoading || keys.isLoading;
+  const loading = models.isLoading || servers.isLoading || keys.isLoading || agentList.isLoading;
   const count = (list: unknown[] | undefined) => (list ? formatNumber(list.length) : "—");
 
   return (
     <section className="page-wrap">
-      <PageHeader title="Inventory" description={showSamples() ? "Models, applications, agents, tool servers and data connectors." : "Models, applications and tool servers."} />
+      <PageHeader title="Inventory" description={showSamples() ? "Models, applications, agents, tool servers and data connectors." : "Models, applications, agents and tool servers."} />
       <StatStrip
         stats={[
           { label: "Models", value: count(models.data), to: "/model-registry" },
           { label: "Tool servers", value: count(servers.data), to: "/mcp-servers" },
           { label: "Application keys", value: count(keys.data), to: "/api-keys" },
-          ...(showSamples()
-            ? [
-                { label: "Agents", value: count(agents), to: "/agents" },
-                { label: "Data connectors", value: count(sources), to: "/data-discovery" },
-              ]
-            : []),
+          { label: "Agents", value: count(agents), to: "/agents" },
+          ...(showSamples() ? [{ label: "Data connectors", value: count(sources), to: "/data-discovery" }] : []),
         ]}
       />
       {missing.map((part) => (

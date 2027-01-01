@@ -1,6 +1,6 @@
 # Agents
 
-An agent is an API key with a name, an owner and limits. Admins manage agents under `/api/v1/agents`. There is an API and no connected console screen yet.
+An agent is an API key with a name, an owner and limits. Admins manage agents under `/api/v1/agents`. The console's Agents screen registers, pauses and approves; the other limits are set through the API.
 
 ## Register one
 
