@@ -34,7 +34,7 @@ function covers({ kind, config }: DlpRule): string {
   return KINDS[config.detector ?? "pii"];
 }
 
-function ruleBody(kind: Kind, value: string) {
+export function ruleBody(kind: Kind, value: string) {
   if (kind === "words") return { kind, config: { words: value.split(",").map((w) => w.trim()).filter(Boolean) } };
   if (kind === "regex") return { kind, config: { pattern: value } };
   return { kind: "builtin", config: { detector: kind } };
