@@ -4,9 +4,9 @@ import type { PolicyConfigResponse } from "../../api/types";
 import { Loaded } from "../../components/screen/Loaded";
 import { Panel } from "../../components/screen/Panel";
 import { useApi } from "../../components/screen/useApi";
-import { formatNumber, formatPercent } from "../../lib/utils";
+import { formatCost, formatNumber, formatPercent } from "../../lib/utils";
 
-type GatePolicy = PolicyConfigResponse & { prompt_promotion_gate?: boolean; prompt_gate_min_pass_rate?: number; prompt_gate_min_items?: number };
+type GatePolicy = PolicyConfigResponse & { prompt_promotion_gate?: boolean; prompt_gate_min_pass_rate?: number; prompt_gate_min_items?: number; prompt_gate_max_cost_usd?: number | null; prompt_gate_max_leaks?: number | null };
 
 /** The gate the gateway really applies when a prompt is promoted. */
 export function ReleaseGate() {
@@ -28,6 +28,14 @@ export function ReleaseGate() {
             <div>
               <dt>Items at least</dt>
               <dd>{policy.prompt_gate_min_items == null ? "—" : formatNumber(policy.prompt_gate_min_items)}</dd>
+            </div>
+            <div>
+              <dt>Run cost at most</dt>
+              <dd>{policy.prompt_gate_max_cost_usd == null ? "No limit" : formatCost(policy.prompt_gate_max_cost_usd)}</dd>
+            </div>
+            <div>
+              <dt>Attacks allowed through</dt>
+              <dd>{policy.prompt_gate_max_leaks == null ? "Not checked" : formatNumber(policy.prompt_gate_max_leaks)}</dd>
             </div>
           </dl>
         )}

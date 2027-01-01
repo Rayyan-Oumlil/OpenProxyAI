@@ -58,7 +58,11 @@ class PromoteResponse(BaseModel):
 
 
 def _requirements(policy: PolicyConfig) -> dict:
-	return {"min_pass_rate": policy.prompt_gate_min_pass_rate, "min_items": policy.prompt_gate_min_items}
+	limits = {"max_cost_usd": policy.prompt_gate_max_cost_usd, "max_leaks": policy.prompt_gate_max_leaks}
+	return {
+		"min_pass_rate": policy.prompt_gate_min_pass_rate, "min_items": policy.prompt_gate_min_items,
+		**{name: value for name, value in limits.items() if value is not None},
+	}
 
 
 async def _load(db: AsyncSession, org_id: UUID, template_id: UUID) -> PromptTemplate:
@@ -119,7 +123,7 @@ async def promote(
 				status_code=status.HTTP_409_CONFLICT,
 				detail={
 					"error": "promotion_gate_failed",
-					"detail": "No eval run vouches for this prompt yet. " + "; ".join(gate.reasons) + ".",
+					"detail": "This prompt does not pass the release gate. " + "; ".join(gate.reasons) + ".",
 					"reasons": gate.reasons, "requirements": _requirements(policy), "best_run": gate.best.as_dict() if gate.best else None,
 				},
 			)

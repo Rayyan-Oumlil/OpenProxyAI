@@ -115,3 +115,29 @@ def test_the_gate_cannot_be_switched_off_by_sending_null():
 def test_out_of_range_thresholds_are_refused(body):
 	with pytest.raises(ValidationError):
 		PolicyConfigRequest.model_validate(body)
+
+
+# ── cost and red team limits ─────────────────────────────────────────────────
+
+
+def test_a_run_that_cost_more_than_the_ceiling_does_not_count():
+	capped = PolicyConfig(prompt_promotion_gate=True, prompt_gate_max_cost_usd=0.5)
+	assert shortfalls(RunSummary(uuid.uuid4(), "completed", 20, 20, 0, 1.0, 1.0, cost_usd=0.5), capped) == []
+	assert any("cost" in r for r in shortfalls(RunSummary(uuid.uuid4(), "completed", 20, 20, 0, 1.0, 1.0, cost_usd=0.51), capped))
+
+
+def test_the_limits_are_off_until_set_and_can_be_cleared():
+	assert PolicyConfig().prompt_gate_max_cost_usd is None and PolicyConfig().prompt_gate_max_leaks is None
+	cleared = PolicyConfigRequest(prompt_gate_max_cost_usd=None, prompt_gate_max_leaks=None)
+	assert cleared.model_dump(exclude_unset=True) == {"prompt_gate_max_cost_usd": None, "prompt_gate_max_leaks": None}
+	for bad in ({"prompt_gate_max_cost_usd": -1}, {"prompt_gate_max_leaks": -1}):
+		with pytest.raises(ValidationError):
+			PolicyConfigRequest(**bad)
+
+
+def test_the_limits_survive_storage_and_a_corrupt_value_is_the_strictest():
+	stored = PolicyConfig(prompt_gate_max_cost_usd=2.5, prompt_gate_max_leaks=3).to_dict()
+	loaded = PolicyConfig.from_dict(stored)
+	assert (loaded.prompt_gate_max_cost_usd, loaded.prompt_gate_max_leaks) == (2.5, 3)
+	corrupt = PolicyConfig.from_dict({**stored, "prompt_gate_max_cost_usd": "lots", "prompt_gate_max_leaks": -4})
+	assert (corrupt.prompt_gate_max_cost_usd, corrupt.prompt_gate_max_leaks) == (0.0, 0)

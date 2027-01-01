@@ -65,6 +65,16 @@ def _valid_count(value: object, fallback: int) -> int:
 	return value
 
 
+def _optional_limit(value: object, kind: type) -> float | int | None:
+	"""A ceiling that is off when unset. Anything else stored means zero, the strictest."""
+	if value is None:
+		return None
+	allowed = int if kind is int else (int, float)
+	if isinstance(value, bool) or not isinstance(value, allowed) or not math.isfinite(value) or value < 0:
+		return kind(0)
+	return kind(value)
+
+
 def _clean_class_map(raw: object) -> dict[str, str]:
 	"""Stored data is validated by the API; if something invalid got in anyway, drop it rather than guess."""
 	if not isinstance(raw, dict):
@@ -109,6 +119,8 @@ class PolicyConfig:
 	prompt_promotion_gate: bool = False
 	prompt_gate_min_pass_rate: float = 0.8  # share of scored items that must pass
 	prompt_gate_min_items: int = 10  # scored items the run must have, so a run of two cannot promote a prompt
+	prompt_gate_max_cost_usd: float | None = None  # the qualifying eval run may not cost more
+	prompt_gate_max_leaks: int | None = None  # set: a red team run of this prompt must let no more than this through
 	# Conversations (Phase 4): the gateway keeps what users said, so it is opt-in per org. Off refuses new conversations;
 	# existing ones stay readable and deletable.
 	conversations_enabled: bool = False
@@ -169,6 +181,8 @@ class PolicyConfig:
 			prompt_promotion_gate=data.get("prompt_promotion_gate") is True,
 			prompt_gate_min_pass_rate=_valid_threshold(data.get("prompt_gate_min_pass_rate"), 0.8),
 			prompt_gate_min_items=_valid_count(data.get("prompt_gate_min_items"), 10),
+			prompt_gate_max_cost_usd=_optional_limit(data.get("prompt_gate_max_cost_usd"), float),
+			prompt_gate_max_leaks=_optional_limit(data.get("prompt_gate_max_leaks"), int),
 			conversations_enabled=data.get("conversations_enabled") is True,
 			allow_provider_response_state=data.get("allow_provider_response_state") is True,
 			behavior_defaults=behavior.from_stored(data.get("behavior_defaults")).as_dict(),
@@ -200,6 +214,8 @@ class PolicyConfig:
 			"prompt_promotion_gate": self.prompt_promotion_gate,
 			"prompt_gate_min_pass_rate": self.prompt_gate_min_pass_rate,
 			"prompt_gate_min_items": self.prompt_gate_min_items,
+			"prompt_gate_max_cost_usd": self.prompt_gate_max_cost_usd,
+			"prompt_gate_max_leaks": self.prompt_gate_max_leaks,
 			"conversations_enabled": self.conversations_enabled,
 			"allow_provider_response_state": self.allow_provider_response_state,
 			"behavior_defaults": self.behavior_defaults,
