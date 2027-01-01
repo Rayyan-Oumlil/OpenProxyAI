@@ -4,6 +4,8 @@ image: /img/blog/og/state-of-finops-2026-ai-spend.png
 title: "State of FinOps 2026: 98% now manage AI spend, and visibility is the hard part"
 tags: [product, security]
 description: "The FinOps Foundation's State of FinOps 2026 survey reports that 98% of respondents manage AI spend. Here is what the survey says about visibility and allocation, and how budgets, labels and attribution answer it."
+topic: costs
+cover: /img/blog/covers/state-of-finops-2026-ai-spend.svg
 ---
 
 Managing AI spend used to be a niche job. The FinOps Foundation's State of FinOps 2026 survey, released on February 19, 2026, says it is now close to universal. If you run AI features in a company, someone is probably already asking you who spent what. This post covers what the survey reports and what a gateway can do about the hard parts.

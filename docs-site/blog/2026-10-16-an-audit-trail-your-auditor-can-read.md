@@ -4,6 +4,8 @@ image: /img/blog/og/an-audit-trail-your-auditor-can-read.png
 title: "An AI audit trail your auditor can actually read"
 tags: [security, product]
 description: "What OpenProxyAI records for every model and tool call, how admins search and export it, how long each plan keeps it, and how to answer an auditor's question in minutes instead of days."
+topic: rules
+cover: /img/blog/covers/an-audit-trail-your-auditor-can-read.svg
 ---
 
 Sooner or later someone asks a plain question about your AI systems. Who used the model that handled this customer's data? Why was this request refused? What did the assistant cost in March? If the honest answer is "let me check a dozen log files", the audit is going to be slow. A good audit trail is not a pile of logs. It is one record per call, in one place, with the same fields every time, that a person who is not an engineer can read.

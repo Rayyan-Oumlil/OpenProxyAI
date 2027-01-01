@@ -4,6 +4,8 @@ image: /img/blog/og/nist-nsa-cisa-agent-incident-readiness.png
 title: "NIST, NSA and CISA publish ten practices for when an AI agent goes off script"
 tags: [security, product]
 description: "On 16 October 2026 NIST, the NSA and CISA issued voluntary guidance on incident readiness for AI agents. See the ten practices and how a gateway turns several of them into controls."
+topic: rules
+cover: /img/blog/covers/nist-nsa-cisa-agent-incident-readiness.svg
 ---
 
 On 16 October 2026, NIST, the NSA and CISA jointly published voluntary guidance on what to do when an AI agent takes serious actions nobody asked for. It lists ten practices in five stages: prepare, detect, respond, recover and report. The guidance is written for teams that train and test highly capable agents, but the shape of it applies to anyone who lets an agent call tools. This post sums up what the agencies said, and shows how a gateway gives you the technical half of the playbook before you ever need it.

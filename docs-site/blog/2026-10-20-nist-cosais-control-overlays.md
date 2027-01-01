@@ -4,6 +4,8 @@ image: /img/blog/og/nist-cosais-control-overlays.png
 title: "NIST's AI control overlays: what exists, and what your team can do now"
 tags: [security, product]
 description: "NIST is building SP 800-53 overlays for securing AI systems, with use cases for assistants and agents. Here is what the project page shows today and how a gateway turns the same ideas into controls you can run."
+topic: rules
+cover: /img/blog/covers/nist-cosais-control-overlays.svg
 ---
 
 Security teams know NIST SP 800-53 as the catalog of controls behind many audits. NIST is now building overlays on top of it for AI systems, including one use case for single agents and one for multi-agent systems. The project page lists the use cases and a few early drafts, but it does not yet give a date for the first public draft. That gap is where teams get stuck: wait for the final text, or start. This post shows what exists on 20 October 2026 and which controls you can put in place now, in one place, without waiting.

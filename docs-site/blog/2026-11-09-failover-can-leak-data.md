@@ -3,6 +3,8 @@ slug: failover-can-leak-data
 title: "Failover without leaks: every fallback must come from the same authorized set"
 tags: [security, architecture]
 description: You can route sensitive prompts only to approved models and still leak them if the fallback path quietly sends the request somewhere else. Here are the six ways a request gets redirected, and the one rule that keeps all of them inside your policy.
+topic: models
+cover: /img/blog/covers/failover-can-leak-data.svg
 ---
 
 Say your policy is "customer health data may only go to models we have vetted for it." You build a router that picks an approved model for each request. It works. Then a provider has a bad minute, the gateway retries, and the retry goes to a cheaper model nobody approved. The router was correct and the policy was still broken.

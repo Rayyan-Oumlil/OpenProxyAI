@@ -4,6 +4,8 @@ image: /img/blog/og/know-who-spends-what-on-ai.png
 title: "Know who spends what on AI: team budgets, user limits and alerts"
 tags: [product, engineering]
 description: "Attribute every model call to a team, user and key, set budgets that stop overspend, and get a webhook at 80 percent of the daily budget. A practical guide for finance and platform leads."
+topic: costs
+cover: /img/blog/covers/know-who-spends-what-on-ai.svg
 ---
 
 The first AI invoice usually arrives as one number. Finance asks which team caused it. Engineering says it is hard to tell, because six services share two provider keys. A gateway fixes this at the source: every request already passes through one place, so every request can carry a team, a user and a key. This post shows how to turn that into budgets, alerts and a spend report you can read in a meeting.

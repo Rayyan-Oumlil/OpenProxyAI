@@ -4,6 +4,8 @@ image: /img/blog/og/openai-compatible-is-not-identical.png
 title: "OpenAI-compatible is not the same as identical: what a gateway smooths over"
 tags: [engineering, product]
 description: "Many providers speak an OpenAI-style API, and the details still differ: tool calls, streaming, usage numbers, errors and parameters. Here is what a gateway can smooth over, and what to test yourself."
+topic: models
+cover: /img/blog/covers/openai-compatible-is-not-identical.svg
 ---
 
 "OpenAI-compatible" is a useful promise. It means you can point an existing SDK at a new base URL and get a response. It is not a promise that every field, every stream chunk and every error matches. Teams find the gaps late, usually in production: a usage number that is missing on a stream, an error that arrives in a different shape, a parameter one model rejects. This post lists where the seams are, what OpenProxyAI does about each, and what you should still test.

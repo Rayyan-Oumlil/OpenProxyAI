@@ -3,6 +3,8 @@ slug: compliance-templates-not-badges
 title: "Compliance templates: policy configs, not badges"
 tags: [product, security]
 description: We shipped Healthcare, Finance, and Government policy templates this phase. Here's exactly what that means, and — just as importantly — what it doesn't.
+topic: rules
+cover: /img/blog/covers/compliance-templates-not-badges.svg
 ---
 
 We shipped three compliance templates this phase — Healthcare, Finance, and Government — and the most important thing to say about them is what they're *not*: they're not a claim that OpenProxyAI holds any certification on your behalf. They're pre-built policy configurations you apply, review, and enforce yourself.

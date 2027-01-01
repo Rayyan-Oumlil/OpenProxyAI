@@ -3,6 +3,8 @@ slug: litellm-v1107-compromise-gateway-supply-chain
 title: "The LiteLLM 1.107.0 compromise: what every AI gateway owner should check"
 tags: [security, engineering]
 description: On October 21 a malicious litellm 1.107.0 was live on PyPI for about two hours. A gateway holds every provider key you own, so an install-time compromise is the worst case. What happened, and a checklist for any gateway.
+topic: security
+cover: /img/blog/covers/litellm-v1107-compromise-gateway-supply-chain.svg
 ---
 
 On October 21, 2026, a malicious `litellm==1.107.0` was on PyPI for about two hours. It stole credentials. LiteLLM is a widely used library for calling model providers, and a gateway is the one place where every provider key and every prompt meet. So an install-time compromise of a gateway is the worst case. This post covers what happened, and what to check on whatever gateway you run.

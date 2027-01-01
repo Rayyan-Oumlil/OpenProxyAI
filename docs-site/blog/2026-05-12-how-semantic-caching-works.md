@@ -3,6 +3,8 @@ slug: how-semantic-caching-works
 title: "How semantic caching actually works (and where it quietly breaks)"
 tags: [engineering, architecture]
 description: Exact-match caching is easy to reason about and catches almost nothing. Semantic caching catches a lot more — and introduces a failure mode most explanations skip over entirely.
+topic: costs
+cover: /img/blog/covers/how-semantic-caching-works.svg
 ---
 
 Every serious LLM caching writeup mentions three tiers, shows a latency table, and moves on. The interesting part isn't the latency table — it's what happens in the tier that doesn't do exact matching, because that's the one tier where "cache hit" and "wrong answer" are the same failure mode wearing a disguise.

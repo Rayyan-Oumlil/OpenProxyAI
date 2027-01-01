@@ -3,6 +3,8 @@ slug: openproxyai-vs-helicone
 title: "OpenProxyAI vs. Helicone: control plane vs. observability layer"
 tags: [product, architecture]
 description: Helicone is excellent at showing you what your LLM traffic is doing. OpenProxyAI is built to also decide what that traffic is allowed to do. Here's where the line actually falls.
+topic: compare
+cover: /img/blog/covers/openproxyai-vs-helicone.svg
 ---
 
 Helicone comes up constantly in the same breath as OpenProxyAI, and it should — both sit in the request path between your app and your model provider, both log every call, both give you cost visibility. The difference isn't "better" or "worse." It's what each one assumes is the primary job.

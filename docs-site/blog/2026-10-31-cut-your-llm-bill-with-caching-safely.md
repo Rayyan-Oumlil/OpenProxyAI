@@ -4,6 +4,8 @@ image: /img/blog/og/cut-your-llm-bill-with-caching-safely.png
 title: "Cut your LLM bill with caching, and keep it safe: exact, semantic and isolated"
 tags: [product, engineering]
 description: "A request answered from a cache costs nothing at the provider. How exact and semantic caching work in OpenProxyAI, why entries never cross organizations, and when to leave the semantic tier off."
+topic: costs
+cover: /img/blog/covers/cut-your-llm-bill-with-caching-safely.svg
 ---
 
 The cheapest model call is the one you do not make. Many apps send the same question again and again: a help-center answer, a standard summary, a classification of a repeated input. A cache returns the stored answer in milliseconds and the provider bills you nothing. The risk is that a cache can also return the wrong answer to the wrong person. OpenProxyAI gives you two kinds of cache, keeps them inside the organization, and keeps the riskier one off until you ask for it.

@@ -3,6 +3,8 @@ slug: switching-models-mid-conversation
 title: "Switching models mid-conversation without leaking the history you already sent"
 tags: [security, architecture]
 description: A conversation is data too. If a confidential turn could follow a user to a model that is only cleared for internal data, the history would bypass your routing rules. Here is the rule OpenProxyAI uses so it never does.
+topic: models
+cover: /img/blog/covers/switching-models-mid-conversation.svg
 ---
 
 Most data-classification rules look at the message being sent. A conversation is more than that message: every later request re-sends the earlier turns. If someone discusses a customer's health record with a model cleared for it, then switches to a cheaper model cleared only for internal data, the new request carries the whole history with it. A router that only checks the last message would say yes.

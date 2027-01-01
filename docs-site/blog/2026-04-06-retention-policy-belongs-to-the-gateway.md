@@ -4,6 +4,8 @@ image: /img/blog/og/retention-policy-belongs-to-the-gateway.png
 title: "Team-wide zero data retention shows who should own retention policy"
 tags: [security, product]
 description: "Vercel added team-wide Zero Data Retention to its AI Gateway on April 6, 2026. The news makes a bigger point: retention is a decision for whoever runs the gateway. Here is how OpenProxyAI keeps that decision in your hands."
+topic: rules
+cover: /img/blog/covers/retention-policy-belongs-to-the-gateway.svg
 ---
 
 When a security team asks "what happens to our prompts?", the honest answer has two parts. What does the gateway keep? And what does the model provider keep? On April 6, 2026, Vercel announced a team-wide Zero Data Retention setting for its AI Gateway, and it is a good moment to look at both. The announcement is a sign of where the market is going: retention is a policy that belongs to whoever runs the gateway, set once for the whole team, not a promise buried in each application.

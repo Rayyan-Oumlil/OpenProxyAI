@@ -3,6 +3,8 @@ slug: vpc-first-architecture
 title: Why OpenProxyAI runs in your VPC, not ours
 tags: [architecture, security]
 description: Most AI gateways are SaaS-first, with self-hosting as an enterprise add-on. We built it the other way around — here's why that ordering matters.
+topic: start
+cover: /img/blog/covers/vpc-first-architecture.svg
 ---
 
 Most AI gateways you'll evaluate are built SaaS-first: a multi-tenant service you send your traffic to, with a self-hosted or "VPC" option available if you pay for the enterprise tier. OpenProxyAI is built the other way around. Self-hosted is the default, not the upsell.

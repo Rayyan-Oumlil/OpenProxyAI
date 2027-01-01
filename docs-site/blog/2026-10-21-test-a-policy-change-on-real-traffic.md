@@ -4,6 +4,8 @@ image: /img/blog/og/test-a-policy-change-on-real-traffic.png
 title: "Test a policy change against real traffic before you enforce it"
 tags: [product, security]
 description: "Save a new rule in log-only mode, read what it would have blocked on live traffic, probe edge cases with the policy preview, then enforce. Nobody is refused until you have seen the evidence."
+topic: security
+cover: /img/blog/covers/test-a-policy-change-on-real-traffic.svg
 ---
 
 Every policy change is a bet on traffic you cannot fully see. A new keyword looks sharp in review, then matches a product name used by a whole department. A tighter personal data check fires on test data that nobody remembered. The usual fix is to enforce first and apologize later. OpenProxyAI gives you a better order: record what a rule would do on real requests, look at the evidence, probe the edge cases, and only then turn on refusals.

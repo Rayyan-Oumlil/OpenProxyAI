@@ -15,8 +15,8 @@ const textOf = (html) =>
 
 /** The sections of a built page: what comes before the first heading, then one per h2 or h3. */
 export function sectionsOf(html) {
-  const article = html.match(/<div class="theme-doc-markdown markdown">(.*?)<\/article>/s)?.[1] ?? '';
-  const body = article.split(/<footer\b/)[0];
+  const article = html.match(/<div class="(?:l )?theme-doc-markdown markdown">(.*?)<\/article>/s)?.[1] ?? '';
+  const body = article.split(/<(?:footer|aside)\b/)[0];
   const title = textOf(body.match(/<h1\b[^>]*>(.*?)<\/h1>/s)?.[1] ?? '');
   const parts = body.replace(/<h1\b.*?<\/h1>/s, '').split(/(?=<h[23]\b)/);
   const sections = parts.map((part) => {
@@ -30,7 +30,7 @@ export function sectionsOf(html) {
   return {title, sections: sections.filter((section) => section.heading || section.text)};
 }
 
-/** Writes search-index.json from the built documentation pages. The browser loads it on the first search. */
+/** Writes the docs' and the blog's search indexes from the built pages. The browser loads one on the first search. */
 export default function searchIndex() {
   return {
     name: 'search-index',
@@ -48,6 +48,20 @@ export default function searchIndex() {
         throw new Error(`The search index has no text for: ${empty.map((page) => page.url).join(', ')}`);
       }
       await fs.writeFile(path.join(outDir, 'search-index.json'), JSON.stringify(pages));
+
+      const blog = plugins.find((plugin) => plugin.name === 'docusaurus-plugin-content-blog');
+      const posts = await Promise.all(
+        blog.content.blogPosts.map(async ({metadata}) => ({
+          url: metadata.permalink,
+          ...sectionsOf(await fs.readFile(path.join(outDir, metadata.permalink, 'index.html'), 'utf8')),
+          title: metadata.title,
+        })),
+      );
+      const blank = posts.filter((post) => post.sections.length === 0);
+      if (blank.length > 0) {
+        throw new Error(`The blog search index has no text for: ${blank.map((post) => post.url).join(', ')}`);
+      }
+      await fs.writeFile(path.join(outDir, 'blog-search.json'), JSON.stringify(posts));
     },
   };
 }

@@ -4,6 +4,8 @@ image: /img/blog/og/nist-ai-agent-standards-initiative.png
 title: "NIST's AI agent standards initiative: what it means for identity and logs"
 tags: [security, product]
 description: "NIST's CAISI launched an AI Agent Standards Initiative with identity and authorization at its core. Here is what NIST said, and how per-agent keys, grants and an audit trail already give you a head start."
+topic: rules
+cover: /img/blog/covers/nist-ai-agent-standards-initiative.svg
 ---
 
 On February 17, 2026, NIST's Center for AI Standards and Innovation (CAISI) announced the AI Agent Standards Initiative. Its goal is to help AI agents that act on their own be adopted with security and interoperability built in. Two of its first public requests are about security threats and about agent identity and authorization. If you run agents in production, the message is clear: standards bodies now treat "who is this agent and what may it do" as a first-class question. You do not need to wait for final guidance to start answering it.

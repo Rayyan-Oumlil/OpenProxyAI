@@ -3,6 +3,8 @@ slug: openproxyai-vs-litellm
 title: "OpenProxyAI vs. LiteLLM: a library or a governed gateway"
 tags: [product, architecture]
 description: "LiteLLM and OpenProxyAI are both self-hosted and OpenAI-compatible. They differ in what ships by default: policy checks, compliance templates, an admin console and an audit trail."
+topic: compare
+cover: /img/blog/covers/openproxyai-vs-litellm.svg
 ---
 
 LiteLLM comes up in almost every conversation about self-hosted LLM gateways, and for good reason. It is a widely used open-source proxy and Python SDK with one OpenAI-compatible interface across 100+ providers. The question this post answers is what you get when the approval chain for AI usage includes a security or compliance team.

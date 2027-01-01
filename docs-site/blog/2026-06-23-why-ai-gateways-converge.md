@@ -3,6 +3,8 @@ slug: why-ai-gateways-converge
 title: "Why every AI gateway ends up building the same six things"
 tags: [architecture, product]
 description: Look at enough LLM proxies — the ones that started as routers, the ones that started as observability tools, the ones that started as guardrail products — and they all converge on roughly the same feature set. That's not a coincidence.
+topic: compare
+cover: /img/blog/covers/why-ai-gateways-converge.svg
 ---
 
 Look across the category — tools that started as pure multi-provider routers, tools that started as observability platforms, tools that started as guardrail/safety products — and a strange thing happens over about eighteen months: they all start shipping roughly the same six capabilities, regardless of which door they walked in through.

@@ -4,6 +4,8 @@ image: /img/blog/og/nist-adversarial-ml-taxonomy-draft.png
 title: "NIST drafts a shared vocabulary for attacks on AI agents. Comments close 18 December"
 tags: [security, product]
 description: "On 9 November 2026 NIST released a draft taxonomy of adversarial machine learning, with a focus on agentic systems. Use its attacker-capability lens to map your own gateway controls."
+topic: rules
+cover: /img/blog/covers/nist-adversarial-ml-taxonomy-draft.svg
 ---
 
 On 9 November 2026, NIST released an initial public draft of SP 2400-102, "Adversarial Machine Learning: A Taxonomy and Terminology of Attacks and Mitigations". It gives security teams a common language for how AI systems get attacked, and the draft says its focus is attacks on agentic systems and the matching mitigations. Public comments are open until 18 December 2026. Even before it is final, the way the draft describes an attacker, by goals, capabilities and knowledge, is a practical tool for reviewing the controls you already run.

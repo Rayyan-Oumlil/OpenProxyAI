@@ -1,6 +1,7 @@
 import type {Config} from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
 
+import remarkBlog from './src/plugins/remarkBlog.mjs';
 import remarkDesign from './src/plugins/remarkDesign.mjs';
 import {codeTheme} from './src/components/design/codeTheme';
 
@@ -37,6 +38,7 @@ const config: Config = {
 
   plugins: [
     './src/plugins/searchIndex.mjs',
+    './src/plugins/blogPosts.mjs',
     [
       '@docusaurus/plugin-client-redirects',
       {
@@ -86,6 +88,7 @@ const config: Config = {
         },
         blog: {
           routeBasePath: 'blog',
+          beforeDefaultRemarkPlugins: [remarkBlog],
           blogTitle: 'OpenProxyAI Blog',
           blogDescription: 'Engineering notes on running an LLM control plane — architecture, security, and what actually happens inside the request pipeline.',
           // One page holds every post, so the search box on the index covers all of them.
@@ -104,7 +107,7 @@ const config: Config = {
           onUntruncatedBlogPosts: 'warn',
         },
         theme: {
-          customCss: ['./src/css/design.css', './src/css/custom.css'],
+          customCss: ['./src/css/design.css', './src/css/custom.css', './src/css/blog.css'],
         },
         sitemap: {
           changefreq: 'weekly',

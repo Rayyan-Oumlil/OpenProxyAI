@@ -4,6 +4,8 @@ image: /img/blog/og/answers-from-models-without-a-price.png
 title: "Never lose a model's answer because you cannot price it"
 tags: [engineering, architecture]
 description: An unlisted model never costs you an answer. The call completes, a flat fee is charged, and the cost is flagged as an estimate so budgets keep working.
+topic: costs
+cover: /img/blog/covers/answers-from-models-without-a-price.svg
 ---
 
 A provider answers your request. The tokens are generated and billed. Then your gateway tries to work out what the call cost, and the model is not in its price list. What should happen next? In OpenProxyAI the answer is simple: the call completes, you get your answer, and the cost is recorded as an estimate. A missing price never decides whether you get a result. This post explains the rule and the trade-off behind it.

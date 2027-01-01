@@ -4,6 +4,8 @@ image: /img/blog/og/eu-ai-act-from-2-august-2026.png
 title: "EU AI Act, 2 August 2026: what applies today and what moved to 2027"
 tags: [security, product]
 description: "The AI Act becomes applicable on 2 August 2026, with exceptions. A plain guide to what applies now, what the Digital Omnibus moved, and the records a gateway helps you keep."
+topic: rules
+cover: /img/blog/covers/eu-ai-act-from-2-august-2026.svg
 ---
 
 2 August 2026 was the date many teams had circled for the EU AI Act. The European Commission's AI Act page now says the Act became applicable on that date, with exceptions, and that the rules for high-risk systems start later. So what actually changes for a team that uses AI models through providers? Mostly three things: transparency rules, supervision and enforcement, and the need to know where AI is used in your company. This post walks through the official timeline and shows the records a gateway helps you keep.

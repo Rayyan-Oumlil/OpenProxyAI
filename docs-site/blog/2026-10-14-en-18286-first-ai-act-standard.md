@@ -4,6 +4,8 @@ image: /img/blog/og/en-18286-first-ai-act-standard.png
 title: "EN 18286 is the first AI Act standard. Here is the evidence it will ask for"
 tags: [security, product]
 description: "On 14 October 2026 the EU cited its first harmonised standard for the AI Act, a quality management standard. See what it covers and which evidence a gateway can produce for it."
+topic: rules
+cover: /img/blog/covers/en-18286-first-ai-act-standard.svg
 ---
 
 On 14 October 2026 the European Commission cited the first harmonised standard under the EU AI Act in the Official Journal. It is EN 18286:2026, a quality management standard for AI providers. Providers of high-risk AI systems now have a published yardstick that carries a legal presumption for part of the Act. If your teams build on top of models, you will soon be asked what evidence you keep. This post explains what happened, what it means, and how a gateway helps you collect that evidence.

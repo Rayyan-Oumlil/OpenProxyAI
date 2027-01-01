@@ -4,6 +4,8 @@ image: /img/blog/og/llm-gateway-for-regulated-industries.png
 title: "An LLM gateway for regulated teams: HIPAA, PCI, FedRAMP and the EU AI Act"
 tags: [security, product]
 description: "How an LLM gateway gives HIPAA, PCI DSS, FedRAMP-aligned and EU AI Act teams enforceable controls and audit evidence for AI traffic, and what the compliance templates in OpenProxyAI set for you."
+topic: rules
+cover: /img/blog/covers/llm-gateway-for-regulated-industries.svg
 ---
 
 If you work in healthcare, payments, the public sector or the EU, you probably have a version of the same problem. Teams are already sending prompts to model providers, and those prompts leave your network. When an auditor asks who sent what, to which model, and what was blocked, the honest answer is often "we would have to check each app". An LLM gateway puts one checkpoint in front of every provider, so the answer becomes a query instead of a project. This post maps four regimes to the controls that help, and shows what that looks like in OpenProxyAI.

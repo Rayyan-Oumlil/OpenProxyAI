@@ -4,6 +4,8 @@ image: /img/blog/og/indirect-prompt-injection-in-the-wild.png
 title: "Prompt injection in the wild: Google's web scan and how to bound your agents"
 tags: [security, product]
 description: "Google scanned the public web and reported a 32% relative rise in malicious indirect prompt injection between November 2025 and February 2026. Here is what it found and how to limit what an injected agent can do."
+topic: security
+cover: /img/blog/covers/indirect-prompt-injection-in-the-wild.svg
 ---
 
 Indirect prompt injection means hiding instructions in content an AI agent will read, such as a web page, a ticket or a tool result, hoping the agent obeys them. For years it was a lab topic. On April 23, 2026, Google published a scan of the public web that measures it in the real world. The finding is calm and useful: most of what exists is mild, attackers are still experimenting, and the malicious category is growing. That is the right time to decide how much power your agents should have.

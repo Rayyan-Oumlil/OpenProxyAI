@@ -4,6 +4,8 @@ image: /img/blog/og/mcp-grants-beat-shared-tokens.png
 title: "Per-user, per-tool grants beat one shared MCP service token"
 tags: [security, architecture]
 description: A shared MCP token makes every agent as powerful as the most powerful user. How per-subject grants, deny-wins rules, request scoping and bundles shrink the blast radius.
+topic: agents
+cover: /img/blog/covers/mcp-grants-beat-shared-tokens.svg
 ---
 
 Most teams connect agents to MCP tool servers (Model Context Protocol, the standard way agents call tools) with one service token. It is easy to set up. It also means every agent, for every user, can do whatever the most privileged user can do. If one agent is tricked or its key leaks, the damage is the token's full reach, not the user's.

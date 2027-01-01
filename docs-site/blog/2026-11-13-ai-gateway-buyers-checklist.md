@@ -3,6 +3,8 @@ slug: ai-gateway-buyers-checklist
 title: "An AI gateway buyer's checklist: twelve questions, and how to test the answers"
 tags: [architecture, security]
 description: Every AI gateway claims policy, audit and cost control. Twelve questions that separate the claims from the behavior, each with a test you can run in an afternoon, and how OpenProxyAI answers them.
+topic: compare
+cover: /img/blog/covers/ai-gateway-buyers-checklist.svg
 ---
 
 Every AI gateway page lists the same words: policy, guardrails, audit, cost control, multi-provider. The words are cheap. What matters is what the gateway does at 3 a.m. when a key is revoked, a provider is down, or a prompt contains something it should not. Here are twelve questions to ask, a test for each, and how OpenProxyAI answers.

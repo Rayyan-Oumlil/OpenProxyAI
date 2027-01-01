@@ -4,6 +4,8 @@ image: /img/blog/og/hipaa-security-rule-overhaul-delayed-to-2027.png
 title: "HIPAA Security Rule overhaul slips to July 2027: what AI teams do now"
 tags: [security, product]
 description: "HHS now targets July 2027 for the final HIPAA Security Rule update, up from May 2026. The rule you follow today has not changed. Here is how to use the extra time to get your LLM traffic under control."
+topic: rules
+cover: /img/blog/covers/hipaa-security-rule-overhaul-delayed-to-2027.svg
 ---
 
 The federal rulemaking agenda posted on July 3, 2026 moves the final HIPAA Security Rule update from May 2026 to July 2027. The rule is also no longer listed at the final stage. It now sits under long-term actions. If your team sends anything that touches patient data to a language model, this is not a reason to pause. It is a reason to build the controls on your own schedule, instead of a regulator's.

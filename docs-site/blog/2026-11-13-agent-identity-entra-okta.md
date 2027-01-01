@@ -4,6 +4,8 @@ image: /img/blog/og/agent-identity-entra-okta.png
 title: "Agent identity is here from Entra and Okta. Pair it with per-agent keys"
 tags: [security, product]
 description: "Microsoft Entra Agent ID and Okta for AI Agents give agents first-class identities. Here is what each vendor says, and how SSO, SCIM and one API key per agent fit around them."
+topic: agents
+cover: /img/blog/covers/agent-identity-entra-okta.svg
 ---
 
 Identity vendors now treat AI agents as identities, not as shared passwords. Microsoft documents Entra Agent ID as generally available. Okta announced on 13 November 2026 that Okta for AI Agents works with third-party identity providers out of the box. For a platform lead, the question is practical: where does an agent's identity end and where does the model call begin? This post sums up what the vendors say and shows how a gateway gives every agent its own key, limits and audit trail next to them.

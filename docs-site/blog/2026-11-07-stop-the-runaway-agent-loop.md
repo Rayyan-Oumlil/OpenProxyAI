@@ -4,6 +4,8 @@ image: /img/blog/og/stop-the-runaway-agent-loop.png
 title: "Stop the runaway agent loop: budgets and rate limits that act before the invoice"
 tags: [product, engineering]
 description: "An agent stuck in a loop can burn a month of budget overnight. Give each agent its own key and team, set per-minute and dollar ceilings, and teach the agent to read the 429 that comes back."
+topic: costs
+cover: /img/blog/covers/stop-the-runaway-agent-loop.svg
 ---
 
 Agents loop. A tool call fails, the model tries again, the plan never converges, and a few hours later someone notices a bill that was meant to last a month. Better prompts help, but they are not a control. A limit is. The practical goal is simple: when an agent misbehaves, it should hit a ceiling that belongs to it, and the rest of the company should not notice.

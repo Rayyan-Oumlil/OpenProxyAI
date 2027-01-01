@@ -4,6 +4,8 @@ image: /img/blog/og/offboarding-ai-access-with-scim.png
 title: "SSO and SCIM: when someone leaves, their AI access leaves with them"
 tags: [security, product]
 description: "A leaver's AI keys should not outlive their badge. See exactly what stops when your identity provider marks someone inactive, what stays for the record, and how to plan for service keys."
+topic: security
+cover: /img/blog/covers/offboarding-ai-access-with-scim.svg
 ---
 
 Offboarding checklists cover email, laptops and source control. AI access is often missing: a personal API key in a script, a console login, a batch job someone left running. If those are not tied to your directory, they outlive the person. OpenProxyAI ties them together. When your identity provider marks someone inactive, SCIM carries that change to the gateway, and their access stops on the next request.

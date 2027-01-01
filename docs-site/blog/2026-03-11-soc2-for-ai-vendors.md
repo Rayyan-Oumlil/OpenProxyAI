@@ -3,6 +3,8 @@ slug: soc2-for-ai-vendors
 title: "SOC 2 for AI vendors: what the report actually covers (and what it doesn't)"
 tags: [security, product]
 description: A SOC 2 report gets treated as a pass/fail security checkbox in a lot of vendor reviews. It's more specific than that, and knowing what it actually attests to matters when the vendor is routing your prompts to a third-party model.
+topic: rules
+cover: /img/blog/covers/soc2-for-ai-vendors.svg
 ---
 
 "Are you SOC 2 compliant?" is the single most common question in an AI vendor security review, and it's also one where the answer matters less than the follow-up questions almost nobody asks. SOC 2 is a real, meaningful attestation — it's just narrower than the question implies.

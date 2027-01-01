@@ -3,6 +3,8 @@ slug: mcp-2026-07-28-for-gateway-operators
 title: "MCP 2026-07-28 removes the session. What that changes for a gateway in the middle"
 tags: [security, architecture]
 description: The new MCP spec drops the initialize handshake and the session id, and adds headers a gateway can route on. What changes for anything between an agent and its tools, and a checklist for operators.
+topic: agents
+cover: /img/blog/covers/mcp-2026-07-28-for-gateway-operators.svg
 ---
 
 The MCP specification dated 2026-07-28 is the largest revision since the protocol launched, according to its maintainers. The headline change is a stateless core: the `initialize` handshake and the `Mcp-Session-Id` header are gone. For a server author that is simpler. For anything sitting between an agent and its tools, it moves the ground under features that assumed a session existed. This post is about the gateway's point of view.

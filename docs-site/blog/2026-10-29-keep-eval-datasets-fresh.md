@@ -4,6 +4,8 @@ image: /img/blog/og/keep-eval-datasets-fresh.png
 title: "Offline evals look great, production got worse: keep your dataset fresh"
 tags: [product, engineering]
 description: "A test set written in spring says little about the questions users ask in autumn. Refresh datasets from recent traffic and ratings, score them the same way each time, and catch drift before your users do."
+topic: models
+cover: /img/blog/covers/keep-eval-datasets-fresh.svg
 ---
 
 The eval run passes. The dashboard is green. Meanwhile, support tickets say the assistant got worse. The usual cause is not the model. It is the test set. A dataset written when the feature launched describes the questions you expected, not the ones people now ask. OpenProxyAI lets you rebuild a dataset from recent, rated traffic on a schedule, so the test keeps up with the product.

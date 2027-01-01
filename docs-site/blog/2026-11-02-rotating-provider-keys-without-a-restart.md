@@ -4,6 +4,8 @@ image: /img/blog/og/rotating-provider-keys-without-a-restart.png
 title: "Rotating provider keys without a restart"
 tags: [security, engineering]
 description: How to replace an OpenAI or Anthropic key held by the gateway with no restart and no dropped requests, for keys stored in the gateway, in HashiCorp Vault or in AWS Secrets Manager.
+topic: security
+cover: /img/blog/covers/rotating-provider-keys-without-a-restart.svg
 ---
 
 You can replace a provider key in OpenProxyAI without restarting anything, because the gateway reads its key list on every request. This post covers three cases (a key stored in the gateway, in HashiCorp Vault, in AWS Secrets Manager) with a short runbook for each.

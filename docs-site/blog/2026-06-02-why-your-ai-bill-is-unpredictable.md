@@ -3,6 +3,8 @@ slug: why-your-ai-bill-is-unpredictable
 title: "Why your AI bill is unpredictable (it's rarely the sticker price)"
 tags: [engineering, product]
 description: Per-token pricing looks simple on a provider's pricing page. It stops looking simple the moment a multi-turn conversation, a retry loop, or a verbose system prompt gets involved. Here's what actually drives the variance.
+topic: costs
+cover: /img/blog/covers/why-your-ai-bill-is-unpredictable.svg
 ---
 
 Every provider publishes a clean per-million-token price, and every finance team that's tried to forecast an AI line item from that number alone has been surprised at least once. The sticker price is real, but it's rarely what determines whether this month's bill looks like last month's.

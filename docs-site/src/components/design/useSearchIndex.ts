@@ -10,8 +10,8 @@ interface SearchIndex {
   load: () => void;
 }
 
-export function useSearchIndex(): SearchIndex {
-  const url = useBaseUrl('/search-index.json');
+export function useSearchIndex(file: string): SearchIndex {
+  const url = useBaseUrl(file);
   const loading = useRef(false);
   const [pages, setPages] = useState<IndexedPage[] | null>(null);
   const [failed, setFailed] = useState(false);

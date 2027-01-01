@@ -4,6 +4,8 @@ image: /img/blog/og/give-every-team-its-own-limits.png
 title: "Give every team its own AI budget and rate limits, so one team cannot drain the rest"
 tags: [product, engineering]
 description: "Organizations, teams and keys let you cap spend and traffic where it belongs. Set a monthly budget per team, rate ceilings per team, and see who used what."
+topic: costs
+cover: /img/blog/covers/give-every-team-its-own-limits.svg
 ---
 
 One shared key, one shared budget, and one runaway script can leave every other team with a wall of errors on a Tuesday afternoon. The fix is not more monitoring. It is giving each team its own limits, so a problem stays where it started. OpenProxyAI does this with organizations, teams and keys.

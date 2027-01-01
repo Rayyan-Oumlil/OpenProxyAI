@@ -4,6 +4,8 @@ image: /img/blog/og/retry-storms-recover-from-a-provider-outage.png
 title: "Retry storms: recover from a provider outage without causing a second one"
 tags: [engineering, product]
 description: "When a model provider degrades, well-meant retries from every layer of your stack can pile on and keep it down. How to back off, cap attempts and fail over, and what OpenProxyAI does for you."
+topic: models
+cover: /img/blog/covers/retry-storms-recover-from-a-provider-outage.svg
 ---
 
 A model provider starts returning errors. Your app retries. The SDK under it retries. The queue worker behind that retries too. A few minutes later the provider is still struggling, and a large share of the load it sees is your own repeated calls. This is a retry storm, and it turns a short outage into a long one. The fix is a small set of habits, and a gateway can enforce most of them in one place.

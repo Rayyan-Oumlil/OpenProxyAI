@@ -4,6 +4,8 @@ image: /img/blog/og/stream-ai-usage-into-your-siem.png
 title: "Stream AI usage into your SIEM and observability stack, without touching the request path"
 tags: [security, engineering]
 description: "Send one OpenTelemetry span per model call and a security event for every block, budget stop or rate limit to your SIEM. No prompts leave the gateway, and a slow collector never slows a request."
+topic: security
+cover: /img/blog/covers/stream-ai-usage-into-your-siem.svg
 ---
 
 Your security team already watches firewalls, identity and cloud logs in one place. AI traffic is usually missing from that picture. When a policy blocks a prompt, a key hits its budget or a tool call is refused, the people who triage alerts often do not see it. OpenProxyAI can send two streams to the tools you already run: one trace span per model call for your observability stack, and a security event for every block for your SIEM. Both are optional, and both are designed so that exporting can never make a request slower or fail.

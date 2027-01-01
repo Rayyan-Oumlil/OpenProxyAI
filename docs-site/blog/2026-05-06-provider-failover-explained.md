@@ -3,6 +3,8 @@ slug: provider-failover-explained
 title: "Provider failover, explained: what has to happen in the seconds after a key starts erroring"
 tags: [engineering, architecture]
 description: Automatic failover is easy to promise in a pitch deck and easy to get subtly wrong in implementation. Here's what the failure sequence actually requires, step by step.
+topic: models
+cover: /img/blog/covers/provider-failover-explained.svg
 ---
 
 Every AI gateway's marketing page says some version of "automatic failover, zero downtime." The interesting engineering is in the gap between that sentence and a system that actually behaves that way at 3am when a provider region starts returning 503s.

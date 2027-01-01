@@ -4,6 +4,8 @@ image: /img/blog/og/one-endpoint-every-provider.png
 title: "One endpoint for every model provider, and no code change to swap models"
 tags: [product, architecture]
 description: "Point your existing OpenAI SDK at one gateway and reach every provider. Weighted routing, automatic failover and a model registry let you change models without touching application code."
+topic: start
+cover: /img/blog/covers/one-endpoint-every-provider.svg
 ---
 
 Most teams do not start with one model provider and stay there. A new model is cheaper, a region needs a different vendor, a provider has a bad afternoon. Each change tends to mean new SDKs, new keys scattered across services, and a release for every application that calls a model. There is a simpler shape: your applications talk to one endpoint, and the gateway decides which provider serves each request. This post shows how that works in OpenProxyAI and what it saves you.

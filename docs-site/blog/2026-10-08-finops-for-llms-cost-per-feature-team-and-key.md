@@ -4,6 +4,8 @@ image: /img/blog/og/finops-for-llms-cost-per-feature-team-and-key.png
 title: "FinOps for LLMs: cost per feature, per team, per key"
 tags: [product, engineering]
 description: "A single AI invoice cannot tell you which feature earns its cost. Attribute every request to a team, a key and a label, then read spend by each, project the month, and check the numbers against the provider."
+topic: costs
+cover: /img/blog/covers/finops-for-llms-cost-per-feature-team-and-key.svg
 ---
 
 FinOps is the habit of making cloud spend something engineers and finance can both read. For LLMs the habit is harder to start, because the first bill arrives as one number from one provider. It does not say which feature drove it, which team owns it, or whether last Tuesday's jump was a launch or a bug. The fix is to attribute cost at the moment of each request, not to reconstruct it afterward. A gateway sees every request, so it can do that without changing how teams build.

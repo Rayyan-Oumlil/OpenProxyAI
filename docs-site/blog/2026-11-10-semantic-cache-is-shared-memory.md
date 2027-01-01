@@ -3,6 +3,8 @@ slug: semantic-cache-is-shared-memory
 title: "A semantic cache is shared memory: how to use it safely"
 tags: [security, architecture]
 description: Two 2026 papers show that semantic caches can be poisoned and hijacked. A cache that answers a question with a stored answer to a similar question is shared memory, and here is how OpenProxyAI scopes it, where to use it, and how to tune it.
+topic: security
+cover: /img/blog/covers/semantic-cache-is-shared-memory.svg
 ---
 
 A semantic cache saves money by answering "how do I reset my password?" with the stored answer to "how can I change my password?" That works because it matches on meaning, not on exact text. It also means the answer you get was written for someone else. Whether that matters depends on who "someone else" is allowed to be.

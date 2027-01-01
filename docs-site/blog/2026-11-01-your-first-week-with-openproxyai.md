@@ -4,6 +4,8 @@ image: /img/blog/og/your-first-week-with-openproxyai.png
 title: "Your first week with OpenProxyAI: a five-day rollout plan"
 tags: [product, engineering]
 description: "A practical plan for adopting an AI gateway in five working days: run the demo, set up keys and teams, watch policy in log-only mode, add budgets and routing, then enforce and review."
+topic: start
+cover: /img/blog/covers/your-first-week-with-openproxyai.svg
 ---
 
 Adopting a gateway sounds like a quarter-long project. It does not have to be. The risky part is not installing it, it is switching on rules that block real work. This plan spreads the rollout over five working days, and each day ends with something you can show to your team. It uses features that already ship, in an order that keeps surprises small.

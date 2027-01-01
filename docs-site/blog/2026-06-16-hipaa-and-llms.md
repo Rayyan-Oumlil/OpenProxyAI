@@ -3,6 +3,8 @@ slug: hipaa-and-llms
 title: "HIPAA and LLMs: what 'compliant' actually requires from your AI infrastructure"
 tags: [security, product]
 description: HIPAA-compliant AI gets used as a marketing phrase more often than a technical one. Here's what actually has to be true about your infrastructure before that phrase means anything.
+topic: rules
+cover: /img/blog/covers/hipaa-and-llms.svg
 ---
 
 "Is this HIPAA compliant?" is one of the first questions a healthcare buyer asks about any AI tool, and it's also one of the most commonly answered wrong — not maliciously, just imprecisely. HIPAA compliance isn't a property a piece of software has on its own. It's a property of how an organization uses that software, backed by specific technical and contractual controls.
