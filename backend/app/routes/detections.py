@@ -15,9 +15,11 @@ from app.dependencies import CurrentUser, get_db
 from app.models.agent import Agent, AgentAction
 from app.models.api_key import ApiKey
 from app.models.detection import Case, CaseEvent, Detection
+from app.models.organization import Organization
 from app.models.request_decision import RequestDecision
 from app.models.user import User
 from app.services import agents as agent_service
+from app.services import detection, sealed_export
 from app.services.admin_audit_service import get_ip, log_admin_action
 
 Severity = Literal["low", "medium", "high"]
@@ -52,6 +54,7 @@ class Detections(BaseModel):
 	high: int
 	median_close_minutes: float | None
 	per_day: list[int]
+	settings: dict
 
 
 class Series(BaseModel):
@@ -179,7 +182,27 @@ async def list_detections(current_user: CurrentUser, db: AsyncSession = Depends(
 		detections=[DetectionOut.model_validate(r) for r in rows], open=len(severities), high=severities.count("high"),
 		median_close_minutes=None if median is None else round(median / 60, 1),
 		per_day=await _per_day(db, Detection.created_at, Detection.org_id == org),
+		settings=detection.settings_of(await db.get(Organization, org)),
 	)
+
+
+class DetectionSettings(BaseModel):
+	model_config = ConfigDict(extra="forbid")
+
+	sensitivity: Literal["low", "medium", "high"]
+	weekly_report: bool
+
+
+@router.put("/detections/settings", response_model=DetectionSettings)
+async def save_settings(body: DetectionSettings, request: Request, current_user: CurrentUser, db: AsyncSession = Depends(get_db)) -> DetectionSettings:
+	org = await db.get(Organization, current_user.org_id)
+	org.settings = {**(org.settings or {}), "detection": body.model_dump()}
+	await log_admin_action(
+		db, org_id=org.id, actor_id=current_user.id, actor_email=current_user.email, action="detection.settings", resource_type="organization",
+		resource_id=str(org.id), after=body.model_dump(), ip_address=get_ip(request),
+	)
+	await db.commit()
+	return body
 
 
 @router.get("/detections/baselines", response_model=list[Series])
@@ -251,6 +274,31 @@ async def read_case(case_id: uuid.UUID, current_user: CurrentUser, db: AsyncSess
 		**(await _out(db, case)).model_dump(), detections=[DetectionOut.model_validate(d) for d in found],
 		events=[EventOut.model_validate(e) for e in events], timeline=await _timeline(db, current_user.org_id, found),
 	)
+
+
+class Checked(BaseModel):
+	intact: bool
+	first_changed_record: int | None
+
+
+@router.get("/cases/{case_id}/export")
+async def export_case(case_id: uuid.UUID, request: Request, current_user: CurrentUser, db: AsyncSession = Depends(get_db)) -> dict:
+	"""The case, its alerts, what was done and the replay, sealed so that a later edit shows."""
+	found = await read_case(case_id, current_user, db)
+	whole = found.model_dump(mode="json")
+	records = [{"type": "case", "exported_at": _now().isoformat(), "exported_by": current_user.email}
+		| {k: v for k, v in whole.items() if k not in ("detections", "events", "timeline")}]
+	for kind, key in (("alert", "detections"), ("event", "events"), ("moment", "timeline")):
+		records += [{"type": kind} | item for item in whole[key]]
+	await _audit(db, request, current_user, "case.export", case_id, {"records": len(records)})
+	await db.commit()
+	return sealed_export.seal(records)
+
+
+@router.post("/cases/verify", response_model=Checked)
+async def verify_export(document: dict, current_user: CurrentUser) -> Checked:
+	intact, first = sealed_export.check(document)
+	return Checked(intact=intact, first_changed_record=first)
 
 
 @router.patch("/cases/{case_id}", response_model=CaseOut)

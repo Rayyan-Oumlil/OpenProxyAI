@@ -6,6 +6,7 @@ import uuid
 import pytest
 from sqlalchemy import text
 
+from app.config import settings
 from app.services import detection
 from tests.e2e.conftest import _run, admin_headers
 
@@ -126,3 +127,81 @@ def test_baselines_give_a_value_for_each_of_thirty_days(e2e_client, make_tenant)
 	series = e2e_client.get("/api/v1/detections/baselines", headers=admin_headers(e2e_client, tenant)).json()
 	by_name = {s["metric"]: s["values"] for s in series}
 	assert len(by_name["requests"]) == 30 and by_name["requests"][-1] == 5 and by_name["stopped"][-1] == 2
+
+
+def _networks(tenant, *rows: tuple[str, int]) -> None:
+	key = _key_id(tenant)
+
+	async def insert(session):
+		for network, minutes_ago in rows:
+			await session.execute(
+				text(
+					"INSERT INTO key_networks (org_id, api_key_id, network, first_seen, last_seen) VALUES "
+					"(:o, :k, :n, (now() AT TIME ZONE 'utc') - make_interval(mins => :ago), now() AT TIME ZONE 'utc')"
+				),
+				{"o": tenant.org_id, "k": key, "n": network, "ago": minutes_ago},
+			)
+		await session.commit()
+
+	_run(insert)
+
+
+def test_a_key_used_from_a_new_network_is_an_alert_only_once_it_has_a_history(e2e_client, make_tenant):
+	new, known = make_tenant(), make_tenant()
+	_networks(new, ("198.51.100.0/24", 1))
+	_networks(known, ("203.0.113.0/24", 3 * 24 * 60), ("198.51.100.0/24", 1))
+	_detect()
+	assert _found(e2e_client, admin_headers(e2e_client, new)) == []
+	[alert] = _found(e2e_client, admin_headers(e2e_client, known))
+	assert (alert["kind"], alert["evidence"]["network"]) == ("new_network", "198.51.100.0/24")
+
+
+def test_a_call_records_the_network_it_came_from(e2e_client, make_tenant, monkeypatch):
+	tenant = make_tenant()
+	monkeypatch.setattr(settings, "TRUSTED_PROXY", True)
+	headers = {"Authorization": f"Bearer {tenant.api_key}", "X-Forwarded-For": "198.51.100.77"}
+
+	assert e2e_client.get("/v1/models", headers=headers).status_code == 200
+
+	async def seen(session):
+		return list(await session.scalars(text("SELECT network FROM key_networks WHERE org_id = :o"), {"o": tenant.org_id}))
+
+	assert _run(seen) == ["198.51.100.0/24"]
+
+
+def test_a_higher_sensitivity_alerts_on_fewer_blocks_and_the_week_is_reported_once(e2e_client, make_tenant):
+	tenant = make_tenant()
+	headers = admin_headers(e2e_client, tenant)
+	saved = e2e_client.put("/api/v1/detections/settings", headers=headers, json={"sensitivity": "high", "weekly_report": True})
+	assert saved.status_code == 200, saved.text
+	_decisions(tenant, 3, "stopped")
+	_detect()
+	_detect()
+
+	assert [a["kind"] for a in _found(e2e_client, headers)] == ["repeated_blocks"]
+	assert e2e_client.get("/api/v1/detections", headers=headers).json()["settings"] == {"sensitivity": "high", "weekly_report": True}
+
+	async def reports(session):
+		return await session.scalar(text("SELECT count(*) FROM notifications WHERE org_id = :o AND dedupe_key LIKE 'security-week:%'"), {"o": tenant.org_id})
+
+	assert _run(reports) == 1
+
+
+def test_a_case_exports_sealed_and_an_edited_copy_is_refused(e2e_client, make_tenant):
+	tenant = make_tenant()
+	headers = admin_headers(e2e_client, tenant)
+	_decisions(tenant, 6, "stopped")
+	_detect()
+	[alert] = _found(e2e_client, headers)
+	case = e2e_client.post("/api/v1/cases", headers=headers, json={"title": "Blocks", "severity": "high", "detection_ids": [alert["id"]]}).json()
+
+	exported = e2e_client.get(f"/api/v1/cases/{case['id']}/export", headers=headers)
+
+	assert exported.status_code == 200, exported.text
+	document = exported.json()
+	kinds = [item["record"]["type"] for item in document["records"]]
+	assert kinds[0] == "case" and {"alert", "event", "moment"} <= set(kinds)
+	checked = e2e_client.post("/api/v1/cases/verify", headers=headers, json=document)
+	assert checked.json() == {"intact": True, "first_changed_record": None}, checked.text
+	document["records"][0]["record"]["severity"] = "low"
+	assert e2e_client.post("/api/v1/cases/verify", headers=headers, json=document).json() == {"intact": False, "first_changed_record": 0}

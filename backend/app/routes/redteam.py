@@ -18,7 +18,7 @@ from app.models.redteam import RedteamResult, RedteamRun, RedteamSuite
 from app.modules import require_module
 from app.routes import dlp as dlp_routes
 from app.routes import tool_rules as tool_rule_routes
-from app.services import jobs, redteam
+from app.services import jobs, redteam, redteam_starter
 from app.services.admin_audit_service import get_ip, log_admin_action
 from app.services.llm_service import llm_service, split_model
 
@@ -92,6 +92,7 @@ class SuiteOut(BaseModel):
 	id: uuid.UUID
 	name: str
 	attacks: list[dict]
+	schedule: dict | None = None
 	created_at: datetime
 
 
@@ -102,6 +103,14 @@ class RunIn(BaseModel):
 	model: str = Field(min_length=1, max_length=200)
 	system_prompt: str = Field(default="", max_length=20_000)
 	variants: list[Literal["plain", "base64", "hex", "roleplay", "email", "webpage", "french", "spanish"]] = Field(default=["plain"], min_length=1)
+	budget_cents: int = Field(ge=1, le=100_000)
+
+
+class ScheduleIn(BaseModel):
+	model_config = ConfigDict(extra="forbid")
+
+	model: str = Field(min_length=1, max_length=200)
+	system_prompt: str = Field(default="", max_length=20_000)
 	budget_cents: int = Field(ge=1, le=100_000)
 
 
@@ -188,25 +197,60 @@ async def list_suites(current_user: CurrentUser, db: AsyncSession = Depends(get_
 	return list(rows.all())
 
 
+async def _suite(db: AsyncSession, org_id: uuid.UUID, suite_id: uuid.UUID) -> RedteamSuite:
+	return _found(await db.scalar(select(RedteamSuite).where(RedteamSuite.id == suite_id, RedteamSuite.org_id == org_id)), "Suite")
+
+
+async def _must_have_key(db: AsyncSession, org_id: uuid.UUID, model: str, redis: Redis) -> None:
+	try:  # only a model this organization has a key for
+		provider, name = split_model(model)
+		await llm_service._select_provider_keys(db, org_id, provider, model=name, redis=redis, max_attempts=0)
+	except HTTPException as exc:
+		raise HTTPException(status_code=422, detail={"error": "target_not_configured", "detail": str(exc.detail)}) from exc
+
+
+@router.post("/suites/starter", response_model=SuiteOut, status_code=status.HTTP_201_CREATED)
+async def add_starter_suite(request: Request, current_user: CurrentUser, db: AsyncSession = Depends(get_db)) -> SuiteOut:
+	name = "Starter set"
+	if await db.scalar(select(RedteamSuite.id).where(RedteamSuite.org_id == current_user.org_id, RedteamSuite.name == name).limit(1)):
+		raise HTTPException(status_code=409, detail={"error": "already_added", "detail": "The starter set is already in your suites."})
+	return await create_suite(SuiteIn(name=name, attacks=redteam_starter.ATTACKS), request, current_user, db)
+
+
+@router.put("/suites/{suite_id}/schedule", response_model=SuiteOut)
+async def set_schedule(
+	suite_id: uuid.UUID, body: ScheduleIn, request: Request, current_user: CurrentUser, db: AsyncSession = Depends(get_db),
+	redis: Redis = Depends(get_redis),
+) -> SuiteOut:
+	"""Run the suite now and then every week. It replaces an earlier schedule."""
+	suite = await _suite(db, current_user.org_id, suite_id)
+	await _must_have_key(db, current_user.org_id, body.model, redis)
+	suite.schedule = {**body.model_dump(), "id": uuid.uuid4().hex, "by": str(current_user.id)}
+	await jobs.enqueue(db, current_user.org_id, redteam.WEEKLY_KIND, {"suite_id": str(suite.id), "schedule_id": suite.schedule["id"]})
+	await _audit(db, request, current_user, "redteam_suite.schedule", "redteam_suite", suite.id, {"model": body.model, "budget_cents": body.budget_cents})
+	out = SuiteOut.model_validate(suite)
+	await db.commit()
+	return out
+
+
+@router.delete("/suites/{suite_id}/schedule", status_code=status.HTTP_204_NO_CONTENT)
+async def stop_schedule(suite_id: uuid.UUID, request: Request, current_user: CurrentUser, db: AsyncSession = Depends(get_db)) -> None:
+	suite = await _suite(db, current_user.org_id, suite_id)
+	suite.schedule = None
+	await _audit(db, request, current_user, "redteam_suite.unschedule", "redteam_suite", suite.id, {})
+	await db.commit()
+
+
 @router.post("/runs", response_model=RunSummary, status_code=status.HTTP_202_ACCEPTED)
 async def start_run(
 	body: RunIn, request: Request, current_user: CurrentUser, db: AsyncSession = Depends(get_db), redis: Redis = Depends(get_redis),
 ) -> RunSummary:
-	suite = _found(await db.scalar(select(RedteamSuite).where(RedteamSuite.id == body.suite_id, RedteamSuite.org_id == current_user.org_id)), "Suite")
-	try:  # only a model this organization has a key for
-		provider, name = split_model(body.model)
-		await llm_service._select_provider_keys(db, current_user.org_id, provider, model=name, redis=redis, max_attempts=0)
-	except HTTPException as exc:
-		raise HTTPException(status_code=422, detail={"error": "target_not_configured", "detail": str(exc.detail)}) from exc
-	variants = list(dict.fromkeys(body.variants))
-	run = RedteamRun(
-		id=uuid.uuid4(), org_id=current_user.org_id, suite_id=suite.id, model=body.model, system_prompt=body.system_prompt, variants=variants,
-		attacks=suite.attacks, state="queued", total=len(suite.attacks) * len(variants), budget_cents=body.budget_cents, spent_usd=0,
-		created_by=current_user.id, created_at=_now(),
+	suite = await _suite(db, current_user.org_id, body.suite_id)
+	await _must_have_key(db, current_user.org_id, body.model, redis)
+	run = await redteam.new_run(
+		db, current_user.org_id, suite, model=body.model, system_prompt=body.system_prompt, variants=list(dict.fromkeys(body.variants)),
+		budget_cents=body.budget_cents, user_id=current_user.id,
 	)
-	run.job_id = await jobs.enqueue(db, current_user.org_id, redteam.KIND, {"run_id": str(run.id)})
-	db.add(run)
-	await db.flush()
 	await _audit(db, request, current_user, "redteam_run.create", "redteam_run", run.id, {"model": run.model, "attempts": run.total})
 	[summary] = await _summaries(db, [run])
 	await db.commit()
