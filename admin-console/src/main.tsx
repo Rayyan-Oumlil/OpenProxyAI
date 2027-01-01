@@ -15,6 +15,11 @@ import "./styles/screens.css";
 
 startDemoFromAddress(ACCESS_KEY);
 
+// Our hosted console only: a self-hosted build has no VERCEL_ENV, so it ships without this and calls nobody.
+if (import.meta.env.VERCEL_ENV === "production") {
+  void import("./lib/webAnalytics").then(({ startWebAnalytics }) => startWebAnalytics());
+}
+
 const queryClient = new QueryClient();
 
 createRoot(document.getElementById("root")!).render(
