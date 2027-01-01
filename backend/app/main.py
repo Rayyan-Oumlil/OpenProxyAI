@@ -56,6 +56,7 @@ from app.routes.dlp import router as dlp_router
 from app.routes.dlp_replays import router as dlp_replays_router
 from app.routes.tool_rules import router as tool_rules_router
 from app.routes.redteam import router as redteam_router
+from app.routes.review_queue import knowledge_router, router as review_queue_router
 from app.routes.scoring_policies import router as scoring_policies_router
 from app.routes.agents import approvals_router, router as agents_router
 from app.routes.alert_rules import router as alert_rules_router
@@ -527,6 +528,8 @@ app.include_router(dlp_router)
 app.include_router(dlp_replays_router)
 app.include_router(tool_rules_router)
 app.include_router(redteam_router)
+app.include_router(review_queue_router, dependencies=[Depends(require_module("conversation_intelligence"))])
+app.include_router(knowledge_router, dependencies=[Depends(require_module("knowledge_foundry"))])
 app.include_router(scoring_policies_router, dependencies=[Depends(require_module("conversation_intelligence"))])
 app.include_router(agents_router)
 app.include_router(approvals_router)

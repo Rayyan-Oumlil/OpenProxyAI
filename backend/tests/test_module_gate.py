@@ -27,6 +27,8 @@ GATED = {
 	"/api/v1/redteam/runs/{run_id}/results/{result_id}/rule": ("assurance", "dlp"),  # it writes a data protection rule
 	"/api/v1/redteam": "assurance",
 	"/api/v1/scoring-policies": "conversation_intelligence",
+	"/api/v1/review-queue": "conversation_intelligence",
+	"/api/v1/knowledge": "knowledge_foundry",
 	"/api/v1/agents": "observability",
 	"/api/v1/approvals": "observability",
 	"/api/v1/scores": "conversation_intelligence",
