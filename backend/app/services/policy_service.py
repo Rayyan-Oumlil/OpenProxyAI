@@ -782,7 +782,11 @@ def _mask_strings(value: Any, rules: list) -> Any:
 	if isinstance(value, list):
 		return [_mask_strings(item, rules) for item in value]
 	if isinstance(value, dict):
-		return {key: item if key in _NEVER_MASKED else _mask_strings(item, rules) for key, item in value.items()}
+		kind = value.get("type")
+		if kind in ("thinking", "redacted_thinking"):  # signed by the provider: a changed block is refused, so a match in one stops the request
+			return value
+		kept = _NEVER_MASKED | {"tool_use_id", "signature"} | ({"data"} if kind == "base64" else set())
+		return {key: item if key in kept else _mask_strings(item, rules) for key, item in value.items()}
 	return value
 
 

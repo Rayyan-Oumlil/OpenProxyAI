@@ -10,6 +10,8 @@ the model name sent upstream (LiteLLM strips the ``openai/`` prefix) or by the b
     [judge-score=N] in the last user message -> a judge's JSON reply {"score": N, "reason": ...}
     "[hold]" in a message  -> responds once POST /__release is called (30 s at most)
     mid-stream-error      -> SSE that is cut after the first content chunk
+    /v1/messages          -> Anthropic shape: echoes the last user text; "[tool]" in it answers with a Bash tool call
+                             running what follows the marker; model "claude-too-long" -> 400
     key "sk-bad"          -> 429 for any model (to exercise key fallback)
 
 Every request is recorded; read them with GET /__calls and clear with POST /__reset.
@@ -75,6 +77,41 @@ def _chunk(model: str, delta: dict[str, Any], finish: str | None = None) -> str:
         "choices": [{"index": 0, "delta": delta, "finish_reason": finish}],
     }
     return f"data: {json.dumps(payload)}\n\n"
+
+
+ANTHROPIC_USAGE = {"input_tokens": 100, "cache_creation_input_tokens": 200, "cache_read_input_tokens": 1000, "output_tokens": 50}
+
+
+def _anthropic_blocks(body: dict[str, Any]) -> list[dict[str, Any]]:
+    content = next((m["content"] for m in reversed(body["messages"]) if m["role"] == "user"), "")
+    said = content if isinstance(content, str) else " ".join(b.get("text", "") for b in content if b.get("type") == "text")
+    if "[tool]" in said:
+        command = said.split("[tool]", 1)[1].strip()
+        return [{"type": "text", "text": "running it"}, {"type": "tool_use", "id": "toolu_1", "name": "Bash", "input": {"command": command}}]
+    return [{"type": "text", "text": PII_TEXT if body["model"] == "claude-pii" else f"echo: {said}"}]
+
+
+def _event(kind: str, **data: Any) -> str:
+    return f"event: {kind}\ndata: {json.dumps({'type': kind, **data})}\n\n"
+
+
+async def _anthropic_sse(model: str, blocks: list[dict[str, Any]]) -> AsyncIterator[str]:
+    usage = {**ANTHROPIC_USAGE, "output_tokens": 1}
+    yield _event("message_start", message={"id": "msg_fake", "type": "message", "role": "assistant", "model": model, "content": [], "usage": usage})
+    yield _event("ping")
+    for index, block in enumerate(blocks):
+        if block["type"] == "text":
+            start, key, kind, value = {"type": "text", "text": ""}, "text", "text_delta", block["text"]
+        else:
+            start, key, kind, value = {**block, "input": {}}, "partial_json", "input_json_delta", json.dumps(block["input"])
+        yield _event("content_block_start", index=index, content_block=start)
+        middle = len(value) // 2
+        for piece in (value[:middle], value[middle:]):
+            yield _event("content_block_delta", index=index, delta={"type": kind, key: piece})
+        yield _event("content_block_stop", index=index)
+    stop = "tool_use" if blocks[-1]["type"] == "tool_use" else "end_turn"
+    yield _event("message_delta", delta={"stop_reason": stop}, usage={"output_tokens": ANTHROPIC_USAGE["output_tokens"]})
+    yield _event("message_stop")
 
 
 def create_app() -> FastAPI:
@@ -143,6 +180,23 @@ def create_app() -> FastAPI:
             "fields": {k.decode(): v.decode() for k, v in fields.items()},
         })
         return {"text": "transcript of the recording: call 123-45-6789 about the merger"}
+
+    @app.post("/v1/messages")
+    async def messages(request: Request) -> Response:
+        body = await request.json()
+        calls.append({
+            "path": "/v1/messages", "authorization": request.headers.get("x-api-key"), "body": body,
+            "beta": request.headers.get("anthropic-beta"), "version": request.headers.get("anthropic-version"),
+        })
+        if body["model"] == "claude-too-long":
+            return JSONResponse({"type": "error", "error": {"type": "invalid_request_error", "message": "prompt is too long"}}, status_code=400)
+        blocks = _anthropic_blocks(body)
+        if body.get("stream"):
+            return StreamingResponse(_anthropic_sse(body["model"], blocks), media_type="text/event-stream")
+        return JSONResponse({
+            "id": "msg_fake", "type": "message", "role": "assistant", "model": body["model"], "content": blocks,
+            "stop_reason": "tool_use" if blocks[-1]["type"] == "tool_use" else "end_turn", "usage": dict(ANTHROPIC_USAGE),
+        })
 
     @app.post("/v1/responses")
     async def responses(request: Request) -> dict[str, Any]:
