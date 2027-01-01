@@ -37,6 +37,8 @@ GATED = {
 	"/api/v1/eval-runs": "assurance",
 	"/api/v1/prompt-templates": "assurance",
 	"/api/v1/experiments": "assurance",
+	"/api/v1/detections": "aidr",
+	"/api/v1/cases": "aidr",
 }
 
 
