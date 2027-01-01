@@ -1,14 +1,10 @@
-import {themes as prismThemes} from 'prism-react-renderer';
 import type {Config} from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
 
-// This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
+import remarkDesign from './src/plugins/remarkDesign.mjs';
+import {codeTheme} from './src/components/design/codeTheme';
 
-// One Dark colours on the site's own surface (--op-surface in custom.css).
-const codeTheme = {
-  ...prismThemes.oneDark,
-  plain: {...prismThemes.oneDark.plain, backgroundColor: '#0d0f14'},
-};
+// This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
 
 const config: Config = {
   title: 'OpenProxyAI Docs',
@@ -85,6 +81,8 @@ const config: Config = {
         docs: {
           sidebarPath: './sidebars.ts',
           routeBasePath: '/',
+          beforeDefaultRemarkPlugins: [remarkDesign],
+          editUrl: 'https://github.com/Rayyan-Oumlil/OpenProxyAI/blob/main/docs-site/',
         },
         blog: {
           routeBasePath: 'blog',
@@ -106,7 +104,7 @@ const config: Config = {
           onUntruncatedBlogPosts: 'warn',
         },
         theme: {
-          customCss: './src/css/custom.css',
+          customCss: ['./src/css/design.css', './src/css/custom.css'],
         },
         sitemap: {
           changefreq: 'weekly',
@@ -117,6 +115,7 @@ const config: Config = {
   ],
 
   headTags: [
+    {tagName: 'link', attributes: {rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap'}},
     {
       tagName: 'script',
       attributes: {type: 'application/ld+json'},
@@ -138,114 +137,15 @@ const config: Config = {
       {name: 'og:site_name', content: 'OpenProxyAI Docs'},
       {name: 'twitter:card', content: 'summary_large_image'},
     ],
-    mermaid: {
-      theme: {light: 'base', dark: 'base'},
-      options: {
-        themeVariables: {
-          background: '#0f1117',
-          primaryColor: '#141720',
-          primaryTextColor: '#e7ecf2',
-          primaryBorderColor: '#262b36',
-          secondaryColor: '#0f1117',
-          tertiaryColor: '#0b0d12',
-          lineColor: '#35d399',
-          textColor: '#e7ecf2',
-          mainBkg: '#141720',
-          nodeBorder: '#262b36',
-          clusterBkg: '#0b0d12',
-          clusterBorder: '#1c2029',
-          edgeLabelBackground: '#0b0d12',
-          fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-          actorBkg: '#141720',
-          actorBorder: '#35d399',
-          actorTextColor: '#e7ecf2',
-          signalColor: '#a8b0bd',
-          signalTextColor: '#e7ecf2',
-          labelBoxBkgColor: '#141720',
-          labelBoxBorderColor: '#35d399',
-          labelTextColor: '#e7ecf2',
-          noteBkgColor: '#0b0d12',
-          noteTextColor: '#a8b0bd',
-          noteBorderColor: '#1c2029',
-        },
-      },
-    },
+    mermaid: {theme: {light: 'neutral', dark: 'dark'}},
     colorMode: {
-      defaultMode: 'dark',
-      disableSwitch: true,
+      defaultMode: 'light',
       respectPrefersColorScheme: false,
-    },
-    navbar: {
-      title: 'OpenProxyAI',
-      logo: {
-        alt: 'OpenProxyAI logo',
-        src: 'img/logo.svg',
-      },
-      items: [
-        {
-          type: 'docSidebar',
-          sidebarId: 'docsSidebar',
-          position: 'left',
-          label: 'Documentation',
-        },
-        {
-          type: 'docSidebar',
-          sidebarId: 'guidesSidebar',
-          position: 'left',
-          label: 'Guides',
-        },
-        {
-          type: 'docSidebar',
-          sidebarId: 'apiSidebar',
-          position: 'left',
-          label: 'API Reference',
-        },
-        {
-          to: '/blog',
-          label: 'Blog',
-          position: 'left',
-        },
-        {
-          href: 'https://openproxyai.com',
-          label: '← Back to site',
-          position: 'right',
-        },
-      ],
-    },
-    footer: {
-      style: 'dark',
-      links: [
-        {
-          title: 'Product',
-          items: [
-            {label: 'Product', href: 'https://openproxyai.com/product'},
-            {label: 'Security', href: 'https://openproxyai.com/security'},
-            {label: 'Providers', href: 'https://openproxyai.com/providers'},
-            {label: 'Pricing', href: 'https://openproxyai.com/pricing'},
-          ],
-        },
-        {
-          title: 'Docs',
-          items: [
-            {label: 'Getting Started', to: '/'},
-            {label: 'API Reference', to: '/api-reference/overview'},
-            {label: 'Blog', to: '/blog'},
-            {label: 'LLM cost calculator', to: '/tools/llm-cost-calculator'},
-          ],
-        },
-        {
-          title: 'Trust',
-          items: [
-            {label: 'Trust Center', to: '/security/trust-center'},
-            {label: 'Changelog', to: '/changelog'},
-          ],
-        },
-      ],
-      copyright: `© ${new Date().getFullYear()} OpenProxyAI`,
     },
     prism: {
       theme: codeTheme,
       darkTheme: codeTheme,
+      additionalLanguages: ['bash', 'python', 'json', 'yaml', 'sql'],
     },
   } satisfies Preset.ThemeConfig,
 };
