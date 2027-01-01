@@ -1,7 +1,7 @@
 import {useCallback, useRef, useState} from 'react';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 
-import type {IndexedPage} from './search';
+import type {IndexedPage} from './searchPages';
 
 interface SearchIndex {
   pages: IndexedPage[] | null;

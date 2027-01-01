@@ -1,0 +1,305 @@
+[
+ {
+  "id": "docs",
+  "name": "Documentation",
+  "groups": [
+   {
+    "name": "Getting started",
+    "pages": [
+     {
+      "doc": "getting-started/introduction",
+      "label": "Introduction"
+     },
+     {
+      "doc": "getting-started/quickstart",
+      "label": "Quickstart"
+     },
+     {
+      "doc": "getting-started/authentication",
+      "label": "Authentication"
+     },
+     {
+      "doc": "getting-started/environment-flags",
+      "label": "Environment flags"
+     }
+    ]
+   },
+   {
+    "name": "Core concepts",
+    "pages": [
+     {
+      "doc": "core-concepts/request-pipeline",
+      "label": "Request pipeline"
+     },
+     {
+      "doc": "core-concepts/policies-and-guardrails",
+      "label": "Policies and guardrails"
+     },
+     {
+      "doc": "core-concepts/provider-routing",
+      "label": "Provider routing"
+     },
+     {
+      "doc": "core-concepts/caching",
+      "label": "Caching"
+     },
+     {
+      "doc": "core-concepts/rate-limiting-and-budgets",
+      "label": "Rate limits and budgets"
+     },
+     {
+      "doc": "core-concepts/behavior-settings",
+      "label": "Behavior settings"
+     }
+    ]
+   },
+   {
+    "name": "Security and compliance",
+    "pages": [
+     {
+      "doc": "security/trust-center",
+      "label": "Trust center"
+     },
+     {
+      "doc": "security/row-level-security",
+      "label": "Row-level security"
+     },
+     {
+      "doc": "security/data-residency",
+      "label": "Data residency"
+     },
+     {
+      "doc": "security/audit-logging",
+      "label": "Audit logging"
+     },
+     {
+      "doc": "security/compliance-templates",
+      "label": "Compliance templates"
+     }
+    ]
+   },
+   {
+    "name": "Integrations",
+    "pages": [
+     {
+      "doc": "integrations/openai-sdk-and-frameworks",
+      "label": "OpenAI SDKs and frameworks"
+     },
+     {
+      "doc": "integrations/python-sdk",
+      "label": "Python SDK"
+     },
+     {
+      "doc": "integrations/typescript-sdk",
+      "label": "TypeScript SDK"
+     }
+    ]
+   },
+   {
+    "name": "Admin console",
+    "pages": [
+     {
+      "doc": "admin-console/overview",
+      "label": "Console overview"
+     },
+     {
+      "doc": "admin-console/managing-your-organization",
+      "label": "Managing your organization"
+     },
+     {
+      "doc": "admin-console/evaluating-changes",
+      "label": "Evaluating changes"
+     },
+     {
+      "doc": "admin-console/batch-jobs",
+      "label": "Batch jobs"
+     }
+    ]
+   },
+   {
+    "name": "Resources",
+    "pages": [
+     {
+      "doc": "resources/glossary",
+      "label": "Glossary"
+     },
+     {
+      "doc": "resources/faq",
+      "label": "FAQ"
+     },
+     {
+      "doc": "resources/compare",
+      "label": "Compare"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "guides",
+  "name": "Guides",
+  "groups": [
+   {
+    "name": "Deploy and sign in",
+    "pages": [
+     {
+      "doc": "guides/deployment",
+      "label": "Deploy OpenProxyAI"
+     },
+     {
+      "doc": "guides/sso-and-scim",
+      "label": "Single sign-on and SCIM"
+     },
+     {
+      "doc": "guides/secrets-from-vault",
+      "label": "Provider keys from Vault"
+     }
+    ]
+   },
+   {
+    "name": "Agents and conversations",
+    "pages": [
+     {
+      "doc": "guides/mcp-gateway",
+      "label": "MCP gateway"
+     },
+     {
+      "doc": "guides/conversations",
+      "label": "Conversations"
+     }
+    ]
+   },
+   {
+    "name": "Quality and prompts",
+    "pages": [
+     {
+      "doc": "guides/prompts",
+      "label": "Prompts"
+     },
+     {
+      "doc": "guides/adaptive-experiments",
+      "label": "Adaptive A/B experiments"
+     }
+    ]
+   },
+   {
+    "name": "Observe and extend",
+    "pages": [
+     {
+      "doc": "guides/telemetry-and-siem",
+      "label": "Telemetry and SIEM export"
+     },
+     {
+      "doc": "guides/payload-capture",
+      "label": "Capturing traffic for evaluation"
+     },
+     {
+      "doc": "guides/webhooks",
+      "label": "Webhooks"
+     },
+     {
+      "doc": "guides/policy-plugins",
+      "label": "Policy plugins"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "api",
+  "name": "API reference",
+  "groups": [
+   {
+    "name": "Start here",
+    "pages": [
+     {
+      "doc": "api-reference/overview",
+      "label": "API overview"
+     },
+     {
+      "doc": "api-reference/errors-and-status-codes",
+      "label": "Errors and status codes"
+     }
+    ]
+   },
+   {
+    "name": "Inference",
+    "pages": [
+     {
+      "doc": "api-reference/chat-completions",
+      "label": "Chat completions"
+     },
+     {
+      "doc": "api-reference/other-endpoints",
+      "label": "Embeddings, models and more"
+     },
+     {
+      "doc": "api-reference/realtime",
+      "label": "Realtime"
+     },
+     {
+      "doc": "api-reference/batches",
+      "label": "Files and batches"
+     }
+    ]
+   },
+   {
+    "name": "Quality",
+    "pages": [
+     {
+      "doc": "api-reference/feedback",
+      "label": "Feedback"
+     },
+     {
+      "doc": "api-reference/datasets",
+      "label": "Datasets"
+     },
+     {
+      "doc": "api-reference/eval-runs",
+      "label": "Evaluators and eval runs"
+     },
+     {
+      "doc": "api-reference/conversations",
+      "label": "Conversations"
+     }
+    ]
+   },
+   {
+    "name": "Administration",
+    "pages": [
+     {
+      "doc": "api-reference/analytics",
+      "label": "Analytics"
+     },
+     {
+      "doc": "api-reference/organizations-teams-users",
+      "label": "Organizations, teams and users"
+     },
+     {
+      "doc": "api-reference/keys",
+      "label": "API keys and provider keys"
+     },
+     {
+      "doc": "api-reference/mcp-admin",
+      "label": "MCP admin API"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "changelog",
+  "name": "Changelog",
+  "groups": [
+   {
+    "name": "Changelog",
+    "pages": [
+     {
+      "doc": "changelog",
+      "label": "Changelog"
+     }
+    ]
+   }
+  ]
+ }
+]

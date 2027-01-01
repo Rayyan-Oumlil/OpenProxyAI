@@ -1,0 +1,142 @@
+{
+ "getting-started/introduction": [
+  [
+   {
+    "t": "Your app",
+    "s": "Your existing SDK, one API key",
+    "x": "",
+    "c": ""
+   },
+   {
+    "t": "OpenProxyAI",
+    "s": "In your own network",
+    "x": "Logged to the audit log",
+    "c": "in"
+   },
+   {
+    "t": "Any provider",
+    "s": "OpenAI, Anthropic, Azure, Mistral and more",
+    "x": "",
+    "c": ""
+   }
+  ]
+ ],
+ "core-concepts/request-pipeline": [
+  [
+   {
+    "t": "Auth",
+    "s": "1",
+    "x": "Bad key: 401",
+    "c": "no"
+   },
+   {
+    "t": "Rate limit",
+    "s": "2",
+    "x": "Over a limit: 429",
+    "c": "no"
+   },
+   {
+    "t": "Policy",
+    "s": "3",
+    "x": "Blocked: 446",
+    "c": "no"
+   },
+   {
+    "t": "Cache",
+    "s": "4",
+    "x": "Hit: answer now",
+    "c": "ok"
+   },
+   {
+    "t": "Route",
+    "s": "5",
+    "x": "To a healthy provider",
+    "c": "in"
+   },
+   {
+    "t": "Log",
+    "s": "6",
+    "x": "After the answer",
+    "c": "in"
+   }
+  ]
+ ],
+ "core-concepts/provider-routing": [
+  [
+   {
+    "t": "Your app",
+    "s": "Asks for gpt-6.1-sol",
+    "x": "",
+    "c": ""
+   },
+   {
+    "t": "Key #3",
+    "s": "First choice",
+    "x": "5xx or rate-limited: marked unhealthy",
+    "c": "no"
+   },
+   {
+    "t": "Key #1",
+    "s": "Healthy key, tried next",
+    "x": "200 OK",
+    "c": "ok"
+   },
+   {
+    "t": "Your app",
+    "s": "Gets the answer, never sees the failure",
+    "x": "",
+    "c": ""
+   }
+  ]
+ ],
+ "core-concepts/caching": [
+  [
+   {
+    "t": "L1",
+    "s": "In memory",
+    "x": "Hit: answer",
+    "c": "ok"
+   },
+   {
+    "t": "L2",
+    "s": "Shared, exact match",
+    "x": "Hit: answer",
+    "c": "ok"
+   },
+   {
+    "t": "L3",
+    "s": "Close in meaning",
+    "x": "Hit: answer",
+    "c": "ok"
+   },
+   {
+    "t": "Provider",
+    "s": "Called only on a miss",
+    "x": "",
+    "c": ""
+   }
+  ]
+ ],
+ "security/row-level-security": [
+  [
+   {
+    "t": "App code",
+    "s": "A query forgot WHERE org_id",
+    "x": "",
+    "c": ""
+   },
+   {
+    "t": "Postgres",
+    "s": "Row-level policy, session scoped to acme",
+    "x": "Other rows stay hidden",
+    "c": "no"
+   },
+   {
+    "t": "Result",
+    "s": "Acme’s rows only",
+    "x": "Safe",
+    "c": "ok"
+   }
+  ]
+ ]
+}

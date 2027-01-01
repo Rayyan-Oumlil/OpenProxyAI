@@ -1,5 +1,4 @@
 ---
-slug: /
 title: Introduction
 description: OpenProxyAI is the control plane for enterprise AI — a single gateway in front of every LLM provider, with policy enforcement, audit logging, and cost control.
 ---
