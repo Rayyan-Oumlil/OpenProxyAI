@@ -39,6 +39,8 @@ GATED = {
 	"/api/v1/experiments": "assurance",
 	"/api/v1/detections": "aidr",
 	"/api/v1/cases": "aidr",
+	"/api/v1/posture": "governance",
+	"/api/v1/governance": "governance",
 }
 
 
