@@ -198,6 +198,10 @@
       "label": "Webhooks"
      },
      {
+      "doc": "guides/browser-and-editor-extensions",
+      "label": "Browser and editor extensions"
+     },
+     {
       "doc": "guides/policy-plugins",
       "label": "Policy plugins"
      }

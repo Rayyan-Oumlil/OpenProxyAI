@@ -456,9 +456,9 @@ function alertList() {
   return { headline, rules: alertRules };
 }
 
-type DemoDlpRule = { id: string; name: string; kind: string; config: object; applies_to: string; action: string; enabled: boolean };
+type DemoDlpRule = { id: string; name: string; kind: string; config: object; applies_to: string; action: string; enabled: boolean; in_browser?: boolean };
 let dlpRules: DemoDlpRule[] = [
-  { id: "d1", name: "Client names", kind: "words", config: { words: ["Northwind", "Contoso"] }, applies_to: "prompts", action: "mask", enabled: true },
+  { id: "d1", name: "Client names", kind: "words", config: { words: ["Northwind", "Contoso"] }, applies_to: "prompts", action: "mask", enabled: true, in_browser: true },
   { id: "d2", name: "Secrets", kind: "builtin", config: { detector: "secrets" }, applies_to: "both", action: "block", enabled: true },
 ];
 const incidentStates = new Map<string, string>();
@@ -639,7 +639,7 @@ const ROUTES: Route[] = [
     return rule;
   }],
   ["PATCH", /^\/api\/v1\/dlp\/rules\/([^/]+)$/, ({ ids: [id], body }) => {
-    dlpRules = dlpRules.map((rule) => (rule.id === id ? { ...rule, ...(body as { enabled: boolean }) } : rule));
+    dlpRules = dlpRules.map((rule) => (rule.id === id ? { ...rule, ...(body as Partial<DemoDlpRule>) } : rule));
     return dlpRules.find((rule) => rule.id === id);
   }],
   ["DELETE", /^\/api\/v1\/dlp\/rules\/([^/]+)$/, ({ ids: [id] }) => {

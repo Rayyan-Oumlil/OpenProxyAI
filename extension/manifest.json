@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "OpenProxyAI",
-  "version": "0.1.0",
-  "description": "Applies your organization's rules on AI services. Reads no page.",
+  "version": "0.2.0",
+  "description": "Applies your organization's rules on AI services. Typed text is checked on your computer.",
   "permissions": [
     "storage",
     "alarms"
@@ -28,5 +28,27 @@
     "service_worker": "background.js",
     "type": "module"
   },
-  "options_page": "options.html"
+  "options_page": "options.html",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*",
+        "https://claude.ai/*",
+        "https://gemini.google.com/*",
+        "https://copilot.microsoft.com/*",
+        "https://perplexity.ai/*",
+        "https://www.perplexity.ai/*",
+        "https://chat.mistral.ai/*",
+        "https://chat.deepseek.com/*",
+        "https://grok.com/*",
+        "https://poe.com/*"
+      ],
+      "js": [
+        "text_check.js",
+        "content.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
 }

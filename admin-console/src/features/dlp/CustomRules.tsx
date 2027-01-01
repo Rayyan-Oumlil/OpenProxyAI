@@ -26,6 +26,7 @@ export type DlpRule = {
   applies_to: keyof typeof DIRECTIONS;
   action: keyof typeof ACTIONS;
   enabled: boolean;
+  in_browser?: boolean;
 };
 
 function covers({ kind, config }: DlpRule): string {
@@ -116,6 +117,7 @@ export function CustomRules() {
   const refresh = () => void client.invalidateQueries({ queryKey: ["api", DLP_RULES_PATH] });
   const failed = (error: Error) => toast.error(error.message);
   const toggle = useMutation({ mutationFn: (rule: DlpRule) => apiClient.patch(`${DLP_RULES_PATH}/${rule.id}`, { enabled: !rule.enabled }, token!), onSuccess: refresh, onError: failed });
+  const browser = useMutation({ mutationFn: (rule: DlpRule) => apiClient.patch(`${DLP_RULES_PATH}/${rule.id}`, { in_browser: !rule.in_browser }, token!), onSuccess: refresh, onError: failed });
   const remove = useMutation({ mutationFn: (id: string) => apiClient.del(`${DLP_RULES_PATH}/${id}`, token!), onSuccess: refresh, onError: failed });
   const upload = useMutation({
     mutationFn: async ({ id, file, to }: { id: string; file: File; to: "list" | "documents" }) => {
@@ -138,6 +140,7 @@ export function CustomRules() {
     { key: "covers", header: "Looks for", cell: covers },
     { key: "direction", header: "In", cell: (r) => DIRECTIONS[r.applies_to] },
     { key: "action", header: "Action", cell: (r) => (r.enabled ? ACTIONS[r.action] : "Off") },
+    { key: "browser", header: "In the browser", cell: (r) => (r.in_browser ? "Checked" : "No") },
     {
       key: "change",
       header: "Change",
@@ -175,6 +178,11 @@ export function CustomRules() {
               />
             </label>
           ) : null}
+          {r.applies_to !== "answers" && r.kind !== "documents" ? (
+            <button type="button" className="btn-link" aria-label={r.in_browser ? `Stop checking ${r.name} in the browser` : `Check ${r.name} in the browser`} onClick={() => browser.mutate(r)}>
+              {r.in_browser ? "Stop in browser" : "Check in browser"}
+            </button>
+          ) : null}
           <button type="button" className="btn-link" aria-label={`Turn ${r.enabled ? "off" : "on"} ${r.name}`} onClick={() => toggle.mutate(r)}>
             {r.enabled ? "Turn off" : "Turn on"}
           </button>
@@ -192,6 +200,7 @@ export function CustomRules() {
         <NewRule onSaved={refresh} />
       </Panel>
       <Panel title="Your rules" flush>
+        <p className="trace-note">A rule checked in the browser is copied, with its words or pattern, to every computer that has the extension.</p>
         <SearchTable
           caption="Your rules"
           noun="rules"
