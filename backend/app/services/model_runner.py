@@ -67,6 +67,7 @@ class RunOutcome:
 	latency_ms: int = 0
 	error: str | None = None
 	refused: bool = False  # policy or routing said no; nothing was sent to a provider
+	tool_calls: tuple[tuple[str, str], ...] = ()  # (name, arguments) the model asked for
 
 
 @dataclass(frozen=True)
@@ -291,7 +292,9 @@ async def execute_plan(plan: CallPlan, *, redis: Redis | None, org_id: uuid.UUID
 		content = (getattr(response.choices[0].message, "content", "") or "") if response.choices else ""
 		await _log(redis, plan.request_id, org_id, user_id, plan.model, plan.provider, metadata, plan.started, status_code=200,
 		           prompt_tokens=prompt_tokens, completion_tokens=completion_tokens, cost=cost)
-		return RunOutcome(content=content, prompt_tokens=prompt_tokens, completion_tokens=completion_tokens, cost_usd=cost, latency_ms=_elapsed_ms(plan.started))
+		asked = (getattr(response.choices[0].message, "tool_calls", None) if response.choices else None) or []
+		calls = tuple((call.function.name or "", call.function.arguments or "") for call in asked)
+		return RunOutcome(tool_calls=calls, content=content, prompt_tokens=prompt_tokens, completion_tokens=completion_tokens, cost_usd=cost, latency_ms=_elapsed_ms(plan.started))
 	except Exception as exc:
 		await _log(redis, plan.request_id, org_id, user_id, plan.model, plan.provider, plan.metadata, plan.started, status_code=502, error=str(exc))
 		return RunOutcome(error=str(exc), latency_ms=_elapsed_ms(plan.started))

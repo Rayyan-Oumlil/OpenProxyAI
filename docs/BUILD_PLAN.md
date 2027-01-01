@@ -18,6 +18,7 @@ Work from the `feat/console-screens` branch: the new console screens are there a
 | Backend plan, phases 0 to 9 | Phases 0 to 3 built on `feat/console-screens`, not deployed; migration head `f9a0b1c2d3e4`. API keys and teams do not yet show the new usage fields. Alerts go to every channel the organization set up, not one per rule. Phase 3 left out: classifier rules, rules scoped to a team, and the business reason and dispute on an incident. The policy switches stay in the policy (they were not converted to rules); their hits also become incidents. Where a request cannot be rewritten (playground, realtime, batch, evals, tool calls) a mask rule stops it. Tool results are not checked by the rules. Secrets come from detect-secrets, plus our own prefix patterns for current OpenAI and Anthropic keys. |
 | Phase 10, coding agent gateway | Built on `feat/coding-agent-gateway`, not deployed; migration head `a1c2e3f4b5d6`. Claude Code (`/v1/messages`) and Codex (streamed `/v1/responses`) work against a fake provider, not yet against Anthropic or OpenAI. Tool rules have an API and no screen. See `docs/guides/coding-agents.md`. |
 | Phase 11, policy replay | Built on `feat/policy-replay` (on top of phase 10), not pushed; migration head `b2d3f4a5c6e7`. API only, no screen. Reads captured text, which only chat requests have. |
+| Phase 12, red teaming | Built on `feat/red-teaming` (on top of phase 11), not pushed; migration head `c3e4f5a6b7d8`. API only, no screen, no built-in attacks. Release gates wait for phase 7. |
 
 ## Order
 

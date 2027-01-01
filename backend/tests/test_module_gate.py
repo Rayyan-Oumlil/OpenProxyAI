@@ -24,6 +24,8 @@ GATED = {
 	"/api/v1/alert-rules": "observability",
 	"/api/v1/dlp": "dlp",
 	"/api/v1/tool-rules": "dlp",
+	"/api/v1/redteam/runs/{run_id}/results/{result_id}/rule": ("assurance", "dlp"),  # it writes a data protection rule
+	"/api/v1/redteam": "assurance",
 	"/api/v1/scores": "conversation_intelligence",
 	"/api/v1/evaluators": "conversation_intelligence",
 	"/api/v1/datasets": "knowledge_foundry",
@@ -66,7 +68,7 @@ def test_exactly_the_module_routers_are_gated_and_none_of_them_takes_an_api_key(
 		assert get_current_user_from_jwt in dependencies and get_current_user_from_api_key not in dependencies, route.path
 		prefix = next((p for p in GATED if route.path == p or route.path.startswith(p + "/")), route.path)
 		gated[prefix] = gated.get(prefix, set()) | keys
-	assert gated == {prefix: {key} for prefix, key in GATED.items()}
+	assert gated == {prefix: set(key) if isinstance(key, tuple) else {key} for prefix, key in GATED.items()}
 
 
 async def test_a_module_the_plan_lacks_is_a_402_naming_it(tenants, enforced):
