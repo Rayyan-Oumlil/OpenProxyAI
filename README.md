@@ -38,7 +38,7 @@ Then open http://localhost:5173 and sign in as `admin@example.com` / `DemoPass12
 |---|---|
 | `backend/` | FastAPI gateway and management API, Alembic migrations, tests |
 | `admin-console/` | React admin console |
-| `web-app/` | Marketing website (React, pre-rendered, Vercel) |
+| `web-app/` | Marketing website (static pages, Vite, Vercel) |
 | `docs-site/` | Public documentation site (Docusaurus) and blog |
 | `docs/` | Operator and developer documentation, start at [docs/README.md](docs/README.md) |
 | `sdk/` | Python and TypeScript SDKs |
