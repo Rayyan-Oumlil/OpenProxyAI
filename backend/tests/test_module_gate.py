@@ -46,6 +46,7 @@ GATED = {
 	"/api/v1/assistants": "ai_factory",
 	"/api/v1/orchestrations": "ai_factory",
 	"/api/v1/investigate": "assurance",
+	"/api/v1/intelligence": "conversation_intelligence",
 }
 
 

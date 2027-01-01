@@ -504,6 +504,8 @@ function dlpOverview(period: number) {
 const ROUTES: Route[] = [
   ["GET", /^\/api\/v1\/auth\/me$/, () => ME],
   ["GET", /^\/api\/v1\/assistants$/, () => assistants],
+  ["GET", /^\/api\/v1\/intelligence\/insights$/, () => ({ topics: [{ topic: "Claims and renewals", count: 41, share: 0.41 }, { topic: "Drafting replies", count: 27, share: 0.27 }, { topic: "Data analysis", count: 19, share: 0.19 }, { topic: "Other", count: 13, share: 0.13 }], configured: ["Claims and renewals", "Drafting replies", "Data analysis"], labelled: 100, unlabelled: 12 })],
+  ["GET", /^\/api\/v1\/me\/context$/, () => ({ enabled: true, style: "Short, tables first", tasks: "SQL, risk memos", language: "English" })],
   ["GET", /^\/api\/v1\/orchestrations$/, () => [{ id: "job-1", task: "Summarise claim 4471 and draft a reply.", state: "approval", budget_usd: 1, spent_usd: 0.0021, error: null, created_at: "2026-12-31T15:00:00", steps: [{ name: "Claims helper", needs_approval: false, state: "done", output: "Water damage, reported on 12 December, not yet paid.", approved_by: null }, { name: "Claims helper", needs_approval: true, state: "waiting", output: null, approved_by: null }] }]],
   ["GET", /^\/api\/v1\/tool-rules$/, () => [{ id: "tool-1", name: "No refunds by an agent", tool_pattern: "payments__refund*", argument_pattern: "", action: "block", enabled: true, version: 1 }]],
   ["GET", /^\/api\/v1\/dlp\/discovery\/files$/, () => [{ id: "file-1", name: "staff-list.csv", source: "upload", sensitive_types: ["EMAIL_ADDRESS", "PHONE_NUMBER"], risk: "medium", scanned_at: "2026-12-30T09:00:00" }]],

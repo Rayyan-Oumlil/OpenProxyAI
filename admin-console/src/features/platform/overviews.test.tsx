@@ -45,6 +45,7 @@ describe("IntelligenceOverview", () => {
       "/api/v1/scores/summary?group_by=score_name": { groups: [{ group: "thumbs", count: 557, mean: 0.86, min: 0, max: 1 }] },
       "/api/v1/scores/summary?group_by=day": { groups: [{ group: "2026-12-30", count: 10, mean: 0.9, min: 0, max: 1 }, { group: "2026-12-28", count: 4, mean: 0.5, min: 0, max: 1 }] },
       "/api/v1/scores?": [{ id: "s1", value: 0, model: "openai/gpt-4o-mini", comment: "wrong date", created_at: "2026-12-30T10:00:00Z" }],
+      "/api/v1/intelligence/insights": { topics: [{ topic: "Claims and renewals", count: 4, share: 1 }], configured: [], labelled: 4, unlabelled: 0 },
     });
     renderScreen(<IntelligenceOverview />);
     expect(await (await figure("Rated helpful")).findByText("86%")).not.toBeNull();

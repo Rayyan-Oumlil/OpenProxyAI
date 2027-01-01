@@ -12,7 +12,6 @@ import { LoginPage } from "./features/auth/LoginPage";
 import { ReportsPage } from "./features/detection/ReportsPage";
 import { FoundryOverview } from "./features/foundry/FoundryOverview";
 import { ChannelsPage } from "./features/gateway/ChannelsPage";
-import { IntelligenceOverview } from "./features/intelligence/IntelligenceOverview";
 import { navigationCommands } from "./features/layout/commands";
 import { visibleProducts } from "./features/layout/nav";
 import { SCREEN_PATHS } from "./features/screens/paths";
@@ -25,11 +24,8 @@ const SAMPLE_READERS = [
   "features/detection/ReportsPage.tsx",
   "features/foundry/FoundryOverview.tsx",
   "features/gateway/ChannelsPage.tsx",
-  "features/intelligence/IntelligenceOverview.tsx",
-  "features/intelligence/TopicsPanel.tsx",
   "features/screens/define.ts",
   "features/screens/views/dlp.ts",
-  "features/screens/views/intelligence.ts",
 ];
 
 function files(dir: string): string[] {
@@ -44,7 +40,6 @@ const PAGES: [string, ReactElement, RegExp][] = [
   ["weekly report", <ReportsPage />, /In one line|Send to the board list/],
   ["knowledge foundry", <FoundryOverview />, /Silver|Generate synthetic data/],
   ["channels", <ChannelsPage />, /Browser extension|VS Code extension/],
-  ["conversation intelligence", <IntelligenceOverview />, /Judge score|What people ask about/],
 ];
 
 beforeEach(() => {
