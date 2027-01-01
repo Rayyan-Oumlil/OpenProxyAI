@@ -53,6 +53,7 @@ from app.routes.setup import router as setup_router
 from app.routes.overview import router as overview_router
 from app.routes.budgets import router as budgets_router
 from app.routes.dlp import router as dlp_router
+from app.routes.dlp_replays import router as dlp_replays_router
 from app.routes.tool_rules import router as tool_rules_router
 from app.routes.alert_rules import router as alert_rules_router
 from app.services.alert_rules import run_alert_rules
@@ -511,6 +512,7 @@ app.include_router(setup_router)
 app.include_router(overview_router)
 app.include_router(budgets_router)
 app.include_router(dlp_router)
+app.include_router(dlp_replays_router)
 app.include_router(tool_rules_router)
 app.include_router(alert_rules_router)
 app.include_router(proxy_router)
