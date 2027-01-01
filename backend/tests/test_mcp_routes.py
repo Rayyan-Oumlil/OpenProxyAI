@@ -46,6 +46,9 @@ class FakeDB:
 		self.deleted: list = []
 		self.info: dict = {}
 
+	async def scalar(self, *args, **kwargs):
+		return None  # the only single-row question asked here: is this key an agent
+
 	async def scalars(self, *args, **kwargs):
 		return _Rows(self.servers)
 

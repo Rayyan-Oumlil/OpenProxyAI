@@ -21,6 +21,7 @@ from app.config import settings
 from app.dependencies import ProxyAuth, get_db, get_redis
 from app.middleware.cors import parse_origins
 from app.models.mcp_server import McpServer
+from app.services import agents
 from app.services.crypto_service import decrypt
 from app.services.mcp_audit import record_tool_call
 from app.services.mcp_client import call_upstream
@@ -218,7 +219,10 @@ async def _serve(
 	started = time.perf_counter()
 	taint = TaintContext(rules=await load_trust_rules(db, user.org_id), session=session)
 	if method == "tools/call":
-		outcome = await call_tool(servers, config, params.get("name"), params.get("arguments", {}), call_upstream, pins, access, taint)
+		async def agent_check(name: str, arguments: dict) -> dict | None:
+			return await agents.check_tool_call(db, redis, user.org_id, api_key.id, user.id, name, arguments)
+
+		outcome = await call_tool(servers, config, params.get("name"), params.get("arguments", {}), call_upstream, pins, access, taint, agent_check)
 	elif method == "prompts/get":
 		outcome = await mcp_content.get_prompt(servers, config, params.get("name"), params.get("arguments", {}), call_upstream, pins, access, taint)
 	else:
