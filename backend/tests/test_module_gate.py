@@ -41,6 +41,8 @@ GATED = {
 	"/api/v1/cases": "aidr",
 	"/api/v1/posture": "governance",
 	"/api/v1/governance": "governance",
+	"/api/v1/shadow": "governance",
+	"/api/v1/access-rules": "governance",
 }
 
 

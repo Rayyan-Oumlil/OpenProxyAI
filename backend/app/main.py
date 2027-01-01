@@ -60,6 +60,7 @@ from app.routes.review_queue import knowledge_router, router as review_queue_rou
 from app.routes.scoring_policies import router as scoring_policies_router
 from app.routes.detections import router as detections_router
 from app.routes.posture import router as posture_router
+from app.routes.shadow_ai import ext_router as extension_router, router as shadow_ai_router
 from app.routes.agents import approvals_router, router as agents_router
 from app.routes.alert_rules import router as alert_rules_router
 from app.services.alert_rules import run_alert_rules
@@ -93,6 +94,7 @@ from app.services.telemetry import telemetry
 from app.services.budget_alerts import run_budget_alerts
 from app.services.auto_scoring import enqueue_due as enqueue_auto_scoring
 from app.services.detection import run_detections
+from app.services.shadow_ai import delete_old_sightings
 from app.services.jobs import run_due_jobs
 from app.services import notify as _notify  # noqa: F401  (registers its job handlers)
 from app.services.spend_report_service import run_monthly_spend_reports, run_weekly_spend_reports
@@ -313,6 +315,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         "interval",
         minutes=5,
         id="detections",
+        max_instances=1,
+        coalesce=True,
+    )
+    scheduler.add_job(
+        delete_old_sightings,
+        "interval",
+        hours=24,
+        id="delete_old_sightings",
         max_instances=1,
         coalesce=True,
     )
@@ -544,6 +554,8 @@ app.include_router(knowledge_router, dependencies=[Depends(require_module("knowl
 app.include_router(scoring_policies_router, dependencies=[Depends(require_module("conversation_intelligence"))])
 app.include_router(detections_router, dependencies=[Depends(require_module("aidr"))])
 app.include_router(posture_router, dependencies=[Depends(require_module("governance"))])
+app.include_router(extension_router)
+app.include_router(shadow_ai_router, dependencies=[Depends(require_module("governance"))])
 app.include_router(agents_router)
 app.include_router(approvals_router)
 app.include_router(alert_rules_router)
