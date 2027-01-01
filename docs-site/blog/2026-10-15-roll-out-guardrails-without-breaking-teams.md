@@ -4,6 +4,8 @@ image: /img/blog/og/roll-out-guardrails-without-breaking-teams.png
 title: "Roll out AI guardrails without breaking teams: log first, then enforce"
 tags: [product, security]
 description: "Turn on guardrails in log-only mode, read the policy activity to find noisy rules, then enforce with plain-language refusals. A rollout plan that keeps developers on your side."
+topic: security
+cover: /img/blog/covers/roll-out-guardrails-without-breaking-teams.svg
 ---
 
 The fastest way to lose a developer's trust is to block their requests on day one with a rule they have never heard of. The fastest way to lose your security team's trust is to have no rules at all. OpenProxyAI gives you a middle path: run every rule in log-only mode, read what it would have blocked, fix the noise, then enforce. Here is the plan, step by step.

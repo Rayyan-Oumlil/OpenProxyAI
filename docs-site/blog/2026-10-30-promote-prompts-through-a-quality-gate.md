@@ -4,6 +4,8 @@ image: /img/blog/og/promote-prompts-through-a-quality-gate.png
 title: "Promote prompts through a quality gate: no live edit without a passing eval"
 tags: [product, engineering]
 description: "Treat prompts like production code. Edits become drafts, a draft must pass an evaluation on your own dataset before it goes live, and every promotion or override is written to the audit log."
+topic: models
+cover: /img/blog/covers/promote-prompts-through-a-quality-gate.svg
 ---
 
 A prompt that applications call by name is production code. A one-line change to it can make every answer a little worse, and nobody notices until a customer does. In many companies, prompts are edited in a text box with no review, no test and no record. OpenProxyAI can put a quality gate in front of that text box: an edited prompt becomes a draft, the draft has to pass an evaluation on your own test cases, and only then does it replace the live version.

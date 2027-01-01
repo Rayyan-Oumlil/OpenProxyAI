@@ -3,26 +3,5 @@
  * without loading them.
  */
 export const SCREEN_PATHS = [
-  "ai-apps",
-  "access-rules",
   "employee-view",
-  "protected-content",
-  "rag-protection",
-  "data-discovery",
-  "review-queue",
-  "user-context",
-  "approvals",
-  "investigate",
-  "security-tests",
-  "p/aidr",
-  "cases",
-  "cases/:id",
-  "baselines",
-  "p/ai_factory",
-  "assistants/new",
-  "knowledge-sources",
-  "assistants/builder",
-  "assistants/release-check",
-  "assistants/publish",
-  "assistants/live",
 ] as const;

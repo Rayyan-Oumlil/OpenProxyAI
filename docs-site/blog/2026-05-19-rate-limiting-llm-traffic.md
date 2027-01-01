@@ -3,6 +3,8 @@ slug: rate-limiting-llm-traffic
 title: "Rate limiting LLM traffic: why requests-per-minute alone isn't enough"
 tags: [engineering, architecture]
 description: A rate limiter built for a REST API and pointed at an LLM endpoint will pass every check and still let a single request blow your budget. Here's why token-based limits have to sit alongside request-based ones, not instead of them.
+topic: costs
+cover: /img/blog/covers/rate-limiting-llm-traffic.svg
 ---
 
 Rate limiting is one of those problems that looks solved the moment you've implemented it once, for one kind of traffic. LLM traffic is not that kind of traffic, and a limiter built for typical API request patterns will happily let through the exact requests capable of doing the most damage.

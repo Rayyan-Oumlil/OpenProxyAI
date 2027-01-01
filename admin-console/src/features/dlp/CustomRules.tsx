@@ -13,7 +13,7 @@ import { useAuth } from "../../state/AuthContext";
 
 export const DLP_RULES_PATH = "/api/v1/dlp/rules";
 
-const KINDS = { words: "Words or names", regex: "Pattern", secrets: "Secrets and keys", pii: "Personal data" };
+const KINDS = { words: "Words or names", regex: "Pattern", secrets: "Secrets and keys", pii: "Personal data", documents: "Copies of documents" };
 const ACTIONS = { monitor: "Record", warn: "Warn", mask: "Mask", block: "Block" };
 const DIRECTIONS = { prompts: "Prompts", answers: "Answers", both: "Both" };
 
@@ -21,8 +21,8 @@ type Kind = keyof typeof KINDS;
 export type DlpRule = {
   id: string;
   name: string;
-  kind: "words" | "regex" | "builtin";
-  config: { words?: string[]; pattern?: string; detector?: "pii" | "secrets" };
+  kind: "words" | "regex" | "builtin" | "documents";
+  config: { words?: string[]; pattern?: string; detector?: "pii" | "secrets"; documents?: string[] };
   applies_to: keyof typeof DIRECTIONS;
   action: keyof typeof ACTIONS;
   enabled: boolean;
@@ -31,12 +31,17 @@ export type DlpRule = {
 function covers({ kind, config }: DlpRule): string {
   if (kind === "words") return `${config.words?.length ?? 0} words or names`;
   if (kind === "regex") return `Pattern ${config.pattern}`;
+  if (kind === "documents") {
+    const count = config.documents?.length ?? 0;
+    return `${count} protected ${count === 1 ? "document" : "documents"}`;
+  }
   return KINDS[config.detector ?? "pii"];
 }
 
-function ruleBody(kind: Kind, value: string) {
+export function ruleBody(kind: Kind, value: string) {
   if (kind === "words") return { kind, config: { words: value.split(",").map((w) => w.trim()).filter(Boolean) } };
   if (kind === "regex") return { kind, config: { pattern: value } };
+  if (kind === "documents") return { kind, config: {} };
   return { kind: "builtin", config: { detector: kind } };
 }
 
@@ -113,11 +118,11 @@ export function CustomRules() {
   const toggle = useMutation({ mutationFn: (rule: DlpRule) => apiClient.patch(`${DLP_RULES_PATH}/${rule.id}`, { enabled: !rule.enabled }, token!), onSuccess: refresh, onError: failed });
   const remove = useMutation({ mutationFn: (id: string) => apiClient.del(`${DLP_RULES_PATH}/${id}`, token!), onSuccess: refresh, onError: failed });
   const upload = useMutation({
-    mutationFn: async ({ id, file }: { id: string; file: File }) => {
+    mutationFn: async ({ id, file, to }: { id: string; file: File; to: "list" | "documents" }) => {
       const form = new FormData();
       form.append("file", file);
-      const response = await apiFetch(`${DLP_RULES_PATH}/${id}/list`, { method: "POST", body: form, headers: { Authorization: `Bearer ${token}` } });
-      if (!response.ok) throw new Error(response.status === 413 ? "The list must be 1 MB or smaller" : "Could not read that file");
+      const response = await apiFetch(`${DLP_RULES_PATH}/${id}/${to}`, { method: "POST", body: form, headers: { Authorization: `Bearer ${token}` } });
+      if (!response.ok) throw new Error(response.status === 413 ? "The file must be 1 MB or smaller" : "Could not read that file");
     },
     onSuccess: refresh,
     onError: failed,
@@ -148,7 +153,23 @@ export function CustomRules() {
                 aria-label={`Upload a list for ${r.name}`}
                 onChange={(e) => {
                   const file = e.target.files?.[0];
-                  if (file) upload.mutate({ id: r.id, file });
+                  if (file) upload.mutate({ id: r.id, file, to: "list" });
+                  e.target.value = "";
+                }}
+              />
+            </label>
+          ) : null}
+          {r.kind === "documents" ? (
+            <label className="btn-link">
+              Add document
+              <input
+                type="file"
+                accept=".txt,.md,.csv,text/*"
+                hidden
+                aria-label={`Add a document to ${r.name}`}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) upload.mutate({ id: r.id, file, to: "documents" });
                   e.target.value = "";
                 }}
               />

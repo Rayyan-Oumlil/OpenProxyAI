@@ -4,6 +4,8 @@ image: /img/blog/og/ai-gateway-market-2026.png
 title: "The AI gateway market in 2026: three releases, and what buyers should ask"
 tags: [architecture, product]
 description: "Envoy AI Gateway 1.0, Kong AI Gateway 2.0 and Bifrost 2.0 all shipped in 2026. What each announced, what the releases have in common, and six questions to ask before you pick a gateway."
+topic: compare
+cover: /img/blog/covers/ai-gateway-market-2026.svg
 ---
 
 An AI gateway is the one service that every model call, every prompt and every agent tool call passes through. In 2026 it stopped being a niche choice. Three well-known projects shipped major releases within about three months of each other: Envoy AI Gateway 1.0 on June 23, Kong AI Gateway 2.0 on September 1, and Bifrost 2.0 on September 15. If you are choosing a gateway now, the releases tell you what the market considers table stakes. This post summarizes each one, using the vendors' own announcements, and turns them into questions you can ask of any gateway.

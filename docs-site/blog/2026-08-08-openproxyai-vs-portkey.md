@@ -3,6 +3,8 @@ slug: openproxyai-vs-portkey
 title: "OpenProxyAI vs. Portkey: where self-hosting stops being free"
 tags: [product, security]
 description: Portkey publishes an open-source gateway you can run yourself. What sits behind a hosted app or an Enterprise plan is the control plane around it. Here is where that leaves the comparison.
+topic: compare
+cover: /img/blog/covers/openproxyai-vs-portkey.svg
 ---
 
 Portkey is the most feature-comparable product to OpenProxyAI in this space: a unified gateway, guardrails, observability and governance. If you put the feature lists side by side, they overlap a lot. The difference that matters is which parts you can run yourself without paying, and which parts live in a hosted service.

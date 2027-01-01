@@ -4,6 +4,8 @@ image: /img/blog/og/model-retirements-as-a-config-change.png
 title: "Model aliases and retirements: make deprecation a config change"
 tags: [product, engineering]
 description: "Providers retire models on their own schedule. If your apps ask for a capability and your registry decides which approved model serves it, a retirement becomes an edit in one place, not a code change in every service."
+topic: models
+cover: /img/blog/covers/model-retirements-as-a-config-change.svg
 ---
 
 Every model you depend on has an end date, even if it is not published yet. When the date comes, a service that hard-codes the model name starts failing, and the fix is a code change, a review and a deploy in every repository that mentions it. That is a lot of work for what should be a routine event. The way out is to move the decision about which model serves a request out of application code and into one governed place. OpenProxyAI gives you three levers for that, and this post is honest about what each one does and does not do.

@@ -4,6 +4,8 @@ image: /img/blog/og/a2a-one-year-governed-endpoint.png
 title: "A2A turns one: what a Linux Foundation agent standard means for your gateway"
 tags: [architecture, product]
 description: "The Linux Foundation marked one year of the Agent2Agent protocol on April 9, 2026, with more than 150 supporting organizations. What it means for teams running agents, and where a governed endpoint fits."
+topic: agents
+cover: /img/blog/covers/a2a-one-year-governed-endpoint.svg
 ---
 
 On April 9, 2026, the Linux Foundation marked the first year of the Agent2Agent (A2A) protocol. It reported more than 150 supporting organizations, a first stable specification (version 1.0) and production use in several industries. A2A is the open standard that lets agents from different vendors find each other and work together. If your teams are building more than one agent, you will be asked how they should talk, and how you will keep track of what they do.

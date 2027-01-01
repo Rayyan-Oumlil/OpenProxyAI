@@ -4,6 +4,8 @@ image: /img/blog/og/eu-ai-act-digital-omnibus-deal.png
 title: "EU AI Act: high-risk rules slip to 2027. Build the logging now"
 tags: [security, engineering]
 description: "EU negotiators struck a provisional deal on 7 May 2026 that moves high-risk AI Act obligations to December 2027 and August 2028. What changed, what did not, and the engineering work worth starting anyway."
+topic: rules
+cover: /img/blog/covers/eu-ai-act-digital-omnibus-deal.svg
 ---
 
 On 7 May 2026, the Council presidency and European Parliament negotiators reached a provisional deal to change the EU AI Act. The headline is a delay. Obligations for high-risk AI systems would start in December 2027 for stand-alone systems and August 2028 for AI embedded in products, instead of the original dates. If your team was racing an August 2026 deadline, that is real breathing room. It is also a trap if the breathing room turns into "we will do it later", because the slowest part of the work is the part that cannot be rushed.

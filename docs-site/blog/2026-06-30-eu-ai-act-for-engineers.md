@@ -3,6 +3,8 @@ slug: eu-ai-act-for-engineers
 title: "The EU AI Act, for engineering teams (not lawyers)"
 tags: [security, architecture]
 description: The EU AI Act's legal analysis is well covered elsewhere. This is the version aimed at the team that actually has to build the logging, oversight, and documentation it requires.
+topic: rules
+cover: /img/blog/covers/eu-ai-act-for-engineers.svg
 ---
 
 The EU AI Act gets covered extensively from a legal and policy angle, and much less from the angle of "okay, but what does my team actually have to build." This is the second version — what the requirements translate to as engineering work, not statute text.

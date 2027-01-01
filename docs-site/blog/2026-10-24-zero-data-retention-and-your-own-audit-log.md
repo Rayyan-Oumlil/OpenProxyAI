@@ -4,6 +4,8 @@ image: /img/blog/og/zero-data-retention-and-your-own-audit-log.png
 title: "Zero data retention at the provider, your own audit log at home"
 tags: [security, product]
 description: "A provider's no-retention promise covers what they keep. Your audit log covers what you can prove. Here is what OpenProxyAI stores by default, how retention follows your plan, and why capture is off until you opt in."
+topic: rules
+cover: /img/blog/covers/zero-data-retention-and-your-own-audit-log.svg
 ---
 
 "Do you keep our prompts?" is really two questions. What does the model provider keep after it answers? And what does your own platform keep? A zero data retention arrangement with a provider answers the first. It says nothing about the second, and it does not give you a record of what your teams actually sent. You need both layers to be clear, and you need them to fit together. This post separates them, shows what OpenProxyAI keeps on your side, and lists what to write down for each.

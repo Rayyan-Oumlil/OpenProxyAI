@@ -3,6 +3,8 @@ slug: mcp-tool-descriptions-are-untrusted-input
 title: "An MCP tool description is untrusted input, and so is its output"
 tags: [security, engineering]
 description: Agents read tool descriptions as instructions and act on tool results. Both can be changed by whoever runs the server. Here are four controls an MCP gateway should give you, and how OpenProxyAI approaches each.
+topic: agents
+cover: /img/blog/covers/mcp-tool-descriptions-are-untrusted-input.svg
 ---
 
 When an agent connects to an MCP server it receives a list of tools, each with a name and a description written in natural language. The model reads those descriptions the way it reads a prompt. If the server's owner changes a description tomorrow, the model's behavior changes with it, and nothing in your code review ever saw the change.

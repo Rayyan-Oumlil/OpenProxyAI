@@ -19,14 +19,31 @@ Work from the `feat/console-screens` branch: the new console screens are there a
 | Phase 10, coding agent gateway | On `main`, API not deployed; migration head `a1c2e3f4b5d6`. Claude Code (`/v1/messages`) and Codex (streamed `/v1/responses`) work against a fake provider, not yet against Anthropic or OpenAI. Tool rules have an API and no screen. See `docs/guides/coding-agents.md`. |
 | Phase 11, policy replay | On `main`, API not deployed; migration head `b2d3f4a5c6e7`. API only, no screen. Reads captured text, which only chat requests have. |
 | Phase 12, red teaming | On `main`, API not deployed; migration head `c3e4f5a6b7d8`. API only, no screen, no built-in attacks. Release gates wait for phase 7. |
+| Screens for red teaming and rule replay | Security tests and Rule replay read the real API. Tool rules still have no screen. |
+| Phase 8, detection and cases | Repeated blocks, unusual volume and first use of a tool; cases with a timeline, revoke and pause; baselines. Not built: new-location detector, sensitivity setting, the fuller weekly report. Migration head `a7b8c9d0e1f2`. |
+| Phases 13 and 14, posture and governance center | Findings from records, why requests were stopped, owner and review date per asset; migration head `b8c9d0e1f2a3`. Attack surface is covered only by these findings. |
+| Phase 4, AI service use and access rules | Extension API, a Chrome and Edge extension in `extension/` (not published), AI apps and Access rules screens; migration head `c9d0e1f2a3b4`. Not built: checking typed text, the VS Code extension, repeat-violation rules, detecting personal accounts. |
+| Protected documents, retrieval check, discovery | A data protection rule that fingerprints documents; `POST /v1/guard/chunks` for a retrieval pipeline; file scan on Data discovery. Not built: matching reworded text, storage connectors |
+| AI Factory, first part | Assistants built on uploaded text files: audience, versions, rollback, release check, chat with sources. Screen for tool rules too. Migration head `e1f2a3b4c5d6`. Not built: other channels, embeddings, orchestrator, studio |
+| Investigate and orchestrator | One request explained from its records; jobs across assistants with approvals and a budget. Migration head `0f1a2b3c4d5e`.  |
+| Question topics, synthetic knowledge, user context | Labels captured questions with the organization's topics; draft rewordings a person keeps; context a person writes about themself, added to their assistant chats only. Migration head `1a2b3c4d5e6f` |
 | Phase 7, release gates | First slice only: the prompt promotion gate can cap the eval run's cost and require a red team run of the same system prompt. Org-wide settings, not a `release_gates` table per target. |
-| Phase 7, automatic scoring | An evaluator grades a sample of captured requests; migration head `e5a6b7c8d9f0`. API only, no screen. |
-| Phase 7, review queue | Approve or reject captured conversations; approved ones are kept as knowledge; migration head `f6b7c8d9e0a1`. API only: the Review queue and Approvals screens are not connected. No embeddings, silver tier or synthetic data. |
+| Phase 7, automatic scoring | An evaluator grades a sample of captured requests; migration head `e5a6b7c8d9f0`. Set up on the Review queue screen. |
+| Phase 7, review queue | Approve or reject captured conversations; approved ones are kept as knowledge; migration head `f6b7c8d9e0a1`. The Review queue and Approved knowledge screens are connected. No embeddings, silver tier or synthetic data. |
 | Phase 5, agent control | Built: pause, sign-off, loop stop, daily limit; migration head `d4f5a6b7c8e9`. The Agents screen is connected and holds the tool-call approvals. Only MCP tool calls are counted. |
 
 ## Order
 
-Phase 0 (decision records), 1 (connect the screens that already have a backend), 2 (budgets and alerts), 3 (data protection). Then show it to real companies. After that: 10 (coding agent gateway), 11 (policy replay), 12 (red teaming), 5 (agent control), 4 (browser extensions and shadow AI), then 6 to 9.
+Done: phases 0 to 3, 10, 11, 12, 5, and parts of 7. Next, in this order:
+
+1. Screens for what has an API and no screen (review queue, knowledge, automatic scoring, red teaming, policy replay, tool rules).
+2. Phase 8: detection, cases, replay and forensics, weekly report.
+3. Phases 13 and 14: security posture, attack surface, security analytics, governance center.
+4. Phase 4: browser extension, shadow AI, access rules.
+5. The rest of phase 7, then phase 6: knowledge and document protection.
+6. Phases 9 and 15: AI factory, orchestrator, studio, AgentOps.
+
+Integration hub connectors are built on request.
 
 ## Rules
 

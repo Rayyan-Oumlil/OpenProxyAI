@@ -4,6 +4,8 @@ image: /img/blog/og/a-bank-rolls-out-an-ai-assistant.png
 title: "A hypothetical bank rolls out an AI assistant: one gateway, three teams, one plan"
 tags: [product, security]
 description: "A walkthrough of a made-up bank launching an internal AI assistant, showing what security, finance and platform teams each need from a gateway and how OpenProxyAI covers it. Not a customer story."
+topic: start
+cover: /img/blog/covers/a-bank-rolls-out-an-ai-assistant.svg
 ---
 
 This is a hypothetical walkthrough, not a customer story. The bank, the teams and the numbers are invented to show how one rollout could use OpenProxyAI. Picture a mid-sized bank that wants an internal AI assistant for 2,000 employees. Three teams each have a veto: security worries about customer data, finance wants spend under control, and the platform team wants something it can run and support. The usual result is three separate tools and a long delay. A single gateway in front of every model lets all three get what they need from the same place.

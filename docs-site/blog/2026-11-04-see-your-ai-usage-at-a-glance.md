@@ -4,6 +4,8 @@ image: /img/blog/og/see-your-ai-usage-at-a-glance.png
 title: "See your AI usage at a glance: spend by model, team, key and user"
 tags: [product]
 description: "The OpenProxyAI dashboard answers the questions finance and platform leads ask every week: how much did we spend, on which models, for which teams, and are we on budget."
+topic: costs
+cover: /img/blog/covers/see-your-ai-usage-at-a-glance.svg
 ---
 
 Every team that adopts AI hits the same moment. The first invoice arrives and nobody can say which team, app or model caused it. Provider dashboards show totals per account, not per team. Spreadsheets get built by hand, and they are out of date by Friday. The OpenProxyAI dashboard is built for this moment: every request already passes through the gateway, so the gateway can show usage by model, team, key and user without any extra instrumentation.

@@ -4,6 +4,8 @@ image: /img/blog/og/fedramp-20x-ai-and-consolidated-rules.png
 title: "FedRAMP 20x and the 2026 Consolidated Rules: a plan for AI platform teams"
 tags: [security, product]
 description: "FedRAMP 20x asks for continuous evidence, not paperwork, and the Consolidated Rules for 2026 are now public. Here is what that means for teams running LLMs near federal work, and which controls to build first."
+topic: rules
+cover: /img/blog/covers/fedramp-20x-ai-and-consolidated-rules.svg
 ---
 
 FedRAMP 20x is the federal program's push to judge cloud services by measured results instead of point-in-time paperwork. On June 25, 2026, the public changelog for the Consolidated Rules for 2026 opened, giving everyone one reference for the 20x requirements. FedRAMP also ran an AI prioritization effort that fast-tracked a short list of conversational AI services. If your team builds AI features for agencies, or runs AI tools inside a regulated boundary, the direction is clear: you will be asked to show evidence, continuously, of how AI traffic is controlled.

@@ -4,6 +4,8 @@ image: /img/blog/og/openproxyai-vs-openrouter.png
 title: "OpenProxyAI vs. OpenRouter: access versus control"
 tags: [product, architecture]
 description: "OpenRouter solves access: one hosted endpoint for many models. OpenProxyAI solves control: policy, budgets and audit inside your own network. Here is how to tell which problem you have, and when you need both."
+topic: compare
+cover: /img/blog/covers/openproxyai-vs-openrouter.svg
 ---
 
 If your question is "how do I try a hundred models without a hundred accounts", a hosted router is a great answer. If your question is "how do I prove to my security team what our AI traffic did, and stop it from doing what it should not", you are asking a different question. OpenRouter and OpenProxyAI sit in the same spot on a diagram, between your app and the models, but they are built for different jobs. This post compares them fairly so you can pick, or combine.

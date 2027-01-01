@@ -4,6 +4,8 @@ image: /img/blog/og/canary-a-model-upgrade.png
 title: "Canary a model upgrade: a slice of traffic, a dataset and a rollback"
 tags: [product, engineering]
 description: "Roll out a new model the way you roll out code. Score it on a dataset, send it a small share of live traffic, compare it side by side, and stop the experiment to roll back."
+topic: models
+cover: /img/blog/covers/canary-a-model-upgrade.svg
 ---
 
 A new model version is cheaper, faster, or both. Switching every request at once is a bet. Switching a small share first is an experiment. OpenProxyAI lets you do the second without touching application code: your apps keep calling the same model name, and the gateway decides which model answers each request. If the numbers look wrong, you stop the experiment and traffic returns to the current model.

@@ -4,6 +4,8 @@ image: /img/blog/og/migrate-to-a-gateway-in-three-lines.png
 title: "Migrate to an AI gateway in three lines: keep your OpenAI SDK"
 tags: [product, engineering]
 description: "OpenProxyAI speaks the OpenAI API. Change the base URL, the key and optionally the model name, and your app gains policy, budgets, caching, failover and an audit log. Here is what stays the same."
+topic: start
+cover: /img/blog/covers/migrate-to-a-gateway-in-three-lines.svg
 ---
 
 The biggest objection to adding a gateway is the migration. Nobody wants to rewrite working code, retest streaming and retrain a team on a new client library. OpenProxyAI avoids all of that by speaking the OpenAI API. If your application uses the official OpenAI SDK today, moving it behind the gateway is a change to the client constructor. Your calls, your response handling and your streaming code stay as they are.

@@ -4,6 +4,8 @@ image: /img/blog/og/trust-rules-for-mcp-servers.png
 title: "Trust rules for MCP servers: an allowlist you can review"
 tags: [security, product]
 description: "Treat every MCP tool server as untrusted until a person approves it. Build a short, reviewable allowlist of servers, tools, grants and trust rules, and keep an audit trail of every change."
+topic: agents
+cover: /img/blog/covers/trust-rules-for-mcp-servers.svg
 ---
 
 An MCP server is a program your agent believes. It names its tools, describes them in text the model reads as instructions, and returns results the model acts on. If you let agents connect to any server, you have handed part of your agent's judgment to whoever runs that server. The answer is not to avoid tools. It is to keep a short allowlist that a person can read in five minutes, and to make every change to it visible. This post lays out a practical set of trust rules and shows how OpenProxyAI turns them into settings.

@@ -3,6 +3,8 @@ slug: openproxyai-vs-cloudflare-ai-gateway
 title: "OpenProxyAI vs. Cloudflare AI Gateway: edge simplicity vs. compliance-grade control"
 tags: [product, architecture]
 description: Cloudflare AI Gateway is the fastest path from zero to a working LLM gateway, running on infrastructure you don't operate. That speed comes from the same design choice that makes it the wrong fit once compliance requirements show up.
+topic: compare
+cover: /img/blog/covers/openproxyai-vs-cloudflare-ai-gateway.svg
 ---
 
 Cloudflare AI Gateway solves the "get a gateway running in five minutes" problem better than almost anything else in the category — you point your `base_url` at a Cloudflare endpoint, and you immediately have caching, rate limiting, and request logging, running on Cloudflare's global edge network, without standing up any infrastructure yourself. It's a genuinely good product for what it optimizes for.

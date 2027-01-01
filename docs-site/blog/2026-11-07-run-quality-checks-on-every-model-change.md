@@ -4,6 +4,8 @@ image: /img/blog/og/run-quality-checks-on-every-model-change.png
 title: "Run quality checks on every model change, like any other release"
 tags: [product, engineering]
 description: "Make model and prompt changes a routine release check: keep a saved test set, score every candidate with the same evaluator, compare pass rate and cost, and gate prompts until they pass."
+topic: models
+cover: /img/blog/covers/run-quality-checks-on-every-model-change.svg
 ---
 
 You would not ship code without running the tests. Yet models and prompts change all the time, and many teams swap them on instinct. A cheaper model arrives, a prompt gets a tweak, a provider retires a version, and the change goes out with a quick manual try. The fix is not a bigger project. It is a habit: keep a saved test set, and run it on every change. OpenProxyAI gives you the pieces in the console.

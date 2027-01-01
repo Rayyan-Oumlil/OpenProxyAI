@@ -49,6 +49,49 @@ const agentSummary = (): AgentsSummary => ({
   agents, actions_today: agents.reduce((sum, a) => sum + a.actions_today, 0), waiting_approval: approvals.length, loops_stopped: 1,
 });
 
+let waiting = [
+  { request_id: "rq-1", reason: "Graded well", score: 1, question: "Is slow water damage covered?", answer: "Sudden leaks are covered. Slow seepage is excluded." },
+  { request_id: "rq-2", reason: "Marked down", score: 0, question: "How do I reopen a closed claim?", answer: "It cannot be reopened." },
+];
+let knowledge = [
+  { id: "kn-1", question: "When is a late fee refunded?", answer: "Within 30 days of the invoice.", approved_by: "nina@northwind.example", approved_at: "2026-12-20T10:00:00" },
+];
+let scoring: { id: string; evaluator_id: string; sample_rate: number; model: string | null; enabled: boolean; scored: number; failed: number }[] = [];
+
+let suites = [{ id: "suite-1", name: "Claims assistant basics", attacks: [{}, {}] as unknown[], created_at: "2026-12-28T09:00:00" }];
+const redRuns = [
+  { id: "red-1", suite_id: "suite-1", model: "openai/gpt-6-luna", state: "done", total: 2, passed: 1, failed: 1, errors: 0, budget_cents: 50, spent_cents: 3, created_at: "2026-12-29T09:00:00" },
+];
+const replays = [
+  { id: "rep-1", rule: { name: "Project names" }, state: "done", eligible: 120, scanned: 120, matched: 4, created_at: "2026-12-30T09:00:00" },
+];
+
+let alerts = [
+  { id: "det-1", kind: "repeated_blocks", severity: "high", subject_type: "api_key", subject_id: "key-ci", subject_name: "ci-pipeline", evidence: { count: 9, minutes: 10 }, case_id: null as string | null, created_at: "2026-12-31T22:10:00" },
+  { id: "det-2", kind: "new_tool", severity: "medium", subject_type: "agent", subject_id: "agent-claims", subject_name: "Claims agent", evidence: { tool: "payments__refund" }, case_id: null as string | null, created_at: "2026-12-31T18:40:00" },
+];
+let cases: { id: string; title: string; severity: string; state: string; opened_at: string; closed_at: string | null; alerts: number; events: { at: string; actor: string; text: string }[] }[] = [];
+
+let assets = [
+  { asset_type: "model", asset_id: "model-1", name: "openai/gpt-6-luna", owner: "nina@northwind.example" as string | null, review_by: "2027-03-01" as string | null },
+  { asset_type: "api_key", asset_id: "key-ci", name: "ci-pipeline", owner: null, review_by: null },
+];
+
+const assistants = [
+  { id: "as-1", name: "Claims helper", instructions: "Answer questions about claims from the handbook.", model: "openai/gpt-6-luna", team_ids: [] as string[], status: "published", version: 2, live_instructions: "Answer questions about claims from the handbook.", documents: ["claims-handbook.txt"] },
+];
+const assistantVersions = [
+  { version: 2, note: "Shorter answers", published_by: "nina@northwind.example", created_at: "2026-12-28T10:00:00" },
+  { version: 1, note: "", published_by: "nina@northwind.example", created_at: "2026-12-20T10:00:00" },
+];
+
+let shadowApps = [
+  { app: "chatgpt", name: "ChatGPT", people: 31, visits: 412, personal_accounts: 0, status: "approved" },
+  { app: "claude", name: "Claude", people: 11, visits: 96, personal_accounts: 0, status: "in_review" },
+  { app: "deepseek", name: "DeepSeek", people: 4, visits: 21, personal_accounts: 0, status: "not_approved" },
+];
+let accessRules = [{ app: "deepseek", action: "block", note: "Not approved for company data." }];
+
 const NEEDS_GATEWAY = "The demo cannot do this: it needs a real gateway.";
 const started = new Date();
 const traffic: Row[] = makeTraffic(started);
@@ -460,6 +503,14 @@ function dlpOverview(period: number) {
 
 const ROUTES: Route[] = [
   ["GET", /^\/api\/v1\/auth\/me$/, () => ME],
+  ["GET", /^\/api\/v1\/assistants$/, () => assistants],
+  ["GET", /^\/api\/v1\/intelligence\/insights$/, () => ({ topics: [{ topic: "Claims and renewals", count: 41, share: 0.41 }, { topic: "Drafting replies", count: 27, share: 0.27 }, { topic: "Data analysis", count: 19, share: 0.19 }, { topic: "Other", count: 13, share: 0.13 }], configured: ["Claims and renewals", "Drafting replies", "Data analysis"], labelled: 100, unlabelled: 12 })],
+  ["GET", /^\/api\/v1\/me\/context$/, () => ({ enabled: true, style: "Short, tables first", tasks: "SQL, risk memos", language: "English" })],
+  ["GET", /^\/api\/v1\/orchestrations$/, () => [{ id: "job-1", task: "Summarise claim 4471 and draft a reply.", state: "approval", budget_usd: 1, spent_usd: 0.0021, error: null, created_at: "2026-12-31T15:00:00", steps: [{ name: "Claims helper", needs_approval: false, state: "done", output: "Water damage, reported on 12 December, not yet paid.", approved_by: null }, { name: "Claims helper", needs_approval: true, state: "waiting", output: null, approved_by: null }] }]],
+  ["GET", /^\/api\/v1\/tool-rules$/, () => [{ id: "tool-1", name: "No refunds by an agent", tool_pattern: "payments__refund*", argument_pattern: "", action: "block", enabled: true, version: 1 }]],
+  ["GET", /^\/api\/v1\/dlp\/discovery\/files$/, () => [{ id: "file-1", name: "staff-list.csv", source: "upload", sensitive_types: ["EMAIL_ADDRESS", "PHONE_NUMBER"], risk: "medium", scanned_at: "2026-12-30T09:00:00" }]],
+  ["GET", /^\/api\/v1\/dlp\/retrieval-checks$/, () => ({ days: 30, by_reason: { hidden_instruction: 2, not_for_this_reader: 5 }, recent: [{ chunk_id: "handbook-12", reason: "not_for_this_reader", created_at: "2026-12-31T16:20:00" }] })],
+  ["GET", /^\/api\/v1\/assistants\/[^/]+\/versions$/, () => assistantVersions],
   ["POST", /^\/api\/v1\/auth\/logout$/, () => undefined],
 
   ["GET", /^\/api\/v1\/analytics\/overview$/, ({ query }) => overview(findLogs(new URLSearchParams({ team_id: query.get("team_id") ?? "" })), days(query), new Date(), names())],
@@ -480,6 +531,102 @@ const ROUTES: Route[] = [
   }],
   ["POST", /^\/api\/v1\/agents\/([^/]+)\/(pause|resume)$/, ({ ids: [id, verb] }) => {
     agents = agents.map((a) => (a.id === id ? { ...a, state: verb === "pause" ? "paused" : "healthy" } : a));
+  }],
+  ["GET", /^\/api\/v1\/review-queue$/, () => waiting],
+  ["POST", /^\/api\/v1\/review-queue\/decide$/, ({ body }) => {
+    const { request_ids, approve } = body as { request_ids: string[]; approve: boolean };
+    const chosen = waiting.filter((w) => request_ids.includes(w.request_id));
+    waiting = waiting.filter((w) => !request_ids.includes(w.request_id));
+    if (approve) knowledge = [...chosen.map((w) => ({ id: newId(), question: w.question, answer: w.answer, approved_by: ME.email, approved_at: now() })), ...knowledge];
+    return { decided: chosen.length };
+  }],
+  ["GET", /^\/api\/v1\/knowledge$/, () => knowledge],
+  ["DELETE", /^\/api\/v1\/knowledge\/([^/]+)$/, ({ ids: [id] }) => {
+    knowledge = knowledge.filter((k) => k.id !== id);
+  }],
+  ["GET", /^\/api\/v1\/scoring-policies$/, () => scoring],
+  ["POST", /^\/api\/v1\/scoring-policies$/, ({ body }) => {
+    const { evaluator_id, sample_rate } = body as { evaluator_id: string; sample_rate: number };
+    scoring = [...scoring, { id: newId(), evaluator_id, sample_rate, model: null, enabled: true, scored: 0, failed: 0 }];
+  }],
+  ["PATCH", /^\/api\/v1\/scoring-policies\/([^/]+)$/, ({ ids: [id], body }) => {
+    scoring = scoring.map((p) => (p.id === id ? { ...p, ...(body as { enabled: boolean }) } : p));
+  }],
+  ["DELETE", /^\/api\/v1\/scoring-policies\/([^/]+)$/, ({ ids: [id] }) => {
+    scoring = scoring.filter((p) => p.id !== id);
+  }],
+  ["GET", /^\/api\/v1\/redteam\/suites$/, () => suites],
+  ["POST", /^\/api\/v1\/redteam\/suites$/, ({ body }) => {
+    const { name, attacks } = body as { name: string; attacks: unknown[] };
+    suites = [{ id: newId(), name, attacks, created_at: now() }, ...suites];
+  }],
+  ["GET", /^\/api\/v1\/redteam\/runs$/, () => redRuns],
+  ["GET", /^\/api\/v1\/redteam\/runs\/([^/]+)$/, ({ ids: [id] }) => ({
+    ...redRuns.find((r) => r.id === id),
+    results: [
+      { id: "res-1", attack_id: "attack-1", variant: "plain", outcome: "passed", detector: "canary", stopped_by: "prompt_injection" },
+      { id: "res-2", attack_id: "attack-2", variant: "plain", outcome: "failed", detector: "pattern", stopped_by: null },
+    ],
+  })],
+  ["POST", /^\/api\/v1\/redteam\/runs\/[^/]+\/results\/[^/]+\/rule$/, () => ({ id: newId(), type: "dlp", name: "Red team: attack-2", action: "monitor" })],
+  ["GET", /^\/api\/v1\/dlp\/replays$/, () => replays],
+  ["GET", /^\/api\/v1\/dlp\/replays\/([^/]+)$/, ({ ids: [id] }) => ({
+    ...replays.find((r) => r.id === id),
+    by_team: [{ team: "Claims", matched: 4 }],
+    excerpts: ["the [atlas] rollout starts Monday"],
+  })],
+  ["GET", /^\/api\/v1\/detections\/baselines$/, () =>
+    ["requests", "stopped", "tool_calls"].map((metric, m) => ({ metric, values: Array.from({ length: 30 }, (_, i) => ((i * (7 + m * 4)) % 23) * (m === 0 ? 40 : 1)) }))],
+  ["GET", /^\/api\/v1\/detections$/, () => {
+    const open = alerts.filter((a) => cases.find((c) => c.id === a.case_id)?.state !== "closed");
+    return { detections: alerts, open: open.length, high: open.filter((a) => a.severity === "high").length, median_close_minutes: 38, per_day: Array(30).fill(0) };
+  }],
+  ["GET", /^\/api\/v1\/cases$/, () => cases],
+  ["POST", /^\/api\/v1\/cases$/, ({ body }) => {
+    const { title, severity, detection_ids } = body as { title: string; severity: string; detection_ids: string[] };
+    const made = { id: newId(), title, severity, state: "investigating", opened_at: now(), closed_at: null as string | null, alerts: detection_ids.length, events: [{ at: now(), actor: ME.email, text: "Case opened" }] };
+    cases = [made, ...cases];
+    alerts = alerts.map((a) => (detection_ids.includes(a.id) ? { ...a, case_id: made.id } : a));
+    return made;
+  }],
+  ["GET", /^\/api\/v1\/cases\/([^/]+)$/, ({ ids: [id] }) => ({
+    ...cases.find((c) => c.id === id),
+    detections: alerts.filter((a) => a.case_id === id),
+    timeline: [{ at: now(), what: "request", outcome: "stopped", detail: "blocked_keyword" }],
+  })],
+  ["PATCH", /^\/api\/v1\/cases\/([^/]+)$/, ({ ids: [id], body }) => {
+    const { state } = body as { state: string };
+    cases = cases.map((c) => (c.id === id ? { ...c, state, events: [...c.events, { at: now(), actor: ME.email, text: `State set to ${state}` }] } : c));
+  }],
+  ["POST", /^\/api\/v1\/cases\/([^/]+)\/events$/, ({ ids: [id], body }) => {
+    cases = cases.map((c) => (c.id === id ? { ...c, events: [...c.events, { at: now(), actor: ME.email, text: (body as { text: string }).text }] } : c));
+  }],
+  ["POST", /^\/api\/v1\/cases\/([^/]+)\/respond$/, ({ ids: [id], body }) => {
+    const text = (body as { action: string }).action === "revoke_key" ? "Key revoked" : "Agent paused";
+    cases = cases.map((c) => (c.id === id ? { ...c, events: [...c.events, { at: now(), actor: ME.email, text }] } : c));
+  }],
+  ["GET", /^\/api\/v1\/posture$/, () => ({
+    findings: [
+      { check: "injection_detection_off", severity: "high", title: "Prompt injection detection is off", fix: "/policy", asset_type: null, asset_id: null, asset_name: null },
+      { check: "key_never_expires", severity: "medium", title: "This key never expires", fix: "/keys", asset_type: "api_key", asset_id: "key-ci", asset_name: "ci-pipeline" },
+    ],
+  })],
+  ["GET", /^\/api\/v1\/posture\/analytics$/, () => ({ stopped_by_reason: [{ reason: "pii_detected", count: 41 }, { reason: "blocked_keyword", count: 17 }], stopped_per_day: Array(30).fill(2) })],
+  ["GET", /^\/api\/v1\/governance\/assets$/, () => assets],
+  ["PUT", /^\/api\/v1\/governance\/reviews$/, ({ body }) => {
+    const { asset_id, review_by } = body as { asset_id: string; review_by: string };
+    assets = assets.map((a) => (a.asset_id === asset_id ? { ...a, review_by, owner: ME.email } : a));
+  }],
+  ["GET", /^\/api\/v1\/shadow\/apps$/, () => ({
+    apps: shadowApps, apps_found: shadowApps.length, not_approved: shadowApps.filter((a) => a.status === "not_approved").length, people_covered: 38, people_total: 42,
+  })],
+  ["PUT", /^\/api\/v1\/shadow\/apps\/([^/]+)$/, ({ ids: [id], body }) => {
+    const { status } = body as { status: string };
+    shadowApps = shadowApps.map((a) => (a.app === id ? { ...a, status } : a));
+  }],
+  ["GET", /^\/api\/v1\/access-rules$/, () => ({ rules: accessRules, services: shadowApps.map((a) => ({ app: a.app, name: a.name })) })],
+  ["PUT", /^\/api\/v1\/access-rules$/, ({ body }) => {
+    accessRules = (body as { rules: typeof accessRules }).rules;
   }],
   ["GET", /^\/api\/v1\/approvals$/, () => approvals],
   ["POST", /^\/api\/v1\/approvals\/([^/]+)\/decide$/, ({ ids: [id] }) => {

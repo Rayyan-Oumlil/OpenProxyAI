@@ -3,6 +3,8 @@ slug: when-every-authorized-provider-is-down
 title: "When every authorized provider is down, the right answer is a clear error"
 tags: [architecture, engineering]
 description: A gateway that fails over to anything turns an outage into a data transfer. OpenProxyAI returns a fast, explicit refusal when the only approved route is unavailable, and lets you build a second approved path so it rarely comes to that.
+topic: models
+cover: /img/blog/covers/when-every-authorized-provider-is-down.svg
 ---
 
 Availability and authorization pull in opposite directions at the worst moment. A provider has a bad hour. Your gateway has a retry path. If that path can reach any model that is up, then the sensitive prompt you routed carefully an hour ago is now going somewhere nobody approved, and nobody decided that. An outage became a data transfer.

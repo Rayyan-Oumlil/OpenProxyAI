@@ -1,0 +1,110 @@
+{
+ "failover-can-leak-data": [
+  {
+   "src": "/img/blog/mm-failover-can-leak-data-0.svg",
+   "alt": "Diagram"
+  }
+ ],
+ "four-milliseconds": [
+  {
+   "src": "/img/blog/mm-four-milliseconds-0.svg",
+   "alt": "Diagram"
+  }
+ ],
+ "row-level-security-by-construction": [
+  {
+   "src": "/img/blog/mm-row-level-security-by-construction-0.svg",
+   "alt": "Diagram"
+  }
+ ],
+ "vpc-first-architecture": [
+  {
+   "src": "/img/blog/mm-vpc-first-architecture-0.svg",
+   "alt": "Diagram"
+  }
+ ],
+ "openproxyai-vs-helicone": [
+  {
+   "src": "/img/blog/mm-openproxyai-vs-helicone-0.svg",
+   "alt": "Diagram"
+  }
+ ],
+ "eu-ai-act-for-engineers": [
+  {
+   "src": "/img/blog/mm-eu-ai-act-for-engineers-0.svg",
+   "alt": "Diagram"
+  }
+ ],
+ "why-ai-gateways-converge": [
+  {
+   "src": "/img/blog/mm-why-ai-gateways-converge-0.svg",
+   "alt": "Diagram"
+  }
+ ],
+ "prompt-injection-defense-in-production": [
+  {
+   "src": "/img/blog/mm-prompt-injection-defense-in-production-0.svg",
+   "alt": "Diagram"
+  }
+ ],
+ "why-your-ai-bill-is-unpredictable": [
+  {
+   "src": "/img/blog/mm-why-your-ai-bill-is-unpredictable-0.svg",
+   "alt": "Diagram"
+  }
+ ],
+ "build-vs-buy-llm-gateway": [
+  {
+   "src": "/img/blog/mm-build-vs-buy-llm-gateway-0.svg",
+   "alt": "Diagram"
+  }
+ ],
+ "rate-limiting-llm-traffic": [
+  {
+   "src": "/img/blog/mm-rate-limiting-llm-traffic-0.svg",
+   "alt": "Diagram"
+  }
+ ],
+ "how-semantic-caching-works": [
+  {
+   "src": "/img/blog/mm-how-semantic-caching-works-0.svg",
+   "alt": "Diagram"
+  }
+ ],
+ "provider-failover-explained": [
+  {
+   "src": "/img/blog/mm-provider-failover-explained-0.svg",
+   "alt": "Diagram"
+  }
+ ],
+ "multi-region-data-residency": [
+  {
+   "src": "/img/blog/mm-multi-region-data-residency-0.svg",
+   "alt": "Diagram"
+  }
+ ],
+ "openproxyai-vs-langchain": [
+  {
+   "src": "/img/blog/mm-openproxyai-vs-langchain-0.svg",
+   "alt": "Diagram"
+  }
+ ],
+ "ai-vendor-security-questionnaire": [
+  {
+   "src": "/img/blog/mm-ai-vendor-security-questionnaire-0.svg",
+   "alt": "Diagram"
+  }
+ ],
+ "streaming-sse-proxy-design": [
+  {
+   "src": "/img/blog/mm-streaming-sse-proxy-design-0.svg",
+   "alt": "Diagram"
+  }
+ ],
+ "soc2-for-ai-vendors": [
+  {
+   "src": "/img/blog/mm-soc2-for-ai-vendors-0.svg",
+   "alt": "Diagram"
+  }
+ ]
+}

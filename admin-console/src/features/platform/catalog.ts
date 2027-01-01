@@ -17,5 +17,5 @@ export const CATALOG: CatalogEntry[] = [
   { key: "knowledge_foundry", status: "in_progress", summary: "Build datasets from real requests." },
   { key: "assurance", status: "in_progress", summary: "Test models and prompts before they reach users." },
   { key: "aidr", status: "planned", summary: "Detect abnormal behavior and security incidents, and respond." },
-  { key: "ai_factory", status: "planned", summary: "Let business teams build assistants on company documents." },
+  { key: "ai_factory", status: "in_progress", summary: "Let business teams build assistants on company documents." },
 ];

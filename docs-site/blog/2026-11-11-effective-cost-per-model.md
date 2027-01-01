@@ -4,6 +4,8 @@ image: /img/blog/og/effective-cost-per-model.png
 title: "List price is not what you pay: measure the effective cost per model"
 tags: [product, engineering]
 description: "Price per token is only the start. Cache hits, prompt length, model mix and batch work change what a model really costs you. How to measure effective cost per model from your own traffic."
+topic: costs
+cover: /img/blog/covers/effective-cost-per-model.svg
 ---
 
 Every model comes with a price list: so much per million input tokens, so much per million output tokens. Teams pick a model by comparing those lists, and then the invoice does not match the spreadsheet. The reason is that list price describes the model. Your bill describes your traffic. The number worth tracking is the **effective cost**: what you actually paid, divided by what you actually got.

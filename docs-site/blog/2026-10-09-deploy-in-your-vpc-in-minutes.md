@@ -4,6 +4,8 @@ image: /img/blog/og/deploy-in-your-vpc-in-minutes.png
 title: "Run an LLM gateway inside your own network, starting in minutes"
 tags: [architecture, product]
 description: "Self-hosting a gateway should not need a vendor call. See the demo stack on your laptop, what stays inside your network, and the path from demo to a production deployment."
+topic: start
+cover: /img/blog/covers/deploy-in-your-vpc-in-minutes.svg
 ---
 
 Security teams ask one question about AI tooling before any other: where does our data go? If the answer is "through a vendor's cloud", the review gets long. OpenProxyAI answers differently. It is self-hosted, so the gateway, its database, its cache, its logs and its console all run on infrastructure you control. You can see all of that working on your own machine in a few commands, with no provider key and no sign-up.

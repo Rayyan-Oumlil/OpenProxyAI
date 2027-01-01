@@ -4,6 +4,8 @@ image: /img/blog/og/voice-and-realtime-through-your-gateway.png
 title: "Voice and realtime AI through your gateway, with policy, limits and billing"
 tags: [product, security]
 description: "Live voice sessions are long, hard to inspect and easy to leave ungoverned. See how OpenProxyAI relays OpenAI Realtime sessions while still applying your policy, limits, cost tracking and key revocation."
+topic: models
+cover: /img/blog/covers/voice-and-realtime-through-your-gateway.svg
 ---
 
 Voice assistants and live copilots are moving from demos to products. They are also the easiest AI traffic to leave outside your controls. A realtime session is one long connection, the audio cannot be read like text, and the provider key often ends up in a browser. OpenProxyAI can sit in the middle of that connection, so a live session follows the same rules as every other request your company sends to a model.

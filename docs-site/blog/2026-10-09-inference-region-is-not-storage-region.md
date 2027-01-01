@@ -4,6 +4,8 @@ image: /img/blog/og/inference-region-is-not-storage-region.png
 title: "Inference region is not storage region: pin where your prompts are processed"
 tags: [security, product]
 description: "Where a model reads your prompt and where data sits at rest are two different questions. See how to pin the first with region-tagged keys and models, and which parts of the second stay in your hands."
+topic: rules
+cover: /img/blog/covers/inference-region-is-not-storage-region.svg
 ---
 
 "Our AI runs in the EU" can mean three things. The prompt is processed in the EU. Stored files and logs sit in the EU. Or just that the company's headquarters is. Auditors and customers care about the first two, and they are not the same control. This post separates them, shows how OpenProxyAI pins the processing region for every request in one place, and lists what you still decide yourself.

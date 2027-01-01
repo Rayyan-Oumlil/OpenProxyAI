@@ -4,6 +4,8 @@ image: /img/blog/og/spot-a-degrading-provider-early.png
 title: "Spot a degrading provider before the status page does"
 tags: [engineering, product]
 description: "Status pages lag the real world. Your own traffic does not. Which error and latency signals to watch per provider, and how OpenProxyAI turns them into a health view and queries you can act on."
+topic: models
+cover: /img/blog/covers/spot-a-degrading-provider-early.svg
 ---
 
 Status pages are written by people, after people notice. By then your users have been waiting on slow answers for a while. The earliest signal that a model provider is struggling is already in your own traffic: more errors, slower first tokens, odd spikes on one key. The trick is to have those numbers split by provider and by key, and to look at them before anyone asks.

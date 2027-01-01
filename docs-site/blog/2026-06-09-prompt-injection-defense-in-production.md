@@ -3,6 +3,8 @@ slug: prompt-injection-defense-in-production
 title: "Prompt injection defense in production: what detection actually catches"
 tags: [security, engineering]
 description: Prompt injection detection gets pitched as a solved problem by a lot of vendors. It isn't — it's a probabilistic filter with real false-negative and false-positive rates, and pretending otherwise sets the wrong expectations.
+topic: security
+cover: /img/blog/covers/prompt-injection-defense-in-production.svg
 ---
 
 Prompt injection is the SQL injection of the LLM era, except there's no parameterized-query equivalent that closes the vulnerability class outright. Every defense is probabilistic. That's a genuinely uncomfortable thing to put in a product's security documentation, but it's the truth, and teams evaluating a gateway's guardrails deserve the honest version.

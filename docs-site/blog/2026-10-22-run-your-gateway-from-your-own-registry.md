@@ -4,6 +4,8 @@ image: /img/blog/og/run-your-gateway-from-your-own-registry.png
 title: "Run your gateway from your own registry and upgrade on your schedule"
 tags: [security, engineering]
 description: "The gateway sees every prompt, so it should run only the code you chose. Mirror images into your registry, pin by digest, and upgrade when you decide. OpenProxyAI is built for it."
+topic: start
+cover: /img/blog/covers/run-your-gateway-from-your-own-registry.svg
 ---
 
 The gateway sits on the path of every prompt and every provider key. That makes its container image one of the most sensitive things you run. Pulling a moving tag from a public registry at deploy time means your next rollout runs whatever that tag points to that day. A better habit is simple: copy the image into a registry you control, pin it by digest, and upgrade as a planned change. OpenProxyAI is source-available and is designed to be run this way.

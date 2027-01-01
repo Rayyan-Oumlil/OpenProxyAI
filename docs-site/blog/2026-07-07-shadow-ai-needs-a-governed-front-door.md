@@ -4,6 +4,8 @@ image: /img/blog/og/shadow-ai-needs-a-governed-front-door.png
 title: "Only 30% can detect shadow AI. Give every AI call one governed front door"
 tags: [security, product]
 description: "A Smarsh and FTI Consulting study found 55% of enterprises deploying AI but only 26% with governance that keeps pace. See how one governed endpoint gives you visibility, policy and budgets across teams."
+topic: security
+cover: /img/blog/covers/shadow-ai-needs-a-governed-front-door.svg
 ---
 
 On July 7, 2026, Smarsh released its 2026 Enterprise AI Trends Study, conducted by FTI Consulting. Its headline: AI adoption is outpacing governance, and shadow AI is creating new blind spots. Only 30% of enterprises report comprehensive capabilities to detect and manage it. You cannot govern what you cannot see, and the quickest way to see AI use is to route it through one place.

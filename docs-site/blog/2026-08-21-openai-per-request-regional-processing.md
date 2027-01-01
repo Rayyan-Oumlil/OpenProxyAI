@@ -4,6 +4,8 @@ image: /img/blog/og/openai-per-request-regional-processing.png
 title: "OpenAI adds per-request regional processing: what it means for your region policy"
 tags: [security, product]
 description: "OpenAI API customers can now choose regional processing for a single request. Storage region and inference region are different things, so here is how to keep your own rules in front of both."
+topic: rules
+cover: /img/blog/covers/openai-per-request-regional-processing.svg
 ---
 
 On August 21, 2026, OpenAI's API changelog announced that API customers can now select regional processing for an individual request. That is useful news for teams with data residency rules, because the choice no longer has to be made once for a whole project. It also raises a practical question: who decides, request by request, which region a prompt may go to? If the answer is "each developer, in their own code", the policy is only as strong as the least careful call. This post explains what OpenAI announced and how a gateway keeps your region rules in one place.

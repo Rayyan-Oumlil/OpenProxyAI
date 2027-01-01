@@ -3,6 +3,8 @@ slug: model-retirements-nov-30-dec-11
 title: "Two model retirements in 28 days: what to do before November 30 and December 11"
 tags: [engineering, product]
 description: Claude Sonnet 4.5 retires on November 30 and OpenAI's GPT-5 and o3 families shut down on December 11. A plan to find who still calls them, move to a replacement safely, and make the old name fail loudly instead of at 3 a.m.
+topic: models
+cover: /img/blog/covers/model-retirements-nov-30-dec-11.svg
 ---
 
 Two provider deadlines land inside four weeks. Anthropic retires Claude Sonnet 4.5 on **November 30, 2026**. OpenAI shuts down the GPT-5 and o3 families on **December 11, 2026**. After each date, a request that names the old model fails. The models themselves are not the risk. The risk is the one service nobody remembers, with the model name hard-coded, that starts returning errors on a Monday morning.

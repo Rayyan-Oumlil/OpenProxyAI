@@ -1,0 +1,39 @@
+{
+ "getting-started/quickstart": {
+  "section": "4-send-your-first-request",
+  "tabs": [
+   {
+    "name": "TypeScript",
+    "code": "import OpenAI from \"openai\";\n\nconst client = new OpenAI({\n  baseURL: \"http://localhost:8000/v1\",\n  apiKey: process.env.OPENPROXY_KEY,\n});\n\nconst response = await client.chat.completions.create({\n  model: \"openai/gpt-6.1-sol\",\n  messages: [{ role: \"user\", content: \"hello\" }],\n});\nconsole.log(response.choices[0].message.content);",
+    "lang": "typescript"
+   },
+   {
+    "name": "curl",
+    "code": "curl http://localhost:8000/v1/chat/completions \\\n  -H \"Authorization: Bearer $OPENPROXY_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"openai/gpt-6.1-sol\",\n    \"messages\": [\n      {\"role\": \"user\", \"content\": \"hello\"}\n    ]\n  }'",
+    "lang": "bash"
+   }
+  ],
+  "joins": "python"
+ },
+ "api-reference/chat-completions": {
+  "section": "",
+  "tabs": [
+   {
+    "name": "curl",
+    "code": "curl http://localhost:8000/v1/chat/completions \\\n  -H \"Authorization: Bearer $OPENPROXY_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"model\": \"openai/gpt-6.1-sol\",\n    \"messages\": [\n      {\"role\": \"user\", \"content\": \"hello\"}\n    ]\n  }'",
+    "lang": "bash"
+   },
+   {
+    "name": "Python",
+    "code": "import os\nfrom openai import OpenAI\n\nclient = OpenAI(\n    base_url=\"http://localhost:8000/v1\",\n    api_key=os.environ[\"OPENPROXY_KEY\"],\n)\n\nresponse = client.chat.completions.create(\n    model=\"openai/gpt-6.1-sol\",\n    messages=[{\"role\": \"user\", \"content\": \"hello\"}],\n)\nprint(response.choices[0].message.content)",
+    "lang": "python"
+   },
+   {
+    "name": "TypeScript",
+    "code": "import OpenAI from \"openai\";\n\nconst client = new OpenAI({\n  baseURL: \"http://localhost:8000/v1\",\n  apiKey: process.env.OPENPROXY_KEY,\n});\n\nconst response = await client.chat.completions.create({\n  model: \"openai/gpt-6.1-sol\",\n  messages: [{ role: \"user\", content: \"hello\" }],\n});\nconsole.log(response.choices[0].message.content);",
+    "lang": "typescript"
+   }
+  ],
+  "joins": ""
+ }
+}

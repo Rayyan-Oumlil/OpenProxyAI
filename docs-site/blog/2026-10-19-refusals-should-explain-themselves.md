@@ -3,6 +3,8 @@ slug: refusals-should-explain-themselves
 title: "A refusal should say why in one sentence, and never say too much"
 tags: [product, security]
 description: A gateway that blocks a request owes the person behind it a clear answer, without handing them a map of your controls. Here is how OpenProxyAI refuses well.
+topic: security
+cover: /img/blog/covers/refusals-should-explain-themselves.svg
 ---
 
 When a gateway refuses a request, two people are waiting on the answer. The developer wants a machine-readable reason. The person who typed the prompt wants to know what to do next. Most gateways serve only the first one: a status code, a reason string, maybe a rule name.

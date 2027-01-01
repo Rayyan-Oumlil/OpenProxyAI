@@ -4,6 +4,8 @@ image: /img/blog/og/a-leaked-key-should-be-a-nuisance.png
 title: "Keys will leak: design so a leaked application key is a nuisance, not a breach"
 tags: [security, engineering]
 description: How to set up OpenProxyAI so a leaked application key has a small reach, and a ten minute incident walkthrough that ends with the key revoked and the activity reviewed.
+topic: security
+cover: /img/blog/covers/a-leaked-key-should-be-a-nuisance.svg
 ---
 
 Application keys end up in public repositories, chat logs and screenshots. That will happen to you at some point, so the useful question is how much damage one leaked key can do and how fast you can stop it. In OpenProxyAI a key is checked on every request, so revoking it works on the next call. What the key could do before that depends on choices you make when you set it up. This post walks through both.

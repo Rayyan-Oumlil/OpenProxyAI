@@ -4,6 +4,8 @@ image: /img/blog/og/evaluate-an-ai-gateway-in-an-afternoon.png
 title: "Evaluate an AI gateway in an afternoon: a hands-on test plan"
 tags: [product, engineering]
 description: "A test plan you can run on your laptop with the Docker demo: one request, a policy block, a budget stop, a failover drill and the audit trail. Five checks, each with a clear pass or fail."
+topic: start
+cover: /img/blog/covers/evaluate-an-ai-gateway-in-an-afternoon.svg
 ---
 
 Feature lists are easy to write and hard to compare. A better way to judge an AI gateway is to break things on purpose and watch what it does. This plan takes about two hours. It uses the OpenProxyAI demo, which runs on your machine with no provider key and no cost. Each step has a command to run and a result that means pass. The same steps work as a checklist for any gateway you are considering.

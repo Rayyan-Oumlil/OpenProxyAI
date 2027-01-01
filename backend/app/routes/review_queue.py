@@ -7,19 +7,22 @@ below is marked down. Approving keeps its text as knowledge; rejecting keeps onl
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, ConfigDict, Field
+from redis.asyncio import Redis
 from sqlalchemy import exists, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.dependencies import CurrentUser, get_db
+from app.dependencies import CurrentUser, get_db, get_redis
 from app.models.knowledge_item import KnowledgeItem
 from app.models.request_payload import RequestPayload
 from app.models.request_score import RequestScore
+from app.services import model_runner
 from app.services.admin_audit_service import get_ip, log_admin_action
+from app.services.policy_service import policy_store
 
 JUDGE_PASSES = 0.75  # 4 out of 5
 
@@ -59,6 +62,21 @@ class Knowledge(BaseModel):
 	answer: str
 	approved_by: str
 	approved_at: datetime
+	state: str
+	synthetic: bool
+
+
+class Model(BaseModel):
+	model_config = ConfigDict(extra="forbid")
+
+	model: str = Field(min_length=1, max_length=200)
+
+
+def _knowledge(r: KnowledgeItem) -> Knowledge:
+	return Knowledge(
+		id=r.id, request_id=r.request_id, question=r.question, answer=r.answer, approved_by=r.decided_by_email,
+		approved_at=r.decided_at, state=r.state, synthetic=r.synthetic,
+	)
 
 
 def _question(messages: list) -> str:
@@ -140,20 +158,17 @@ async def list_knowledge(
 	current_user: CurrentUser, limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0), db: AsyncSession = Depends(get_db),
 ) -> list[Knowledge]:
 	rows = await db.scalars(
-		select(KnowledgeItem).where(KnowledgeItem.org_id == current_user.org_id, KnowledgeItem.state == "approved")
+		select(KnowledgeItem).where(KnowledgeItem.org_id == current_user.org_id, KnowledgeItem.state.in_(("approved", "draft")))
 		.order_by(KnowledgeItem.decided_at.desc(), KnowledgeItem.id).limit(limit).offset(offset)
 	)
-	return [
-		Knowledge(id=r.id, request_id=r.request_id, question=r.question, answer=r.answer, approved_by=r.decided_by_email, approved_at=r.decided_at)
-		for r in rows
-	]
+	return [_knowledge(r) for r in rows]
 
 
 @knowledge_router.delete("/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def remove_knowledge(item_id: uuid.UUID, request: Request, current_user: CurrentUser, db: AsyncSession = Depends(get_db)) -> None:
 	"""The text goes; that it was turned down stays, so it does not come back to the queue."""
 	item = await db.scalar(select(KnowledgeItem).where(
-		KnowledgeItem.id == item_id, KnowledgeItem.org_id == current_user.org_id, KnowledgeItem.state == "approved",
+		KnowledgeItem.id == item_id, KnowledgeItem.org_id == current_user.org_id, KnowledgeItem.state.in_(("approved", "draft")),
 	))
 	if item is None:
 		raise HTTPException(status_code=404, detail="Knowledge item not found")
@@ -163,3 +178,52 @@ async def remove_knowledge(item_id: uuid.UUID, request: Request, current_user: C
 		resource_type="knowledge_item", resource_id=str(item_id), after={}, ip_address=get_ip(request),
 	)
 	await db.commit()
+
+
+@knowledge_router.post("/{item_id}/synthetic", response_model=Knowledge, status_code=status.HTTP_201_CREATED)
+async def make_synthetic(
+	item_id: uuid.UUID, body: Model, current_user: CurrentUser, db: AsyncSession = Depends(get_db), redis: Redis = Depends(get_redis),
+) -> Knowledge:
+	"""Ask a model for another wording of an approved question. It is a draft until a person keeps it, and stays marked."""
+	source = await db.scalar(select(KnowledgeItem).where(
+		KnowledgeItem.id == item_id, KnowledgeItem.org_id == current_user.org_id, KnowledgeItem.state == "approved",
+		KnowledgeItem.synthetic.is_(False),
+	))
+	if source is None:
+		raise HTTPException(status_code=404, detail="Knowledge item not found")
+	outcome = await model_runner.run_prompt(
+		db=db, redis=redis, org_id=current_user.org_id, user_id=current_user.id, model=body.model, source="synthetic",
+		messages=[
+			{"role": "system", "content": "Rewrite the question in other words, keeping its meaning. Answer with the question only."},
+			{"role": "user", "content": source.question},
+		],
+		policy_config=await policy_store.load(current_user.org_id, db, redis), max_tokens=300,
+	)
+	if outcome.error:
+		raise HTTPException(status_code=446 if outcome.refused else 502, detail={"error": "no_answer", "detail": outcome.error})
+	row = KnowledgeItem(
+		id=uuid.uuid4(), org_id=current_user.org_id, request_id=uuid.uuid4(), state="draft", synthetic=True, question=outcome.content.strip(),
+		answer=source.answer, decided_by=current_user.id, decided_by_email=current_user.email,
+		decided_at=datetime.now(UTC).replace(tzinfo=None),
+	)
+	db.add(row)
+	out = _knowledge(row)
+	await db.commit()
+	return out
+
+
+@knowledge_router.post("/{item_id}/keep", response_model=Knowledge)
+async def keep(item_id: uuid.UUID, request: Request, current_user: CurrentUser, db: AsyncSession = Depends(get_db)) -> Knowledge:
+	row = await db.scalar(select(KnowledgeItem).where(
+		KnowledgeItem.id == item_id, KnowledgeItem.org_id == current_user.org_id, KnowledgeItem.state == "draft",
+	))
+	if row is None:
+		raise HTTPException(status_code=404, detail="Draft not found")
+	row.state, row.decided_by, row.decided_by_email = "approved", current_user.id, current_user.email
+	await log_admin_action(
+		db, org_id=current_user.org_id, actor_id=current_user.id, actor_email=current_user.email, action="knowledge.keep_synthetic",
+		resource_type="knowledge_item", resource_id=str(item_id), after={}, ip_address=get_ip(request),
+	)
+	out = _knowledge(row)
+	await db.commit()
+	return out

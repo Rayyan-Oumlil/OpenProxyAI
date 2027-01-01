@@ -3,6 +3,8 @@ slug: multi-region-data-residency
 title: "Data residency for LLM calls: why 'which region is the model in' is the wrong first question"
 tags: [security, architecture]
 description: Data residency requirements get treated as a model-hosting question. The harder part is usually everything around the model call, not the call itself.
+topic: rules
+cover: /img/blog/covers/multi-region-data-residency.svg
 ---
 
 "Can you guarantee our data stays in the EU" is a common early question from regulated buyers, and it gets answered too narrowly most of the time — as if the only thing that matters is which region the model inference happens in. That's one piece of a larger picture.

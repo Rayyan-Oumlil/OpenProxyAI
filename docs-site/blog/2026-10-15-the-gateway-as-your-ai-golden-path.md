@@ -4,6 +4,8 @@ image: /img/blog/og/the-gateway-as-your-ai-golden-path.png
 title: "The gateway as the golden path of your internal AI platform"
 tags: [product, engineering]
 description: "A golden path is the easy road that is also the safe one. Make the gateway that road for AI: one endpoint, the SDK people already use, a key per team, and policy, limits and cost tracking on from the first call."
+topic: start
+cover: /img/blog/covers/the-gateway-as-your-ai-golden-path.svg
 ---
 
 Platform teams talk about a golden path: the way to ship a service that is so easy that people choose it, and so well paved that safety comes with it. AI work usually has no such path. Each team picks a provider, pastes a key into a config file, and writes its own retry loop. Then a security review arrives and asks where the prompts go. The gateway can be the paved road. A new service points at one endpoint, gets a key tied to its team, and from its first request policy, limits and cost tracking are already on.

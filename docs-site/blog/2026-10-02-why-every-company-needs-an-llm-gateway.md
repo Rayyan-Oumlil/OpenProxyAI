@@ -4,6 +4,8 @@ image: /img/blog/og/why-every-company-needs-an-llm-gateway.png
 title: "Why every company that uses LLMs needs a gateway"
 tags: [architecture, product]
 description: "Direct calls to model providers work fine for a prototype. At company scale they scatter keys, hide costs and leave no record. Here is what goes wrong, and how one gateway fixes each problem."
+topic: start
+cover: /img/blog/covers/why-every-company-needs-an-llm-gateway.svg
 ---
 
 The first model call in a company is easy. Someone gets an API key, adds three lines of code and it works. The tenth team does the same thing, and so does the fiftieth. A year later the company has dozens of keys in dozens of places, no idea what the bill will be, no record of what was sent where, and an outage at one provider that takes half the products down. A gateway is the fix: one place that every model call passes through, so the rules, the limits and the records live in one spot instead of in every codebase.

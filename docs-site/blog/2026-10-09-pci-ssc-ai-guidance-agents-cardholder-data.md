@@ -4,6 +4,8 @@ image: /img/blog/og/pci-ssc-ai-guidance-agents-cardholder-data.png
 title: "PCI SSC's new AI guidance: approval and least agency for agents"
 tags: [security, engineering]
 description: "The PCI Security Standards Council published Security Considerations for AI Systems on 7 October 2026. What it asks of agents near cardholder data, and how a gateway puts tool limits, approval boundaries and logs in one place."
+topic: rules
+cover: /img/blog/covers/pci-ssc-ai-guidance-agents-cardholder-data.svg
 ---
 
 On 7 October 2026, the PCI Security Standards Council published new guidance called Security Considerations for AI Systems. It speaks directly to teams that put AI agents near payment data. Its message is practical: decide what each AI system may touch, name a person who is accountable, require human approval where the stakes are high, and keep controls outside the AI so a clever prompt cannot talk its way past them. This post walks through what the guidance asks and how a gateway in front of your models and tools helps you meet each point.

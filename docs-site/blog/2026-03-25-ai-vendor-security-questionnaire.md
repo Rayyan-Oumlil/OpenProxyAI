@@ -3,6 +3,8 @@ slug: ai-vendor-security-questionnaire
 title: "The AI vendor security questionnaire, answered honestly before anyone asks"
 tags: [security, product]
 description: Most security reviews for AI vendors ask a predictable set of questions. Publishing honest answers to them up front, instead of waiting for a procurement cycle to ask, is a genuinely useful exercise for both sides.
+topic: rules
+cover: /img/blog/covers/ai-vendor-security-questionnaire.svg
 ---
 
 Every AI vendor security review converges on roughly the same dozen questions, and the review process is faster — for the buyer and the vendor — when the answers exist in writing before anyone has to ask. This is the version of that questionnaire we'd want a reviewer to see, answered the way we'd actually answer it, not the marketing-safe version.

@@ -4,6 +4,8 @@ image: /img/blog/og/api-gateway-or-ai-gateway.png
 title: "API gateway or AI gateway: do you need both?"
 tags: [architecture, product]
 description: "A general API gateway protects and routes traffic. An AI gateway understands prompts, tokens, models and cost. Here is where the first one stops, where the second starts, and how they fit together."
+topic: compare
+cover: /img/blog/covers/api-gateway-or-ai-gateway.svg
 ---
 
 You already run an API gateway. It terminates TLS, checks who is calling, and rate limits by request. Then a team asks to call a model provider, and someone says "we can just route it through the gateway we have". That works on day one. By month three, the finance team wants to know which team spent what, and the security team wants to know whether customer data left the building. Neither question is one a general API gateway was built to answer. This post draws the line.
