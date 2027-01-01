@@ -158,10 +158,11 @@ for (const page of pages) {
   const address = addressOf(page.name);
   const file = address === '/' ? 'index.html' : `${address.slice(1)}.html`;
   fs.mkdirSync(path.dirname(path.join(OUT, file)), { recursive: true });
+  // email_off: Cloudflare would otherwise rewrite the sample addresses, and its script crashes on links inside SVG.
   // There is one error page per deployment: a French address without a page is sent to the French one.
   fs.writeFileSync(
     path.join(OUT, file),
-    `<!doctype html>\n<html lang="${page.name.endsWith('Fr') ? 'fr' : 'en'}">\n<head>\n${head(page)}\n<style>\n${page.style}\n</style>\n</head>\n<body>\n${page.body}\n<script type="module" src="${moduleFor(page.logic)}"></script>\n${page.name === 'Missing' ? '<script type="module" src="/js/french404.js"></script>\n' : ''}</body>\n</html>\n`,
+    `<!doctype html>\n<html lang="${page.name.endsWith('Fr') ? 'fr' : 'en'}">\n<head>\n${head(page)}\n<style>\n${page.style}\n</style>\n</head>\n<body>\n<!--email_off-->\n${page.body}\n<!--/email_off-->\n<script type="module" src="${moduleFor(page.logic)}"></script>\n${page.name === 'Missing' ? '<script type="module" src="/js/french404.js"></script>\n' : ''}</body>\n</html>\n`,
   );
 }
 fs.writeFileSync(path.join(OUT, 'js', 'french404.js'), "if (location.pathname.startsWith('/fr/') && location.pathname !== '/fr/404') location.replace('/fr/404');\n");
