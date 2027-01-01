@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>OpenProxyAI</title>
+<link rel="stylesheet" href="style.css" />
+<main>
+	<h1>Connect this browser</h1>
+	<p>Your organization records which AI services you visit and how often. It does not see your pages or what you type.</p>
+	<form id="connect">
+		<label>Server address <input id="server" type="url" required placeholder="https://ai.example.com" /></label>
+		<label>Your API key <input id="key" type="password" required autocomplete="off" /></label>
+		<button>Connect</button>
+	</form>
+	<p id="status" role="status"></p>
+</main>
+<script src="options.js" type="module"></script>
