@@ -67,7 +67,7 @@ describe("PlatformPage", () => {
     const card = (name: string) => screen.getByRole("article", { name });
     expect(await within(card("360 Observability")).findByText("Not in your plan")).not.toBeNull();
     expect(within(card("Workforce Governance")).getByText("Available")).not.toBeNull();
-    expect(within(card("AI Factory")).getByText("Planned")).not.toBeNull();
+    expect(within(card("AI Detection and Response")).getByText("Planned")).not.toBeNull();
   });
 });
 

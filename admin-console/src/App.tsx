@@ -35,6 +35,10 @@ const BaselinesPage = lazy(() => import("./features/detection/BaselinesPage").th
 const PosturePage = lazy(() => import("./features/posture/PosturePage").then((m) => ({ default: m.PosturePage })));
 const GovernancePage = lazy(() => import("./features/posture/GovernancePage").then((m) => ({ default: m.GovernancePage })));
 const AiAppsPage = lazy(() => import("./features/shadow/AiAppsPage").then((m) => ({ default: m.AiAppsPage })));
+const ToolRulesPage = lazy(() => import("./features/dlp/ToolRulesPage").then((m) => ({ default: m.ToolRulesPage })));
+const DiscoveryPage = lazy(() => import("./features/dlp/DiscoveryPage").then((m) => ({ default: m.DiscoveryPage })));
+const RetrievalPage = lazy(() => import("./features/dlp/RetrievalPage").then((m) => ({ default: m.RetrievalPage })));
+const AssistantsPage = lazy(() => import("./features/factory/AssistantsPage").then((m) => ({ default: m.AssistantsPage })));
 const AccessRulesPage = lazy(() => import("./features/shadow/AccessRulesPage").then((m) => ({ default: m.AccessRulesPage })));
 const ReportsPage = lazy(() => import("./features/detection/ReportsPage").then((m) => ({ default: m.ReportsPage })));
 const ScreenRoute = lazy(() => import("./features/screens/ScreenRoute").then((m) => ({ default: m.ScreenRoute })));
@@ -131,6 +135,10 @@ export function App() {
             <Route path="reports" element={<ReportsPage />} />
             <Route path="ai-apps" element={<AiAppsPage />} />
             <Route path="access-rules" element={<AccessRulesPage />} />
+            <Route path="p/ai_factory" element={<AssistantsPage />} />
+            <Route path="data-discovery" element={<DiscoveryPage />} />
+            <Route path="tool-rules" element={<ToolRulesPage />} />
+            <Route path="rag-protection" element={<RetrievalPage />} />
             <Route path="posture" element={<PosturePage />} />
             <Route path="governance-center" element={<GovernancePage />} />
             <Route path="p/aidr" element={<AlertsPage />} />

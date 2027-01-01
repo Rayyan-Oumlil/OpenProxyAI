@@ -60,6 +60,8 @@ from app.routes.review_queue import knowledge_router, router as review_queue_rou
 from app.routes.scoring_policies import router as scoring_policies_router
 from app.routes.detections import router as detections_router
 from app.routes.posture import router as posture_router
+from app.routes.guard import router as guard_router
+from app.routes.assistants import router as assistants_router
 from app.routes.shadow_ai import ext_router as extension_router, router as shadow_ai_router
 from app.routes.agents import approvals_router, router as agents_router
 from app.routes.alert_rules import router as alert_rules_router
@@ -555,6 +557,8 @@ app.include_router(scoring_policies_router, dependencies=[Depends(require_module
 app.include_router(detections_router, dependencies=[Depends(require_module("aidr"))])
 app.include_router(posture_router, dependencies=[Depends(require_module("governance"))])
 app.include_router(extension_router)
+app.include_router(guard_router)
+app.include_router(assistants_router, dependencies=[Depends(require_module("ai_factory"))])
 app.include_router(shadow_ai_router, dependencies=[Depends(require_module("governance"))])
 app.include_router(agents_router)
 app.include_router(approvals_router)

@@ -77,6 +77,14 @@ let assets = [
   { asset_type: "api_key", asset_id: "key-ci", name: "ci-pipeline", owner: null, review_by: null },
 ];
 
+const assistants = [
+  { id: "as-1", name: "Claims helper", instructions: "Answer questions about claims from the handbook.", model: "openai/gpt-4o-mini", team_ids: [] as string[], status: "published", version: 2, live_instructions: "Answer questions about claims from the handbook.", documents: ["claims-handbook.txt"] },
+];
+const assistantVersions = [
+  { version: 2, note: "Shorter answers", published_by: "nina@northwind.example", created_at: "2026-12-28T10:00:00" },
+  { version: 1, note: "", published_by: "nina@northwind.example", created_at: "2026-12-20T10:00:00" },
+];
+
 let shadowApps = [
   { app: "chatgpt", name: "ChatGPT", people: 31, visits: 412, personal_accounts: 0, status: "approved" },
   { app: "claude", name: "Claude", people: 11, visits: 96, personal_accounts: 0, status: "in_review" },
@@ -495,6 +503,11 @@ function dlpOverview(period: number) {
 
 const ROUTES: Route[] = [
   ["GET", /^\/api\/v1\/auth\/me$/, () => ME],
+  ["GET", /^\/api\/v1\/assistants$/, () => assistants],
+  ["GET", /^\/api\/v1\/tool-rules$/, () => [{ id: "tool-1", name: "No refunds by an agent", tool_pattern: "payments__refund*", argument_pattern: "", action: "block", enabled: true, version: 1 }]],
+  ["GET", /^\/api\/v1\/dlp\/discovery\/files$/, () => [{ id: "file-1", name: "staff-list.csv", source: "upload", sensitive_types: ["EMAIL_ADDRESS", "PHONE_NUMBER"], risk: "medium", scanned_at: "2026-12-30T09:00:00" }]],
+  ["GET", /^\/api\/v1\/dlp\/retrieval-checks$/, () => ({ days: 30, by_reason: { hidden_instruction: 2, not_for_this_reader: 5 }, recent: [{ chunk_id: "handbook-12", reason: "not_for_this_reader", created_at: "2026-12-31T16:20:00" }] })],
+  ["GET", /^\/api\/v1\/assistants\/[^/]+\/versions$/, () => assistantVersions],
   ["POST", /^\/api\/v1\/auth\/logout$/, () => undefined],
 
   ["GET", /^\/api\/v1\/analytics\/overview$/, ({ query }) => overview(findLogs(new URLSearchParams({ team_id: query.get("team_id") ?? "" })), days(query), new Date(), names())],

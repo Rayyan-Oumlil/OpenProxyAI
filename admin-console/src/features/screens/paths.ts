@@ -4,16 +4,6 @@
  */
 export const SCREEN_PATHS = [
   "employee-view",
-  "protected-content",
-  "rag-protection",
-  "data-discovery",
   "user-context",
   "investigate",
-  "p/ai_factory",
-  "assistants/new",
-  "knowledge-sources",
-  "assistants/builder",
-  "assistants/release-check",
-  "assistants/publish",
-  "assistants/live",
 ] as const;
