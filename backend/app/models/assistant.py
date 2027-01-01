@@ -7,6 +7,7 @@ import uuid
 from datetime import datetime
 from decimal import Decimal
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import ForeignKey, Integer, Numeric, String, Text, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -49,7 +50,10 @@ class AssistantChunk(UUIDPrimaryKeyMixin, Base):
 	assistant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("assistants.id", ondelete="CASCADE"), nullable=False)
 	document: Mapped[str] = mapped_column(String(200), nullable=False)
 	position: Mapped[int] = mapped_column(Integer, nullable=False)
-	text: Mapped[str] = mapped_column(Text, nullable=False)
+	team_ids: Mapped[list] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))  # who may read it; empty: everyone
+	text: Mapped[str] = mapped_column(Text, nullable=False)  # declared after ``team_ids``: it shadows sqlalchemy's ``text``
+	embedding: Mapped[list[float] | None] = mapped_column(Vector(), deferred=True)
+	embedding_model: Mapped[str | None] = mapped_column(String(200))
 
 
 class Orchestration(UUIDPrimaryKeyMixin, Base):

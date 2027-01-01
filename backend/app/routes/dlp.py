@@ -1,5 +1,6 @@
 """The data protection screens: rules, a sentence to try them on, incidents and their review."""
 
+import asyncio
 import csv
 import hashlib
 import io
@@ -18,6 +19,7 @@ from app.models.dlp import DiscoveredFile, DlpIncident, DlpRule, GuardEvent
 from app.models.request_log import RequestLog
 from app.models.user import User
 from app.modules import require_module
+from app.routes.uploads import read_upload
 from app.schemas.paging import CursorPage, ListParams, list_params, paginate
 from app.services import dlp_engine, dlp_store
 from app.services.admin_audit_service import get_ip, log_admin_action
@@ -225,22 +227,17 @@ async def add_document(
 	rule_id: uuid.UUID, request: Request, current_user: CurrentUser, file: UploadFile = File(...), db: AsyncSession = Depends(get_db),
 	redis: Redis = Depends(get_redis),
 ) -> RuleOut:
-	"""Fingerprint a text file into a rule. The text is read, hashed and dropped."""
+	"""Fingerprint a text, PDF or Word file into a rule. The text is read, hashed and dropped."""
 	rule = await _rule(db, current_user.org_id, rule_id)
 	if rule.kind != "documents":
 		raise HTTPException(status_code=422, detail={"error": "invalid_rule", "detail": "Only a protected documents rule takes a document"})
-	data = await file.read(MAX_LIST_BYTES + 1)
-	if len(data) > MAX_LIST_BYTES:
-		raise HTTPException(status_code=413, detail={"error": "file_too_large", "detail": "A document must be 1 MB or smaller"})
-	try:
-		added = dlp_engine.fingerprints(data.decode("utf-8-sig"))
-	except UnicodeDecodeError as exc:
-		raise HTTPException(status_code=422, detail={"error": "invalid_file", "detail": "The file must be UTF-8 text"}) from exc
+	name, _, content = await read_upload(file)
+	added = await asyncio.to_thread(dlp_engine.fingerprints, content)
 	if not added:
 		raise HTTPException(status_code=422, detail={"error": "invalid_file", "detail": "The document is too short to recognise"})
 	config = {
 		"hashes": sorted(added | set(rule.config.get("hashes", []))),
-		"documents": list(dict.fromkeys([*rule.config.get("documents", []), (file.filename or "document")[:200]])),
+		"documents": list(dict.fromkeys([*rule.config.get("documents", []), name])),
 	}
 	_check(rule.kind, config)
 	rule.config = config
@@ -384,14 +381,8 @@ async def scan_file(
 	request: Request, current_user: CurrentUser, file: UploadFile = File(...), db: AsyncSession = Depends(get_db),
 	redis: Redis = Depends(get_redis),
 ) -> DiscoveredFile:
-	"""Say what is sensitive in a text file. The text is read, scanned and dropped."""
-	data = await file.read(MAX_LIST_BYTES + 1)
-	if len(data) > MAX_LIST_BYTES:
-		raise HTTPException(status_code=413, detail={"error": "file_too_large", "detail": "A file must be 1 MB or smaller"})
-	try:
-		content = data.decode("utf-8-sig")
-	except UnicodeDecodeError as exc:
-		raise HTTPException(status_code=422, detail={"error": "invalid_file", "detail": "The file must be UTF-8 text"}) from exc
+	"""Say what is sensitive in a text, PDF or Word file. The text is read, scanned and dropped."""
+	name, data, content = await read_upload(file)
 	rules = [*_FINDERS, *await dlp_store.load(current_user.org_id, db, redis)]
 	findings = dlp_engine.scan(content, rules, "prompts")[1]
 	secret = any(f.rule_id == "secrets" or f.action == "block" for f in findings)
@@ -400,7 +391,7 @@ async def scan_file(
 	if row is None:
 		row = DiscoveredFile(id=uuid.uuid4(), org_id=current_user.org_id, digest=digest, source="upload")
 		db.add(row)
-	row.name = (file.filename or "file")[:200]
+	row.name = name
 	row.sensitive_types = sorted({f.label if f.rule_id in ("pii", "secrets") else f.rule_name for f in findings})
 	row.risk = "high" if secret else "medium" if findings else "low"
 	row.scanned_at = datetime.now(UTC).replace(tzinfo=None)

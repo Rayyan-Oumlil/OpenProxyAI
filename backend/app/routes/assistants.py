@@ -6,22 +6,22 @@ import uuid
 from datetime import UTC, datetime
 from typing import Literal
 
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
 from pydantic import BaseModel, ConfigDict, Field
 from redis.asyncio import Redis
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, false, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser, get_db, get_redis
 from app.models.assistant import Assistant, AssistantChunk, AssistantVersion
-from app.models.team import Team, team_members
+from app.models.team import Team
+from app.routes.uploads import read_upload
 from app.services import assistants as service
-from app.services import dlp_engine, dlp_store, prompt_gate
+from app.services import dlp_engine, dlp_store, embeddings, prompt_gate, retrieval
 from app.services.admin_audit_service import get_ip, log_admin_action
 from app.services.policy_service import policy_store
 from app.services.prompt_injection_service import injection_detector
 
-MAX_DOCUMENT_BYTES = 1_000_000
 MAX_CHUNKS = 2000
 
 router = APIRouter(prefix="/api/v1/assistants", tags=["Assistants"])
@@ -64,6 +64,16 @@ class AssistantOut(BaseModel):
 	version: int
 	live_instructions: str | None  # what people talk to; differs from instructions while a draft is edited
 	documents: list[str]
+	document_access: dict[str, list[str]]  # the teams of each document that is not for everyone
+	meaning_search: bool
+	waiting: int  # passages that can so far only be found by their words
+
+
+class DocumentAccess(BaseModel):
+	model_config = ConfigDict(extra="forbid")
+
+	document: str = Field(min_length=1, max_length=200)
+	team_ids: list[uuid.UUID] = Field(max_length=100)
 
 
 class Mine(BaseModel):
@@ -123,12 +133,18 @@ async def _live(db: AsyncSession, assistant: Assistant) -> AssistantVersion | No
 
 async def _out(db: AsyncSession, assistant: Assistant) -> AssistantOut:
 	live = await _live(db, assistant)
-	documents = await db.scalars(
-		select(AssistantChunk.document).where(AssistantChunk.assistant_id == assistant.id).distinct().order_by(AssistantChunk.document)
-	)
+	by_meaning = embeddings.enabled()
+	waiting = AssistantChunk.embedding_model.is_distinct_from(embeddings.model_id()) if by_meaning else false()
+	rows = (await db.execute(
+		select(AssistantChunk.document, AssistantChunk.team_ids, func.count().filter(waiting))
+		.where(AssistantChunk.assistant_id == assistant.id)
+		.group_by(AssistantChunk.document, AssistantChunk.team_ids).order_by(AssistantChunk.document)
+	)).all()
 	return AssistantOut(
 		**{name: getattr(assistant, name) for name in ("id", "name", "instructions", "model", "team_ids", "status", "version")},
-		live_instructions=live.snapshot["instructions"] if live else None, documents=list(documents.all()),
+		live_instructions=live.snapshot["instructions"] if live else None,
+		documents=list(dict.fromkeys(row[0] for row in rows)), document_access={row[0]: row[1] for row in rows if row[1]},
+		meaning_search=by_meaning, waiting=sum(row[2] for row in rows),
 	)
 
 
@@ -169,10 +185,6 @@ async def list_all(current_user: CurrentUser, db: AsyncSession = Depends(get_db)
 	return [await _out(db, row) for row in rows.all()]
 
 
-async def _my_teams(db: AsyncSession, user_id: uuid.UUID) -> set[str]:
-	return {str(t) for t in await db.scalars(select(team_members.c.team_id).where(team_members.c.user_id == user_id))}
-
-
 def _in_audience(mine: set[str], team_ids: list[str]) -> bool:
 	return not team_ids or not mine.isdisjoint(team_ids)
 
@@ -185,7 +197,7 @@ async def mine(current_user: CurrentUser, db: AsyncSession = Depends(get_db)) ->
 		.join(AssistantVersion, (AssistantVersion.assistant_id == Assistant.id) & (AssistantVersion.version == Assistant.version))
 		.where(Assistant.org_id == current_user.org_id, Assistant.status == "published").order_by(Assistant.name)
 	)
-	teams = await _my_teams(db, current_user.id)
+	teams = await service.teams_of(db, current_user.id)
 	return [Mine(id=a.id, name=a.name) for a, v in rows if _in_audience(teams, v.snapshot["team_ids"])]
 
 
@@ -217,19 +229,13 @@ async def remove(assistant_id: uuid.UUID, request: Request, current_user: Curren
 
 @router.post("/{assistant_id}/documents", response_model=AssistantOut, status_code=status.HTTP_201_CREATED, dependencies=ADMIN)
 async def add_document(
-	assistant_id: uuid.UUID, request: Request, current_user: CurrentUser, file: UploadFile = File(...), db: AsyncSession = Depends(get_db),
-	redis: Redis = Depends(get_redis),
+	assistant_id: uuid.UUID, request: Request, current_user: CurrentUser, file: UploadFile = File(...),
+	team_ids: list[uuid.UUID] | None = Form(default=None, max_length=100), db: AsyncSession = Depends(get_db), redis: Redis = Depends(get_redis),
 ) -> AssistantOut:
-	"""Check a text file against the rules, then keep it in pieces. One the rules would block, or carrying instructions, is held."""
+	"""Check a text, PDF or Word file against the rules, then keep it in pieces. One the rules would block, or carrying
+	instructions, is held. Sent again without ``team_ids``, a document keeps the readers it had."""
 	assistant = await _found(db, current_user.org_id, assistant_id)
-	data = await file.read(MAX_DOCUMENT_BYTES + 1)
-	if len(data) > MAX_DOCUMENT_BYTES:
-		raise HTTPException(status_code=413, detail={"error": "file_too_large", "detail": "A document must be 1 MB or smaller"})
-	try:
-		content = data.decode("utf-8-sig")
-	except UnicodeDecodeError as exc:
-		raise HTTPException(status_code=422, detail={"error": "invalid_file", "detail": "The file must be UTF-8 text"}) from exc
-	name = (file.filename or "document")[:200]
+	name, _, content = await read_upload(file)
 	rules = await dlp_store.load(current_user.org_id, db, redis)
 	pieces = []
 	for piece in service.split(content):
@@ -239,17 +245,40 @@ async def add_document(
 			why = "it carries instructions aimed at the model" if injected else "a data protection rule blocks it"
 			raise HTTPException(status_code=422, detail={"error": "document_held", "detail": f"{name} was not added: {why}."})
 		pieces.append(dlp_engine.mask(normalized, findings) if any(f.action == "mask" for f in findings) else piece)
-	if not pieces:
-		raise HTTPException(status_code=422, detail={"error": "invalid_file", "detail": "The file is empty"})
-	await db.execute(delete(AssistantChunk).where(AssistantChunk.assistant_id == assistant.id, AssistantChunk.document == name))
+	of_this = (AssistantChunk.assistant_id == assistant.id, AssistantChunk.document == name)
+	if team_ids is None:
+		readers = await db.scalar(select(AssistantChunk.team_ids).where(*of_this).limit(1)) or []
+	else:
+		readers = await _teams_exist(db, current_user.org_id, team_ids)
+	await db.execute(delete(AssistantChunk).where(*of_this))
 	kept = await db.scalar(select(func.count()).select_from(AssistantChunk).where(AssistantChunk.assistant_id == assistant.id))
 	if kept + len(pieces) > MAX_CHUNKS:
 		raise HTTPException(status_code=422, detail={"error": "too_many_documents", "detail": "This assistant holds as much as it can"})
 	db.add_all(
-		AssistantChunk(id=uuid.uuid4(), org_id=current_user.org_id, assistant_id=assistant.id, document=name, position=i, text=piece)
+		AssistantChunk(
+			id=uuid.uuid4(), org_id=current_user.org_id, assistant_id=assistant.id, document=name, position=i, text=piece, team_ids=readers,
+		)
 		for i, piece in enumerate(pieces)
 	)
-	return await _done(db, request, current_user, "assistant.document_added", assistant, {"document": name})
+	await db.flush()
+	await retrieval.enqueue_embedding(db, current_user.org_id)
+	return await _done(db, request, current_user, "assistant.document_added", assistant, {"document": name, "team_ids": readers})
+
+
+@router.put("/{assistant_id}/documents/access", response_model=AssistantOut, dependencies=ADMIN)
+async def set_document_access(
+	assistant_id: uuid.UUID, body: DocumentAccess, request: Request, current_user: CurrentUser, db: AsyncSession = Depends(get_db),
+) -> AssistantOut:
+	"""Which teams may have this document quoted to them. It applies at once: nothing is published."""
+	assistant = await _found(db, current_user.org_id, assistant_id)
+	readers = await _teams_exist(db, current_user.org_id, body.team_ids)
+	changed = await db.execute(
+		update(AssistantChunk)
+		.where(AssistantChunk.assistant_id == assistant.id, AssistantChunk.document == body.document).values(team_ids=readers)
+	)
+	if not changed.rowcount:
+		raise HTTPException(status_code=404, detail="Document not found")
+	return await _done(db, request, current_user, "assistant.document_access", assistant, {"document": body.document, "team_ids": readers})
 
 
 async def _publish(
@@ -309,7 +338,7 @@ async def chat(
 	live = await _live(db, assistant)
 	if live is None or assistant.status != "published":
 		raise HTTPException(status_code=409, detail={"error": "not_published", "detail": "This assistant is not published."})
-	if not _in_audience(await _my_teams(db, current_user.id), live.snapshot["team_ids"]):
+	if not _in_audience(await service.teams_of(db, current_user.id), live.snapshot["team_ids"]):
 		raise HTTPException(status_code=403, detail={"error": "not_for_you", "detail": "This assistant is for another team."})
 	outcome, sources = await service.answer(
 		db, redis, current_user.org_id, current_user.id, assistant, live.snapshot, [m.model_dump() for m in body.messages],

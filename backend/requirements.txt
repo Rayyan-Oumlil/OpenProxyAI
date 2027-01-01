@@ -5,6 +5,10 @@ websockets>=13.0
 python-multipart>=0.0.9
 wasmtime==50.0.1  # sandbox for org policy plugins (Bytecode Alliance); no WASI, fuel and memory limits, see services/wasm_runtime.py
 
+# Text of uploaded PDF and Word files (services/text_extraction.py).
+pypdf>=5.0
+python-docx>=1.2
+
 # LLM
 # Exact pin, so no release is installed without someone choosing it (see tests/test_litellm_contract.py).
 litellm==1.106.12
