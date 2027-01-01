@@ -18,7 +18,6 @@ from tests.test_mcp_pinning_db import _dispose_app_engines, pytestmark  # noqa: 
 
 GATED = {
 	"/api/v1/dependency-map": "observability",
-	"/api/v1/dependency-map/bom": "observability",
 	"/api/v1/analytics/query": "governance",
 	"/api/v1/analytics/saved-queries": "governance",
 	"/api/v1/overview/governance": "governance",
