@@ -23,7 +23,7 @@ def _unique(values: list) -> list:
 
 
 class ModelRegistryCreate(BaseModel):
-	model_id: ModelId = Field(description="provider/name exactly as clients send it, e.g. openai/gpt-4o")
+	model_id: ModelId = Field(description="provider/name exactly as clients send it, e.g. openai/gpt-6.1-sol")
 	provider_key_id: UUID | None = Field(default=None, description="The provider key that serves this model (its api_base is the endpoint)")
 	max_data_class: DataClass = Field(default="internal", description="Most sensitive data class this model is cleared for; cannot exceed its key's")
 	regions: list[Region] = Field(min_length=1, max_length=4, description="Regions where the model processes data")

@@ -251,6 +251,36 @@ async def test_health_check_uses_the_keys_own_endpoint_through_the_connection_gu
 	assert calls == ["https://8.8.8.8/v1/models"]  # not api.openai.com
 
 
+@pytest.mark.parametrize(("provider", "url", "header"), [
+	("openai", "https://api.openai.com/v1/models", "Authorization"),
+	("anthropic", "https://api.anthropic.com/v1/models", "x-api-key"),
+])
+@pytest.mark.parametrize(("status", "works"), [(200, True), (403, True), (401, False), (500, False)])
+async def test_health_check_names_no_model_and_only_a_refused_key_fails(monkeypatch, provider, url, header, status, works):
+	"""It used to ask one fixed model for a token, so a retired model marked every good key unhealthy."""
+	from app.services import provider_health_service as health
+
+	calls = []
+
+	class _Client:
+		def __init__(self, *a, **k): ...
+
+		async def __aenter__(self):
+			return self
+
+		async def __aexit__(self, *a):
+			return False
+
+		async def get(self, url, headers=None):
+			calls.append((url, headers))
+			return SimpleNamespace(status_code=status)
+
+	monkeypatch.setattr(health.httpx, "AsyncClient", _Client)
+	assert await health._ping_provider(provider, "sk-1") is works
+	assert [u for u, _ in calls] == [url]
+	assert "sk-1" in calls[0][1][header]
+
+
 async def test_health_check_refuses_an_endpoint_that_now_resolves_to_a_private_address(monkeypatch):
 	"""Not mocked: the real guard, with DNS that has started pointing at the private network."""
 	from app.services import provider_client

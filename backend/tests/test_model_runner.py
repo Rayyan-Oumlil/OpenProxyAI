@@ -7,6 +7,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
+import litellm
 import pytest
 
 from app.services import model_runner as runner
@@ -75,6 +76,21 @@ async def test_a_successful_call_returns_the_answer_its_usage_and_its_cost(world
 	assert outcome.error is None and outcome.refused is False and outcome.latency_ms >= 0
 	[call] = world.calls
 	assert call["model"] == "openai/gpt-4o-mini" and call["messages"] == MESSAGES and call["api_key"] == "sk-test"
+
+
+async def test_only_a_value_the_gateway_picked_may_be_dropped_when_the_model_refuses_it(world):
+	await run(world, temperature=0, drop_unsupported=True)
+	await run(world, temperature=0)
+	judge, user = world.calls
+	assert judge["drop_params"] is True and "drop_params" not in user
+
+
+@pytest.mark.parametrize("model", ["gpt-6.1-sol", "gpt-6-luna"])
+def test_a_reasoning_judge_works_because_litellm_drops_the_temperature(model):
+	"""The judge runs at temperature 0, which GPT-6 refuses: without drop_params every LLM-judged evaluation failed."""
+	with pytest.raises(litellm.UnsupportedParamsError):
+		litellm.get_optional_params(model=model, custom_llm_provider="openai", temperature=0)
+	assert "temperature" not in litellm.get_optional_params(model=model, custom_llm_provider="openai", temperature=0, drop_params=True)
 
 
 async def test_every_call_is_written_to_the_audit_log_tagged_with_its_source(world):

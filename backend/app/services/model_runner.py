@@ -24,7 +24,7 @@ import asyncio
 import logging
 import time
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from typing import Any
 
@@ -313,12 +313,19 @@ async def run_prompt(
 	extra_metadata: dict[str, Any] | None = None,
 	temperature: float | None = None,
 	max_tokens: int | None = None,
+	drop_unsupported: bool = False,
 ) -> RunOutcome:
-	"""One model call with the gateway's policy, routing and metering. Never raises."""
+	"""One model call with the gateway's policy, routing and metering. Never raises.
+
+	``drop_unsupported`` leaves out a parameter the model refuses instead of failing the call (reasoning models such as GPT-6 refuse
+	``temperature``). It is for values the gateway picked itself, never for ones a user asked for.
+	"""
 	planned = await plan_call(
 		db=db, redis=redis, org_id=org_id, user_id=user_id, model=model, messages=messages, policy_config=policy_config, source=source,
 		extra_metadata=extra_metadata, temperature=temperature, max_tokens=max_tokens,
 	)
 	if isinstance(planned, RunOutcome):
 		return planned
+	if drop_unsupported:
+		planned = replace(planned, extra_params={**planned.extra_params, "drop_params": True})
 	return await execute_plan(planned, redis=redis, org_id=org_id, user_id=user_id)

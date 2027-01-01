@@ -38,11 +38,11 @@ TEAMS = [
 ]
 # model, provider, USD per million input and output tokens, share of traffic
 MODELS = [
-	("openai/gpt-4o-mini", "openai", 0.15, 0.60, 40),
-	("openai/gpt-4o", "openai", 2.50, 10.00, 18),
-	("anthropic/claude-sonnet-4-6", "anthropic", 3.00, 15.00, 22),
-	("anthropic/claude-haiku-4-5-20251001", "anthropic", 1.00, 5.00, 14),
-	("gemini/gemini-1.5-flash", "gemini", 0.08, 0.30, 6),
+	("openai/gpt-6-luna", "openai", 0.10, 0.50, 40),
+	("openai/gpt-6.1-sol", "openai", 2.00, 10.00, 18),
+	("anthropic/claude-sonnet-5-5", "anthropic", 2.00, 10.00, 22),
+	("anthropic/claude-haiku-5-5", "anthropic", 0.10, 0.50, 14),
+	("gemini/gemini-3.8-flash", "gemini", 0.75, 3.75, 6),
 ]
 FIRST = ["ada", "amir", "bea", "chen", "dana", "elif", "farid", "gia", "hugo", "ines", "jonas", "kemi", "liam", "mira", "noor", "omar", "priya", "quinn", "rosa", "sami", "tara", "uma", "victor", "wen", "yara", "zane"]
 LAST = ["martin", "nguyen", "okafor", "rossi", "haddad", "tremblay", "silva", "kim", "dubois", "patel"]
