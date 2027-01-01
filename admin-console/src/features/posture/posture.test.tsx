@@ -29,7 +29,7 @@ describe("GovernancePage", () => {
     const put = vi.spyOn(apiClient, "put").mockResolvedValue({});
     renderScreen(<GovernancePage />);
     fireEvent.change(await screen.findByLabelText("Review openai/gpt-4o by"), { target: { value: "2027-04-01" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save the review date of openai/gpt-4o" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save the record of openai/gpt-4o" }));
     await waitFor(() => expect(put).toHaveBeenCalledWith("/api/v1/governance/reviews", { asset_type: "model", asset_id: "m1", review_by: "2027-04-01" }, "t"));
   });
 });

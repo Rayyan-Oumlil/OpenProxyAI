@@ -50,6 +50,8 @@ import {
   Wrench,
   Waypoints,
   type LucideIcon,
+  TriangleAlert,
+  Library,
 } from "lucide-react";
 
 import { showSamples } from "../../samples";
@@ -144,6 +146,8 @@ export const PRODUCTS: Product[] = [
     item("AI apps", "/ai-apps", AppWindow),
     item("Inventory", "/inventory", Archive),
     item("Governance center", "/governance-center", ClipboardCheck),
+    item("Risk register", "/risks", TriangleAlert),
+    item("Frameworks", "/frameworks", Library),
     item("Access rules", "/access-rules", Lock),
     item("Budgets", "/budgets", Wallet),
     item("Analytics query", "/analytics-query", Search),

@@ -75,6 +75,10 @@
      {
       "doc": "security/compliance-templates",
       "label": "Compliance templates"
+     },
+     {
+      "doc": "security/governance-and-evidence",
+      "label": "Governance and evidence"
      }
     ]
    },
