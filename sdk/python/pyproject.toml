@@ -17,8 +17,8 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://openproxyai.com"
-Documentation = "https://docs.openproxyai.com/integrations/python-sdk"
+Homepage = "https://openproxyai.com/?utm_source=pypi&utm_medium=project-links"
+Documentation = "https://docs.openproxyai.com/integrations/python-sdk?utm_source=pypi&utm_medium=project-links"
 Source = "https://github.com/Rayyan-Oumlil/OpenProxyAI/tree/main/sdk/python"
 
 [project.optional-dependencies]
