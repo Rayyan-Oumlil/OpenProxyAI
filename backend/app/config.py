@@ -145,6 +145,7 @@ class Settings(BaseSettings):
     PROMPT_INJECTION_SCORE_THRESHOLD: float = 0.85
     PROMPT_INJECTION_TIMEOUT_SECONDS: float = 2.0
     PROMPT_INJECTION_MIN_TEXT_LENGTH: int = 30
+    PROMPT_INJECTION_MODEL_DIR: str = ""  # a directory with model.onnx and tokenizer.json
 
     # ── Policy Engine ────────────────────────────────────────────────
     POLICY_ENFORCEMENT_MODE: str = "off"

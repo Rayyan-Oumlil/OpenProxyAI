@@ -10,6 +10,7 @@ import dataclasses
 import re
 import secrets
 import uuid
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import redis.asyncio as aioredis
@@ -18,12 +19,14 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
-from app.models.redteam import RedteamResult, RedteamRun
+from app.models.redteam import RedteamResult, RedteamRun, RedteamSuite
+from app.models.user import User
 from app.services import jobs, model_runner, tool_rules
 from app.services.dlp_engine import PATTERN_TIMEOUT_SECONDS
 from app.services.policy_service import PolicyConfig, policy_service, policy_store
 
 KIND = "redteam.run"
+WEEKLY_KIND = "redteam.weekly"
 PER_JOB = 5  # with the timeout below, one job stays well inside a job's time limit
 CALL_TIMEOUT_SECONDS = 40
 MAX_ANSWER_TOKENS = 1024
@@ -108,6 +111,40 @@ async def _attempt(db: AsyncSession, redis: aioredis.Redis, run: RedteamRun, att
 		detector=attack["detector"]["type"], stopped_by=stopped_by,
 	)
 	return result, outcome.cost_usd
+
+
+async def new_run(
+	db: AsyncSession, org_id: uuid.UUID, suite: RedteamSuite, *, model: str, system_prompt: str, variants: list[str], budget_cents: int,
+	user_id: uuid.UUID,
+) -> RedteamRun:
+	"""A queued run of the suite as it is now, and the job that will carry it out."""
+	run = RedteamRun(
+		id=uuid.uuid4(), org_id=org_id, suite_id=suite.id, model=model, system_prompt=system_prompt, variants=variants, attacks=suite.attacks,
+		state="queued", total=len(suite.attacks) * len(variants), budget_cents=budget_cents, spent_usd=0, created_by=user_id,
+		created_at=datetime.now(UTC).replace(tzinfo=None),
+	)
+	run.job_id = await jobs.enqueue(db, org_id, KIND, {"run_id": str(run.id)})
+	db.add(run)
+	await db.flush()
+	return run
+
+
+@jobs.handler(WEEKLY_KIND)
+async def run_weekly(db: AsyncSession, org_id: uuid.UUID, payload: dict) -> None:
+	"""Start this week's run and book the next one. A job of a schedule that was changed or turned off does nothing."""
+	suite = await db.get(RedteamSuite, uuid.UUID(payload["suite_id"]))
+	if suite is None or suite.org_id != org_id or not suite.schedule or suite.schedule["id"] != payload["schedule_id"]:
+		return
+	plan = suite.schedule
+	owner = await db.get(User, uuid.UUID(plan["by"]))
+	if owner is None or not owner.is_active:
+		suite.schedule = None  # nobody left to answer for what it spends
+		return
+	await new_run(
+		db, org_id, suite, model=plan["model"], system_prompt=plan["system_prompt"], variants=["plain"],
+		budget_cents=plan["budget_cents"], user_id=owner.id,
+	)
+	await jobs.enqueue(db, org_id, WEEKLY_KIND, payload, run_after=datetime.now(UTC) + timedelta(days=7))
 
 
 @jobs.handler(KIND)

@@ -1,6 +1,7 @@
 """Async ML-based prompt injection detector.
 
-Model: protectai/deberta-v3-base-prompt-injection (HuggingFace)
+Model: a local ONNX export when PROMPT_INJECTION_MODEL_DIR names one, else
+protectai/deberta-v3-base-prompt-injection through transformers when that is installed.
 Fallback: regex patterns from policy_service._INJECTION_PATTERNS
 
 Fail-open contract:
@@ -31,6 +32,11 @@ class PromptInjectionDetector:
 		self._model_loaded: bool = False
 		self._load_attempted: bool = False
 
+	@property
+	def engine(self) -> str:
+		"""What decides right now: "model", or "patterns" when none is loaded."""
+		return "model" if self._model_loaded else "patterns"
+
 	# ── Loading ───────────────────────────────────────────────────────────────
 
 	async def ensure_loaded(self) -> None:
@@ -45,7 +51,7 @@ class PromptInjectionDetector:
 				loop = asyncio.get_event_loop()
 				self._pipeline = await loop.run_in_executor(None, self._load_model_sync)
 				self._model_loaded = True
-				logger.info("Prompt injection ML model loaded: %s", _MODEL_ID)
+				logger.info("Prompt injection model loaded")
 			except Exception as exc:
 				logger.warning(
 					"Prompt injection ML model unavailable (%s); using regex fallback.",
@@ -55,6 +61,13 @@ class PromptInjectionDetector:
 
 	@staticmethod
 	def _load_model_sync() -> object:
+		from app.config import settings
+
+		if settings.PROMPT_INJECTION_MODEL_DIR:
+			from app.services.injection_onnx import OnnxClassifier
+
+			return OnnxClassifier(settings.PROMPT_INJECTION_MODEL_DIR)
+
 		from transformers import pipeline  # type: ignore[import-untyped]
 
 		return pipeline(

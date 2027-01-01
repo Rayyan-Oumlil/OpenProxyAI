@@ -50,6 +50,38 @@ describe("SecurityTestsPage", () => {
   });
 });
 
+describe("starter set and weekly run", () => {
+  it("adds the starter set", async () => {
+    serve(redteam);
+    const post = vi.spyOn(apiClient, "post").mockResolvedValue({});
+    renderScreen(<SecurityTestsPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Add the starter set" }));
+    await waitFor(() => expect(post).toHaveBeenCalledWith("/api/v1/redteam/suites/starter", {}, "t"));
+  });
+
+  it("schedules a suite every week instead of running it once", async () => {
+    serve(redteam);
+    const put = vi.spyOn(apiClient, "put").mockResolvedValue({});
+    renderScreen(<SecurityTestsPage />);
+    await screen.findByRole("option", { name: "Basics" });
+    fireEvent.change(screen.getByLabelText("Suite"), { target: { value: "s1" } });
+    fireEvent.change(screen.getByLabelText("Model"), { target: { value: "openai/gpt-4o-mini" } });
+    fireEvent.click(screen.getByLabelText("Repeat every week"));
+    fireEvent.click(screen.getByRole("button", { name: "Schedule the tests" }));
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith("/api/v1/redteam/suites/s1/schedule", { model: "openai/gpt-4o-mini", system_prompt: "", budget_cents: 50 }, "t"),
+    );
+  });
+
+  it("stops a weekly run", async () => {
+    serve({ ...redteam, "/api/v1/redteam/suites": [{ id: "s1", name: "Basics", attacks: [], schedule: { model: "openai/gpt-4o-mini", budget_cents: 50 } }] });
+    const del = vi.spyOn(apiClient, "del").mockResolvedValue({});
+    renderScreen(<SecurityTestsPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Stop the weekly run of Basics" }));
+    await waitFor(() => expect(del).toHaveBeenCalledWith("/api/v1/redteam/suites/s1/schedule", "t"));
+  });
+});
+
 describe("ReplayPage", () => {
   const replay = { id: "p1", rule: { name: "Project names" }, state: "done", eligible: 10, scanned: 10, matched: 3, created_at: "2027-01-01T10:00:00" };
 
