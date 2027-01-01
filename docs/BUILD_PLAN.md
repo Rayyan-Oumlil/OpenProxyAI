@@ -19,6 +19,8 @@ Work from the `feat/console-screens` branch: the new console screens are there a
 | Phase 10, coding agent gateway | On `main`, API not deployed; migration head `a1c2e3f4b5d6`. Claude Code (`/v1/messages`) and Codex (streamed `/v1/responses`) work against a fake provider, not yet against Anthropic or OpenAI. Tool rules have an API and no screen. See `docs/guides/coding-agents.md`. |
 | Phase 11, policy replay | On `main`, API not deployed; migration head `b2d3f4a5c6e7`. API only, no screen. Reads captured text, which only chat requests have. |
 | Phase 12, red teaming | On `main`, API not deployed; migration head `c3e4f5a6b7d8`. API only, no screen, no built-in attacks. Release gates wait for phase 7. |
+| Phase 7, release gates | First slice only: the prompt promotion gate can cap the eval run's cost and require a red team run of the same system prompt. Org-wide settings, not a `release_gates` table per target. |
+| Phase 7, automatic scoring | An evaluator grades a sample of captured requests; migration head `e5a6b7c8d9f0`. API only, no screen. |
 | Phase 5, agent control | Built: pause, sign-off, loop stop, daily limit; migration head `d4f5a6b7c8e9`. The Agents screen is connected and holds the tool-call approvals. Only MCP tool calls are counted. |
 
 ## Order

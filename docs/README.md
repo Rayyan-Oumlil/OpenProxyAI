@@ -13,6 +13,7 @@ OpenProxyAI is an enterprise LLM proxy between your organization and LLM provide
 | [3-minute walkthrough](./getting-started/walkthrough.md) | A scripted demo: PII blocked, budget stop, audit trace, MCP tool denied |
 | [Coding agents](./guides/coding-agents.md) | Send Claude Code through the gateway, with rules over its tool calls |
 | [Agents](./guides/agents.md) | Pause an agent, hold a tool call for approval, stop a loop |
+| [Automatic scoring](./guides/auto-scoring.md) | Have an evaluator grade a sample of live requests |
 | [Red teaming](./guides/red-teaming.md) | Attack your own models and prompts, and turn what gets through into a rule |
 | [SDKs](./guides/sdks.md) | Install and use the Python or TypeScript SDK |
 
