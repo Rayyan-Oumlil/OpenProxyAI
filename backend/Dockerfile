@@ -32,7 +32,7 @@ WORKDIR /app
 # Copy virtual env from builder
 COPY --from=builder /opt/venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
-COPY --from=builder /opt/models /opt/models
+COPY --from=builder --chown=appuser:appuser /opt/models /opt/models
 ENV EMBEDDINGS_CACHE_DIR=/opt/models
 
 # Copy application code
