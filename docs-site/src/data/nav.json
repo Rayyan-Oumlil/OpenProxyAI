@@ -214,6 +214,10 @@
       "label": "Webhooks"
      },
      {
+      "doc": "guides/dependency-map",
+      "label": "Dependency map and AI BOM"
+     },
+     {
       "doc": "guides/browser-and-editor-extensions",
       "label": "Browser and editor extensions"
      },

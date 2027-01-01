@@ -50,6 +50,7 @@ import {
   Wrench,
   Waypoints,
   type LucideIcon,
+  Network,
   TriangleAlert,
   Library,
   FileCode,
@@ -170,6 +171,7 @@ export const PRODUCTS: Product[] = [
     item("Security posture", "/posture", ShieldCheck),
     item("Agents", "/agents", Bot),
     item("Alert rules", "/alert-rules", BellRing),
+    item("Dependency map", "/dependency-map", Network),
   ]),
   product("conversation_intelligence", "Conversation Intelligence", "Intel", Star, [
     overview("conversation_intelligence"),

@@ -87,6 +87,21 @@ const assistantVersions = [
   { version: 1, note: "", published_by: "nina@northwind.example", created_at: "2026-12-20T10:00:00" },
 ];
 
+const part = (type: string, name: string, details: Record<string, string> = {}) => ({ id: `${type}:${name}`, type, name, details });
+const dependencyMap = {
+  nodes: [
+    part("agent", "claims-triage", { status: "active" }), part("api_key", "ci-pipeline"), part("assistant", "Claims helper", { status: "published" }),
+    part("model", "openai/gpt-6-luna", { registered: "yes", risk_rating: "medium" }), part("provider", "openai"),
+    part("tool", "claims__close", { status: "approved" }), part("mcp_server", "claims", { endpoint: "claims.internal" }), part("document", "claims-handbook.txt"),
+  ],
+  edges: ([
+    ["agent:claims-triage", "api_key:ci-pipeline", "configured"], ["api_key:ci-pipeline", "model:openai/gpt-6-luna", "observed"],
+    ["assistant:Claims helper", "model:openai/gpt-6-luna", "configured"], ["assistant:Claims helper", "document:claims-handbook.txt", "configured"],
+    ["model:openai/gpt-6-luna", "provider:openai", "configured"], ["agent:claims-triage", "tool:claims__close", "observed"],
+    ["tool:claims__close", "mcp_server:claims", "configured"],
+  ] as const).map(([source, target, seen]) => ({ source, target, seen })),
+};
+
 let shadowApps = [
   { app: "chatgpt", name: "ChatGPT", people: 31, visits: 412, personal_accounts: 0, status: "approved" },
   { app: "claude", name: "Claude", people: 11, visits: 96, personal_accounts: 0, status: "in_review" },
@@ -636,6 +651,9 @@ const ROUTES: Route[] = [
       validated_by: fields.validation_state === undefined ? a.validated_by : fields.validation_state === "validated" ? ME.email : null,
     } : a));
   }],
+  ["GET", /^\/api\/v1\/dependency-map$/, () => dependencyMap],
+  ["GET", /^\/api\/v1\/dependency-map\/bom$/, () =>
+    new Reply(json({ bomFormat: "CycloneDX", specVersion: "1.6", version: 1, components: dependencyMap.nodes.map((n) => ({ type: "application", "bom-ref": n.id, name: n.name })) }))],
   ...(complianceRoutes() as unknown as typeof ROUTES),
   ["GET", /^\/api\/v1\/shadow\/apps$/, () => ({
     apps: shadowApps, apps_found: shadowApps.length, not_approved: shadowApps.filter((a) => a.status === "not_approved").length, people_covered: 38, people_total: 42,
