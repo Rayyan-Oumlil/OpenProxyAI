@@ -61,6 +61,8 @@ class PolicyConfigRequest(BaseModel):
 	prompt_promotion_gate: bool | None = None
 	prompt_gate_min_pass_rate: float | None = Field(default=None, gt=0, le=1)
 	prompt_gate_min_items: int | None = Field(default=None, ge=1, le=100_000)
+	prompt_gate_max_cost_usd: float | None = Field(default=None, ge=0, le=1_000_000)  # null turns the limit off
+	prompt_gate_max_leaks: int | None = Field(default=None, ge=0, le=100_000)  # null turns the limit off
 	conversations_enabled: bool | None = None
 	allow_provider_response_state: bool | None = None
 	behavior_defaults: BehaviorDefaults | None = None
@@ -104,6 +106,8 @@ class PolicyConfigResponse(BaseModel):
 	prompt_promotion_gate: bool = False
 	prompt_gate_min_pass_rate: float = 0.8
 	prompt_gate_min_items: int = 10
+	prompt_gate_max_cost_usd: float | None = None
+	prompt_gate_max_leaks: int | None = None
 	conversations_enabled: bool = False
 	allow_provider_response_state: bool = False
 	behavior_defaults: dict = {}

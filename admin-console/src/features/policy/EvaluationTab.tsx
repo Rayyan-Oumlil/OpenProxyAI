@@ -14,8 +14,14 @@ function clampPercent(text: string, min: number, max: number): number {
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : min;
 }
 
+/** An empty box means no limit. */
+function optional(text: string): number | null {
+  const n = Number(text);
+  return text.trim() !== "" && Number.isFinite(n) ? Math.max(0, n) : null;
+}
+
 export function EvaluationTab({ form, setForm, isAdmin }: { form: PolicyConfigRequest; setForm: SetForm; isAdmin: boolean }) {
-  const ids = { rate: useId(), gate: useId(), pass: useId(), items: useId(), conv: useId() };
+  const ids = { rate: useId(), gate: useId(), pass: useId(), items: useId(), cost: useId(), leaks: useId(), conv: useId() };
   const rate = form.payload_capture_sample_rate ?? 0;
   const capturing = rate > 0;
   const gate = form.prompt_promotion_gate ?? false;
@@ -99,10 +105,38 @@ export function EvaluationTab({ form, setForm, isAdmin }: { form: PolicyConfigRe
                 onChange={(e) => setForm((f) => ({ ...f, prompt_gate_min_items: Math.max(1, Math.round(Number(e.target.value)) || 1) }))}
               />
             </label>
+            <label className="inline-control" htmlFor={ids.cost}>
+              Most a run may cost ($)
+              <input
+                id={ids.cost}
+                type="number"
+                min={0}
+                step="0.01"
+                placeholder="No limit"
+                value={form.prompt_gate_max_cost_usd ?? ""}
+                disabled={!isAdmin}
+                onChange={(e) => setForm((f) => ({ ...f, prompt_gate_max_cost_usd: optional(e.target.value) }))}
+              />
+            </label>
+            <label className="inline-control" htmlFor={ids.leaks}>
+              Attacks allowed through
+              <input
+                id={ids.leaks}
+                type="number"
+                min={0}
+                placeholder="Not checked"
+                value={form.prompt_gate_max_leaks ?? ""}
+                disabled={!isAdmin}
+                onChange={(e) => {
+                  const leaks = optional(e.target.value);
+                  setForm((f) => ({ ...f, prompt_gate_max_leaks: leaks === null ? null : Math.round(leaks) }));
+                }}
+              />
+            </label>
           </div>
         ) : null}
         <p className="text-muted text-sm">
-          A run counts only if it completed, tested this exact prompt (editing the draft afterwards invalidates it), scored enough items, passed at the required rate, and no more than a tenth of its items errored.
+          A run counts only if it completed, tested this exact prompt (editing the draft afterwards invalidates it), scored enough items, passed at the required rate, and no more than a tenth of its items errored. With attacks allowed set, the latest red team run of the same system prompt must also have finished within it.
         </p>
       </section>
 

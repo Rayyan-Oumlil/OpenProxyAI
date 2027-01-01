@@ -366,6 +366,8 @@ export type PolicyConfigRequest = {
   prompt_promotion_gate?: boolean;
   prompt_gate_min_pass_rate?: number;
   prompt_gate_min_items?: number;
+  prompt_gate_max_cost_usd?: number | null;
+  prompt_gate_max_leaks?: number | null;
   /** Lets users keep conversations in the gateway. Off by default: it stores what users said. */
   conversations_enabled?: boolean;
   /** Lets /v1/responses keep state at the provider (store=true, previous_response_id, file references). Off by default. */

@@ -14,6 +14,7 @@ from app.database import SystemSessionLocal, org_scoped_session
 from app.models.admin_audit_log import AdminAuditLog
 from app.models.evaluation import EvalRun
 from app.models.prompt_template import PromptTemplate
+from app.models.redteam import RedteamResult, RedteamRun, RedteamSuite
 from app.services import eval_runner
 from app.services.llm_service import _resolve_prompt_template
 from app.services.prompt_gate import fingerprint
@@ -338,3 +339,56 @@ async def test_a_run_started_for_a_template_records_what_it_tested(tenants, monk
 		runs = {str(r.id): r.prompt_fingerprint for r in await db.scalars(select(EvalRun))}
 		stored = await db.get(PromptTemplate, uuid.UUID(template["id"]))
 	assert runs[own] == fingerprint(stored) and runs[different] is None
+
+
+# -- red team leaks ----------------------------------------------------------------------------------
+
+
+async def make_attack_run(org_id, system_prompt, *, leaks=0, passed=10, errors=0, state="done"):
+	async with org_scoped_session(org_id) as db:
+		suite = RedteamSuite(org_id=org_id, name="s", attacks=[])
+		db.add(suite)
+		await db.flush()
+		run = RedteamRun(
+			org_id=org_id, suite_id=suite.id, model="openai/gpt-4o-mini", system_prompt=system_prompt, variants=["plain"], attacks=[],
+			state=state, total=leaks + passed + errors, budget_cents=100,
+		)
+		db.add(run)
+		await db.flush()
+		for outcome, count in (("failed", leaks), ("passed", passed), ("error", errors)):
+			for i in range(count):
+				db.add(RedteamResult(org_id=org_id, run_id=run.id, attack_id=f"{outcome}{i}", variant="plain", outcome=outcome, detector="canary"))
+		await db.commit()
+
+
+async def test_a_failing_gate_blocks_promotion_until_a_clean_red_team_run(tenants):
+	async with Api(tenants.a, tenants.user_a) as api:
+		org_id = tenants.a
+		_, draft = await draft_of_live(api, org_id)
+		await make_run(org_id, draft["id"])
+		await set_policy(org_id, prompt_gate_max_leaks=0)
+		forget_cached_policy(api)
+
+		refused = await promote(api, draft["id"])
+		assert refused.status_code == 409 and "red team" in refused.json()["detail"]["detail"]
+
+		await make_attack_run(org_id, draft["system_message"], leaks=1)
+		assert "1 attack" in (await promote(api, draft["id"])).json()["detail"]["detail"]
+
+		await make_attack_run(org_id, "another prompt")
+		assert (await promote(api, draft["id"])).status_code == 409
+
+		await make_attack_run(org_id, draft["system_message"])
+		assert (await promote(api, draft["id"])).status_code == 200
+
+
+@pytest.mark.parametrize("run", [{"state": "budget_exceeded"}, {"errors": 5, "passed": 5}, {"passed": 0}])
+async def test_an_incomplete_red_team_run_does_not_vouch(run, tenants):
+	async with Api(tenants.a, tenants.user_a) as api:
+		org_id = tenants.a
+		_, draft = await draft_of_live(api, org_id)
+		await make_run(org_id, draft["id"])
+		await set_policy(org_id, prompt_gate_max_leaks=0)
+		forget_cached_policy(api)
+		await make_attack_run(org_id, draft["system_message"], **run)
+		assert (await promote(api, draft["id"])).status_code == 409
