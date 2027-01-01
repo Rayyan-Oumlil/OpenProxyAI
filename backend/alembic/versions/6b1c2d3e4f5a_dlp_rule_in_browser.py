@@ -1,14 +1,14 @@
 """Data protection rules that the browser extension also checks.
 
 Revision ID: 6b1c2d3e4f5a
-Revises: 1a2b3c4d5e6f
+Revises: 8d2f0b5e3c71
 """
 
 import sqlalchemy as sa
 from alembic import op
 
 revision = "6b1c2d3e4f5a"
-down_revision = "1a2b3c4d5e6f"
+down_revision = "8d2f0b5e3c71"
 branch_labels = None
 depends_on = None
 
