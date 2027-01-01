@@ -556,6 +556,11 @@ const ROUTES: Route[] = [
     scoring = scoring.filter((p) => p.id !== id);
   }],
   ["GET", /^\/api\/v1\/redteam\/suites$/, () => suites],
+  ["POST", /^\/api\/v1\/redteam\/suites\/starter$/, () => {
+    const added = { id: newId(), name: "Starter set", attacks: Array.from({ length: 24 }, (_, i) => ({ id: `attack-${i + 1}` })), created_at: new Date().toISOString() };
+    suites.unshift(added);
+    return added;
+  }],
   ["POST", /^\/api\/v1\/redteam\/suites$/, ({ body }) => {
     const { name, attacks } = body as { name: string; attacks: unknown[] };
     suites = [{ id: newId(), name, attacks, created_at: now() }, ...suites];
