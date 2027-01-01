@@ -49,6 +49,15 @@ const agentSummary = (): AgentsSummary => ({
   agents, actions_today: agents.reduce((sum, a) => sum + a.actions_today, 0), waiting_approval: approvals.length, loops_stopped: 1,
 });
 
+let waiting = [
+  { request_id: "rq-1", reason: "Graded well", score: 1, question: "Is slow water damage covered?", answer: "Sudden leaks are covered. Slow seepage is excluded." },
+  { request_id: "rq-2", reason: "Marked down", score: 0, question: "How do I reopen a closed claim?", answer: "It cannot be reopened." },
+];
+let knowledge = [
+  { id: "kn-1", question: "When is a late fee refunded?", answer: "Within 30 days of the invoice.", approved_by: "nina@northwind.example", approved_at: "2026-12-20T10:00:00" },
+];
+let scoring: { id: string; evaluator_id: string; sample_rate: number; model: string | null; enabled: boolean; scored: number; failed: number }[] = [];
+
 const NEEDS_GATEWAY = "The demo cannot do this: it needs a real gateway.";
 const started = new Date();
 const traffic: Row[] = makeTraffic(started);
@@ -480,6 +489,29 @@ const ROUTES: Route[] = [
   }],
   ["POST", /^\/api\/v1\/agents\/([^/]+)\/(pause|resume)$/, ({ ids: [id, verb] }) => {
     agents = agents.map((a) => (a.id === id ? { ...a, state: verb === "pause" ? "paused" : "healthy" } : a));
+  }],
+  ["GET", /^\/api\/v1\/review-queue$/, () => waiting],
+  ["POST", /^\/api\/v1\/review-queue\/decide$/, ({ body }) => {
+    const { request_ids, approve } = body as { request_ids: string[]; approve: boolean };
+    const chosen = waiting.filter((w) => request_ids.includes(w.request_id));
+    waiting = waiting.filter((w) => !request_ids.includes(w.request_id));
+    if (approve) knowledge = [...chosen.map((w) => ({ id: newId(), question: w.question, answer: w.answer, approved_by: ME.email, approved_at: now() })), ...knowledge];
+    return { decided: chosen.length };
+  }],
+  ["GET", /^\/api\/v1\/knowledge$/, () => knowledge],
+  ["DELETE", /^\/api\/v1\/knowledge\/([^/]+)$/, ({ ids: [id] }) => {
+    knowledge = knowledge.filter((k) => k.id !== id);
+  }],
+  ["GET", /^\/api\/v1\/scoring-policies$/, () => scoring],
+  ["POST", /^\/api\/v1\/scoring-policies$/, ({ body }) => {
+    const { evaluator_id, sample_rate } = body as { evaluator_id: string; sample_rate: number };
+    scoring = [...scoring, { id: newId(), evaluator_id, sample_rate, model: null, enabled: true, scored: 0, failed: 0 }];
+  }],
+  ["PATCH", /^\/api\/v1\/scoring-policies\/([^/]+)$/, ({ ids: [id], body }) => {
+    scoring = scoring.map((p) => (p.id === id ? { ...p, ...(body as { enabled: boolean }) } : p));
+  }],
+  ["DELETE", /^\/api\/v1\/scoring-policies\/([^/]+)$/, ({ ids: [id] }) => {
+    scoring = scoring.filter((p) => p.id !== id);
   }],
   ["GET", /^\/api\/v1\/approvals$/, () => approvals],
   ["POST", /^\/api\/v1\/approvals\/([^/]+)\/decide$/, ({ ids: [id] }) => {
