@@ -16,7 +16,7 @@ from app.dependencies import CurrentUser, get_db, get_redis
 from app.models.assistant import Assistant, AssistantChunk, AssistantVersion
 from app.models.team import Team, team_members
 from app.services import assistants as service
-from app.services import dlp_engine, dlp_store, model_runner, prompt_gate
+from app.services import dlp_engine, dlp_store, prompt_gate
 from app.services.admin_audit_service import get_ip, log_admin_action
 from app.services.policy_service import policy_store
 from app.services.prompt_injection_service import injection_detector
@@ -301,19 +301,6 @@ async def versions(assistant_id: uuid.UUID, current_user: CurrentUser, db: Async
 	return list(rows.all())
 
 
-async def answer(
-	db: AsyncSession, redis: Redis, org_id: uuid.UUID, user_id: uuid.UUID, assistant: Assistant, snapshot: dict, messages: list[dict],
-) -> tuple[model_runner.RunOutcome, list[str]]:
-	"""One turn through the gateway: the organization's policy, routing, budget and logs apply."""
-	found = await service.passages(db, assistant.id, messages[-1]["content"])
-	outcome = await model_runner.run_prompt(
-		db=db, redis=redis, org_id=org_id, user_id=user_id, model=snapshot["model"], source="assistant",
-		messages=[{"role": "system", "content": service.prompt(snapshot["instructions"], found)}, *messages],
-		policy_config=await policy_store.load(org_id, db, redis), extra_metadata={"assistant_id": str(assistant.id)},
-	)
-	return outcome, list(dict.fromkeys(c.document for c in found))
-
-
 @router.post("/{assistant_id}/chat", response_model=ChatOut)
 async def chat(
 	assistant_id: uuid.UUID, body: ChatIn, current_user: CurrentUser, db: AsyncSession = Depends(get_db), redis: Redis = Depends(get_redis),
@@ -324,7 +311,7 @@ async def chat(
 		raise HTTPException(status_code=409, detail={"error": "not_published", "detail": "This assistant is not published."})
 	if not _in_audience(await _my_teams(db, current_user.id), live.snapshot["team_ids"]):
 		raise HTTPException(status_code=403, detail={"error": "not_for_you", "detail": "This assistant is for another team."})
-	outcome, sources = await answer(
+	outcome, sources = await service.answer(
 		db, redis, current_user.org_id, current_user.id, assistant, live.snapshot, [m.model_dump() for m in body.messages],
 	)
 	if outcome.error:

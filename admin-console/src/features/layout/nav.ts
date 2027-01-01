@@ -46,6 +46,7 @@ import {
   Users,
   Wallet,
   Webhook,
+  Workflow,
   Wrench,
   Waypoints,
   type LucideIcon,
@@ -190,6 +191,7 @@ export const PRODUCTS: Product[] = [
   ]),
   product("ai_factory", "AI Factory", "Factory", Factory, [
     item("Assistants", "/p/ai_factory", Bot),
+    item("Orchestrator", "/orchestrator", Workflow),
   ]),
   product("settings", "Settings", "Settings", Settings, [
     item("Organization", "/organization-settings", Building2),

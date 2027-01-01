@@ -5,8 +5,9 @@ The columns are the draft being edited. What people talk to is the newest versio
 
 import uuid
 from datetime import datetime
+from decimal import Decimal
 
-from sqlalchemy import ForeignKey, Integer, String, Text, UniqueConstraint, text
+from sqlalchemy import ForeignKey, Integer, Numeric, String, Text, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
@@ -49,3 +50,19 @@ class AssistantChunk(UUIDPrimaryKeyMixin, Base):
 	document: Mapped[str] = mapped_column(String(200), nullable=False)
 	position: Mapped[int] = mapped_column(Integer, nullable=False)
 	text: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class Orchestration(UUIDPrimaryKeyMixin, Base):
+	"""One job across several assistants, and how far it got."""
+
+	__tablename__ = "orchestrations"
+
+	org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
+	task: Mapped[str] = mapped_column(Text, nullable=False)
+	steps: Mapped[list] = mapped_column(JSONB, nullable=False)
+	state: Mapped[str] = mapped_column(String(20), nullable=False)
+	budget_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), nullable=False)
+	spent_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), nullable=False, server_default=text("0"))
+	error: Mapped[str | None] = mapped_column(String(500))
+	created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+	created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)

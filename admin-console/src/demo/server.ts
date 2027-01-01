@@ -504,6 +504,7 @@ function dlpOverview(period: number) {
 const ROUTES: Route[] = [
   ["GET", /^\/api\/v1\/auth\/me$/, () => ME],
   ["GET", /^\/api\/v1\/assistants$/, () => assistants],
+  ["GET", /^\/api\/v1\/orchestrations$/, () => [{ id: "job-1", task: "Summarise claim 4471 and draft a reply.", state: "approval", budget_usd: 1, spent_usd: 0.0021, error: null, created_at: "2026-12-31T15:00:00", steps: [{ name: "Claims helper", needs_approval: false, state: "done", output: "Water damage, reported on 12 December, not yet paid.", approved_by: null }, { name: "Claims helper", needs_approval: true, state: "waiting", output: null, approved_by: null }] }]],
   ["GET", /^\/api\/v1\/tool-rules$/, () => [{ id: "tool-1", name: "No refunds by an agent", tool_pattern: "payments__refund*", argument_pattern: "", action: "block", enabled: true, version: 1 }]],
   ["GET", /^\/api\/v1\/dlp\/discovery\/files$/, () => [{ id: "file-1", name: "staff-list.csv", source: "upload", sensitive_types: ["EMAIL_ADDRESS", "PHONE_NUMBER"], risk: "medium", scanned_at: "2026-12-30T09:00:00" }]],
   ["GET", /^\/api\/v1\/dlp\/retrieval-checks$/, () => ({ days: 30, by_reason: { hidden_instruction: 2, not_for_this_reader: 5 }, recent: [{ chunk_id: "handbook-12", reason: "not_for_this_reader", created_at: "2026-12-31T16:20:00" }] })],

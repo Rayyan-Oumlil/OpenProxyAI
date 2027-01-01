@@ -39,6 +39,7 @@ const ToolRulesPage = lazy(() => import("./features/dlp/ToolRulesPage").then((m)
 const InvestigatePage = lazy(() => import("./features/redteam/InvestigatePage").then((m) => ({ default: m.InvestigatePage })));
 const DiscoveryPage = lazy(() => import("./features/dlp/DiscoveryPage").then((m) => ({ default: m.DiscoveryPage })));
 const RetrievalPage = lazy(() => import("./features/dlp/RetrievalPage").then((m) => ({ default: m.RetrievalPage })));
+const OrchestratorPage = lazy(() => import("./features/factory/OrchestratorPage").then((m) => ({ default: m.OrchestratorPage })));
 const AssistantsPage = lazy(() => import("./features/factory/AssistantsPage").then((m) => ({ default: m.AssistantsPage })));
 const AccessRulesPage = lazy(() => import("./features/shadow/AccessRulesPage").then((m) => ({ default: m.AccessRulesPage })));
 const ReportsPage = lazy(() => import("./features/detection/ReportsPage").then((m) => ({ default: m.ReportsPage })));
@@ -137,6 +138,7 @@ export function App() {
             <Route path="ai-apps" element={<AiAppsPage />} />
             <Route path="access-rules" element={<AccessRulesPage />} />
             <Route path="p/ai_factory" element={<AssistantsPage />} />
+            <Route path="orchestrator" element={<OrchestratorPage />} />
             <Route path="data-discovery" element={<DiscoveryPage />} />
             <Route path="investigate" element={<InvestigatePage />} />
             <Route path="tool-rules" element={<ToolRulesPage />} />
