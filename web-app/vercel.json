@@ -2,6 +2,13 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "cleanUrls": true,
+  "redirects": [
+    { "source": "/product", "destination": "/platform", "permanent": true },
+    { "source": "/providers", "destination": "/integrations", "permanent": true },
+    { "source": "/fr/product", "destination": "/fr/platform", "permanent": true },
+    { "source": "/fr/providers", "destination": "/fr/integrations", "permanent": true }
+  ],
   "headers": [
     {
       "source": "/(.*)",
