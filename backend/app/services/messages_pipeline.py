@@ -48,6 +48,14 @@ def model_name(model: str) -> str:
 	return name
 
 
+def _session_id(request: Request) -> str | None:
+	"""One task reads as one trace: our own header, or the one Claude Code sends."""
+	if own := ls._parse_session_id_header(request):
+		return own
+	agent = (request.headers.get("x-claude-code-session-id") or "").strip()
+	return agent if agent and len(agent) <= 64 and agent.isprintable() else None
+
+
 def estimate_input_tokens(text: str) -> int:
 	return len(text) // 4 + 1
 
@@ -185,7 +193,7 @@ async def _open(call: _Call, db: AsyncSession, body: dict[str, Any], http_reques
 		raise HTTPException(status_code=503, detail="The Messages route needs an Anthropic API key. A Claude subscription cannot serve it.")
 
 	async def send(api_key: str) -> Any:
-		return await upstream.send(api_key, body, http_request.headers.get("anthropic-version"), http_request.headers.get("anthropic-beta"))
+		return await upstream.send(api_key, body, http_request.headers.get("anthropic-version"), http_request.headers.get("anthropic-beta"), http_request.url.query)
 
 	with call.timer.stage("upstream"):
 		opened, fallbacks, call.provider_key_id = await ls.llm_service._execute_with_fallback(keys, send, call.model, tag=" (messages)", redis=call.redis)
@@ -308,7 +316,7 @@ async def serve_messages(
 		call = _Call(
 			redis=redis, user=user, api_key=api_key, request_id=request_id, background_tasks=background_tasks, model=f"{PROVIDER}/{name}",
 			timer=timer_for_request(http_request, start), start=start, labels=ls._parse_labels(http_request),
-			session_id=ls._parse_session_id_header(http_request),
+			session_id=_session_id(http_request),
 			team_id=getattr(api_key, "team_id", None) or ls._parse_team_id(http_request),
 		)
 		body, config, refusal = await _admit(call, request, db, http_request)

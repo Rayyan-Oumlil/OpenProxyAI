@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from tests.e2e.conftest import fetch_request_logs, upstream_calls
+from tests.e2e.conftest import admin_headers, fetch_request_logs, upstream_calls
 from tests.e2e.test_dlp_enforcement_e2e import _incidents, _rule
 
 pytestmark = pytest.mark.e2e
@@ -174,3 +174,21 @@ def _rule_secrets(tenant, action: str) -> None:
 		"INSERT INTO dlp_rules (id, org_id, name, kind, config, action, applies_to) VALUES (:i, :o, 'Secrets', 'builtin', CAST(:c AS jsonb), :a, 'prompts')",
 		i=uuid.uuid4(), o=tenant.org_id, c=json.dumps({"detector": "secrets"}), a=action,
 	)
+
+
+def test_a_coding_agents_session_groups_its_requests(e2e_client, tenant):
+	for _ in range(2):
+		assert _send(e2e_client, tenant, headers={"X-Claude-Code-Session-Id": "9f03bd59-task"}).status_code == 200
+	_send(e2e_client, tenant)
+
+	page = e2e_client.get("/api/v1/analytics/logs?session_id=9f03bd59-task", headers=admin_headers(e2e_client, tenant))
+
+	assert page.status_code == 200, page.text
+	assert len(page.json()["items"]) == 2
+
+
+def test_the_query_the_client_asked_with_reaches_the_provider(e2e_client, tenant, upstream):
+	response = e2e_client.post("/v1/messages?beta=true", headers={"x-api-key": tenant.api_key}, json={"model": MODEL, "max_tokens": 5, "messages": [{"role": "user", "content": "hi"}]})
+
+	assert response.status_code == 200, response.text
+	assert upstream_calls(upstream)[-1]["query"] == "beta=true"

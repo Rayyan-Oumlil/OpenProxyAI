@@ -21,7 +21,7 @@ class UpstreamError(Exception):
 		self.body = body
 
 
-async def send(api_key: str, body: dict[str, Any], version: str | None, beta: str | None) -> tuple[httpx.AsyncClient, httpx.Response]:
+async def send(api_key: str, body: dict[str, Any], version: str | None, beta: str | None, query: str = "") -> tuple[httpx.AsyncClient, httpx.Response]:
 	"""An open response the caller must close (``close``). A refusal is raised, already closed."""
 	headers = {"x-api-key": api_key, "anthropic-version": version or DEFAULT_VERSION, "content-type": "application/json"}
 	if beta:
@@ -29,7 +29,7 @@ async def send(api_key: str, body: dict[str, Any], version: str | None, beta: st
 	client = httpx.AsyncClient(timeout=_TIMEOUT)
 	try:
 		base = (os.environ.get("ANTHROPIC_API_BASE") or DEFAULT_BASE).rstrip("/")
-		response = await client.send(client.build_request("POST", f"{base}/v1/messages", json=body, headers=headers), stream=True)
+		response = await client.send(client.build_request("POST", f"{base}/v1/messages" + (f"?{query}" if query else ""), json=body, headers=headers), stream=True)
 		if response.status_code >= 300:
 			await response.aread()
 			try:

@@ -208,7 +208,7 @@ def create_app() -> FastAPI:
         body = await request.json()
         calls.append({
             "path": "/v1/messages", "authorization": request.headers.get("x-api-key"), "body": body,
-            "beta": request.headers.get("anthropic-beta"), "version": request.headers.get("anthropic-version"),
+            "beta": request.headers.get("anthropic-beta"), "version": request.headers.get("anthropic-version"), "query": request.url.query,
         })
         if body["model"] == "claude-too-long":
             return JSONResponse({"type": "error", "error": {"type": "invalid_request_error", "message": "prompt is too long"}}, status_code=400)
