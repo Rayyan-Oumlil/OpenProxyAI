@@ -47,7 +47,7 @@ function OpenCase({ id }: { id: string }) {
           <>
             {send.isError ? <p role="alert">{send.error instanceof Error ? send.error.message : "That did not work"}</p> : null}
             <Panel title={c.title}>
-              <div className="composer__row">
+              <div className="row-actions">
                 {subjects.map((d) => {
                   const response = d.subject_type === "user" ? null : RESPONSES[d.subject_type];
                   return response ? (
