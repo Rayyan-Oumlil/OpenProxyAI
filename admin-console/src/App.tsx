@@ -35,6 +35,9 @@ const CasesPage = lazy(() => import("./features/detection/CasesPage").then((m) =
 const BaselinesPage = lazy(() => import("./features/detection/BaselinesPage").then((m) => ({ default: m.BaselinesPage })));
 const PosturePage = lazy(() => import("./features/posture/PosturePage").then((m) => ({ default: m.PosturePage })));
 const GovernancePage = lazy(() => import("./features/posture/GovernancePage").then((m) => ({ default: m.GovernancePage })));
+const PolicyFilePage = lazy(() => import("./features/policy/PolicyFilePage").then((m) => ({ default: m.PolicyFilePage })));
+const RisksPage = lazy(() => import("./features/compliance/RisksPage").then((m) => ({ default: m.RisksPage })));
+const FrameworksPage = lazy(() => import("./features/compliance/FrameworksPage").then((m) => ({ default: m.FrameworksPage })));
 const AiAppsPage = lazy(() => import("./features/shadow/AiAppsPage").then((m) => ({ default: m.AiAppsPage })));
 const ToolRulesPage = lazy(() => import("./features/dlp/ToolRulesPage").then((m) => ({ default: m.ToolRulesPage })));
 const InvestigatePage = lazy(() => import("./features/redteam/InvestigatePage").then((m) => ({ default: m.InvestigatePage })));
@@ -149,6 +152,9 @@ export function App() {
             <Route path="rag-protection" element={<RetrievalPage />} />
             <Route path="posture" element={<PosturePage />} />
             <Route path="governance-center" element={<GovernancePage />} />
+            <Route path="policy-file" element={<PolicyFilePage />} />
+            <Route path="risks" element={<RisksPage />} />
+            <Route path="frameworks" element={<FrameworksPage />} />
             <Route path="p/aidr" element={<AlertsPage />} />
             <Route path="cases" element={<CasesPage />} />
             <Route path="cases/:id" element={<CasesPage />} />

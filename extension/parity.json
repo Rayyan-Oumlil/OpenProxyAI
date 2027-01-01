@@ -1,0 +1,25 @@
+{
+  "rules": [
+    { "id": "words", "name": "Project names", "kind": "words", "config": { "words": ["Project Falcon", "Orion", "café noir"] }, "action": "block" },
+    { "id": "regex", "name": "Claim numbers", "kind": "regex", "config": { "pattern": "C-[0-9]{4}\\b" }, "action": "warn" },
+    { "id": "pii", "name": "Personal data", "kind": "builtin", "config": { "detector": "pii" }, "action": "block" }
+  ],
+  "cases": [
+    { "text": "how do I bake bread", "matches": [] },
+    { "text": "the project falcon budget", "matches": ["words"] },
+    { "text": "Orionis is a star", "matches": [] },
+    { "text": "meet at Café Noir.", "matches": ["words"] },
+    { "text": "Pro\u200bject Falcon", "matches": ["words"] },
+    { "text": "Project Fal\u00adcon", "matches": ["words"] },
+    { "text": "reopen C-1042 please", "matches": ["regex"] },
+    { "text": "c-1042 is lowercase", "matches": [] },
+    { "text": "write to jane.doe@example.com", "matches": ["pii"] },
+    { "text": "write to ｊａｎｅ@example.com", "matches": ["pii"] },
+    { "text": "SSN 536-90-4399", "matches": ["pii"] },
+    { "text": "SSN 000-12-3456 and 536-90 4399", "matches": [] },
+    { "text": "card 4111 1111 1111 1111 expires soon", "matches": ["pii"] },
+    { "text": "order 4111 1111 1111 1112", "matches": [] },
+    { "text": "ref 12 4111111111111111 end", "matches": ["pii"] },
+    { "text": "Orion, C-2000, bob@example.org", "matches": ["words", "regex", "pii"] }
+  ]
+}

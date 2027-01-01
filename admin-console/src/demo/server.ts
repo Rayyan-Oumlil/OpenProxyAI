@@ -6,6 +6,8 @@ import type {
 } from "../api/types";
 import type { Agent, AgentsSummary, Approval } from "../features/agents/types";
 import type { CreateMcpServerRequest } from "../features/mcp/types";
+import { complianceRoutes, type DemoAsset } from "./compliance";
+import { identityRoutes } from "./identity";
 import { ME, makeRecords, type Records } from "./records";
 import { cacheReport, overview, policyReport, runQuery, type Line, type Names, type QuerySpec } from "./reports";
 import { cleared, preview, refusal } from "./rules";
@@ -72,9 +74,9 @@ let alerts = [
 ];
 let cases: { id: string; title: string; severity: string; state: string; opened_at: string; closed_at: string | null; alerts: number; events: { at: string; actor: string; text: string }[] }[] = [];
 
-let assets = [
-  { asset_type: "model", asset_id: "model-1", name: "openai/gpt-6-luna", owner: "nina@northwind.example" as string | null, review_by: "2027-03-01" as string | null },
-  { asset_type: "api_key", asset_id: "key-ci", name: "ci-pipeline", owner: null, review_by: null },
+let assets: DemoAsset[] = [
+  { asset_type: "model", asset_id: "model-1", name: "openai/gpt-6-luna", owner: "nina@northwind.example", review_by: "2027-03-01", purpose: "Draft answers to policy holders", risk_rating: "medium", risk_assessed: true, validation_state: "in_validation", validated_by: null },
+  { asset_type: "api_key", asset_id: "key-ci", name: "ci-pipeline", owner: null, review_by: null, purpose: "", risk_rating: null, risk_assessed: false, validation_state: "not_validated", validated_by: null },
 ];
 
 const assistants = [
@@ -471,9 +473,9 @@ function alertList() {
   return { headline, rules: alertRules };
 }
 
-type DemoDlpRule = { id: string; name: string; kind: string; config: object; applies_to: string; action: string; enabled: boolean };
+type DemoDlpRule = { id: string; name: string; kind: string; config: object; applies_to: string; action: string; enabled: boolean; in_browser?: boolean };
 let dlpRules: DemoDlpRule[] = [
-  { id: "d1", name: "Client names", kind: "words", config: { words: ["Northwind", "Contoso"] }, applies_to: "prompts", action: "mask", enabled: true },
+  { id: "d1", name: "Client names", kind: "words", config: { words: ["Northwind", "Contoso"] }, applies_to: "prompts", action: "mask", enabled: true, in_browser: true },
   { id: "d2", name: "Secrets", kind: "builtin", config: { detector: "secrets" }, applies_to: "both", action: "block", enabled: true },
 ];
 const incidentStates = new Map<string, string>();
@@ -544,6 +546,11 @@ const ROUTES: Route[] = [
     const { name, purpose } = body as { name: string; purpose: string };
     agents = [...agents, { id: newId(), name, purpose, owner: ME.email, privileges: "", tool_servers: 0, actions_today: 0, state: "new" }];
   }],
+  ["PATCH", /^\/api\/v1\/agents\/([^/]+)$/, ({ ids: [id], body }) => {
+    const { limits } = body as { limits?: Agent["limits"] };
+    agents = agents.map((a) => (a.id === id ? { ...a, limits: limits ?? a.limits } : a));
+  }],
+  ...(identityRoutes() as unknown as typeof ROUTES),
   ["POST", /^\/api\/v1\/agents\/([^/]+)\/(pause|resume)$/, ({ ids: [id, verb] }) => {
     agents = agents.map((a) => (a.id === id ? { ...a, state: verb === "pause" ? "paused" : "healthy" } : a));
   }],
@@ -637,12 +644,17 @@ const ROUTES: Route[] = [
   ["GET", /^\/api\/v1\/posture\/analytics$/, () => ({ stopped_by_reason: [{ reason: "pii_detected", count: 41 }, { reason: "blocked_keyword", count: 17 }], stopped_per_day: Array(30).fill(2) })],
   ["GET", /^\/api\/v1\/governance\/assets$/, () => assets],
   ["PUT", /^\/api\/v1\/governance\/reviews$/, ({ body }) => {
-    const { asset_id, review_by } = body as { asset_id: string; review_by: string };
-    assets = assets.map((a) => (a.asset_id === asset_id ? { ...a, review_by, owner: ME.email } : a));
+    const { asset_id, ...fields } = body as { asset_id: string; asset_type: string; risk_rating?: string; validation_state?: string };
+    assets = assets.map((a) => (a.asset_id === asset_id ? {
+      ...a, ...fields, owner: a.owner ?? ME.email,
+      risk_assessed: a.risk_assessed || !!fields.risk_rating,
+      validated_by: fields.validation_state === undefined ? a.validated_by : fields.validation_state === "validated" ? ME.email : null,
+    } : a));
   }],
   ["GET", /^\/api\/v1\/dependency-map$/, () => dependencyMap],
   ["GET", /^\/api\/v1\/dependency-map\/bom$/, () =>
     new Reply(json({ bomFormat: "CycloneDX", specVersion: "1.6", version: 1, components: dependencyMap.nodes.map((n) => ({ type: "application", "bom-ref": n.id, name: n.name })) }))],
+  ...(complianceRoutes() as unknown as typeof ROUTES),
   ["GET", /^\/api\/v1\/shadow\/apps$/, () => ({
     apps: shadowApps, apps_found: shadowApps.length, not_approved: shadowApps.filter((a) => a.status === "not_approved").length, people_covered: 38, people_total: 42,
   })],
@@ -665,7 +677,7 @@ const ROUTES: Route[] = [
     return rule;
   }],
   ["PATCH", /^\/api\/v1\/dlp\/rules\/([^/]+)$/, ({ ids: [id], body }) => {
-    dlpRules = dlpRules.map((rule) => (rule.id === id ? { ...rule, ...(body as { enabled: boolean }) } : rule));
+    dlpRules = dlpRules.map((rule) => (rule.id === id ? { ...rule, ...(body as Partial<DemoDlpRule>) } : rule));
     return dlpRules.find((rule) => rule.id === id);
   }],
   ["DELETE", /^\/api\/v1\/dlp\/rules\/([^/]+)$/, ({ ids: [id] }) => {

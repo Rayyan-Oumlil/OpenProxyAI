@@ -75,6 +75,14 @@
      {
       "doc": "security/compliance-templates",
       "label": "Compliance templates"
+     },
+     {
+      "doc": "security/governance-and-evidence",
+      "label": "Governance and evidence"
+     },
+     {
+      "doc": "security/agent-identities-and-policy",
+      "label": "Agent identities and policy as code"
      }
     ]
    },
@@ -208,6 +216,10 @@
      {
       "doc": "guides/dependency-map",
       "label": "Dependency map and AI BOM"
+     },
+     {
+      "doc": "guides/browser-and-editor-extensions",
+      "label": "Browser and editor extensions"
      },
      {
       "doc": "guides/policy-plugins",

@@ -27,6 +27,8 @@ _POLICY: Final[dict[str, str]] = {
 	"blocked_keyword": "This request contains wording that your organization's policy does not allow.",
 	"pii_detected": "This request appears to contain personal or sensitive data that your organization's policy does not allow to be sent.",
 	"dlp_blocked": "This request contains something one of your organization's data protection rules does not allow.",
+	"attribute_rule": "An access rule set up by your organization does not allow this for you right now.",
+	"credential_scope": "This agent credential does not cover what was asked.",
 	"tool_blocked": "A tool in this request is not allowed by your organization's policy.",
 	"tool_not_allowed": "A tool in this request is not allowed by your organization's policy.",
 	"tool_taint_forced_sink": "A tool with side effects cannot be used right after untrusted tool output.",

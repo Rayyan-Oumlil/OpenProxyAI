@@ -22,6 +22,8 @@ class DlpRule(UUIDPrimaryKeyMixin, Base):
 	action: Mapped[str] = mapped_column(String(10), nullable=False, server_default="monitor")
 	enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
 	version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
+	# Also sent to the browser extension, which then holds the rule's words or pattern on people's computers.
+	in_browser: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
 	created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
 	created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
 	updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now(), nullable=False)

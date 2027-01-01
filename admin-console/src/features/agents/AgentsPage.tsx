@@ -13,6 +13,7 @@ import type { Column } from "../../components/ui/DataTable";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { formatNumber } from "../../lib/utils";
 import { useAuth } from "../../state/AuthContext";
+import { Identities } from "./Identities";
 import type { Agent, AgentsSummary, Approval } from "./types";
 
 export const AGENTS_PATH = "/api/v1/agents";
@@ -180,6 +181,7 @@ export function AgentsPage() {
         )}
       </Loaded>
       <Waiting />
+      <Identities agents={summary.data?.agents ?? []} />
       <Panel title="Register an agent">
         <Register />
       </Panel>
