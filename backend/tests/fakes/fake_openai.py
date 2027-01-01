@@ -136,6 +136,35 @@ def _tool_call_reply(model: str, stream: bool) -> Response:
     return StreamingResponse(iter(chunks), media_type="text/event-stream")
 
 
+async def _responses_sse(body: dict[str, Any]) -> AsyncIterator[str]:
+    """The Responses API's stream: echoes the last user text; "[tool]" in it answers with an exec_command call."""
+    last = next((i for i in reversed(body["input"]) if i.get("role") == "user"), {})
+    said = " ".join(part.get("text", "") for part in last.get("content") or [])
+    base = {"id": "resp_fake", "object": "response", "created_at": 1, "model": body["model"]}
+    yield _event("response.created", response={**base, "status": "in_progress", "output": []})
+    if "[tool]" in said and not any(i.get("type") == "function_call_output" for i in body["input"]):
+        arguments = json.dumps({"cmd": said.split("[tool]", 1)[1].strip()})
+        item = {"type": "function_call", "id": "fc_1", "call_id": "call_1", "name": "exec_command", "arguments": arguments, "status": "completed"}
+        yield _event("response.output_item.added", output_index=0, item={**item, "arguments": ""})
+        yield _event("response.function_call_arguments.delta", output_index=0, item_id="fc_1", delta=arguments)
+    else:
+        text = f"echo: {said}"
+        part = {"type": "output_text", "text": text, "annotations": []}
+        item = {"type": "message", "id": "msg_1", "role": "assistant", "status": "completed", "content": [part]}
+        where = {"output_index": 0, "content_index": 0, "item_id": "msg_1"}
+        yield _event("response.output_item.added", output_index=0, item={**item, "content": []})
+        yield _event("response.content_part.added", **where, part={**part, "text": ""})
+        for piece in (text[:3], text[3:]):
+            yield _event("response.output_text.delta", **where, delta=piece)
+        yield _event("response.output_text.done", **where, text=text)
+        yield _event("response.content_part.done", **where, part=part)
+    if "[cut]" in said:  # the connection ends with the item unfinished
+        return
+    yield _event("response.output_item.done", output_index=0, item=item)
+    usage = {"input_tokens": 1200, "output_tokens": 50, "total_tokens": 1250, "input_tokens_details": {"cached_tokens": 1000}}
+    yield _event("response.completed", response={**base, "status": "completed", "output": [item], "usage": usage})
+
+
 def create_app() -> FastAPI:
     app = FastAPI()
     calls: list[dict[str, Any]] = []
@@ -224,6 +253,8 @@ def create_app() -> FastAPI:
     async def responses(request: Request) -> dict[str, Any]:
         body = await request.json()
         calls.append({"path": "/v1/responses", "authorization": request.headers.get("authorization"), "body": body})
+        if body.get("stream"):
+            return StreamingResponse(_responses_sse(body), media_type="text/event-stream")
         if body.get("model") == "tool-call":
             return {
                 "id": "resp_fake", "object": "response", "created_at": 1, "status": "completed", "model": "tool-call",

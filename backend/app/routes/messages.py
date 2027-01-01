@@ -9,7 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.dependencies import get_current_user_from_api_key, get_db, get_redis, get_request_id
 from app.schemas.messages import MessagesRequest
 from app.services import messages_shape as shape
-from app.services.messages_pipeline import estimate_input_tokens, serve_messages
+from app.services.messages_pipeline import serve_messages
+from app.services.passthrough import estimate_input_tokens
 
 router = APIRouter(tags=["Proxy"])
 

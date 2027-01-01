@@ -453,7 +453,7 @@ async def test_token_usage_is_read_from_the_responses_shape(case):
 
 
 @pytest.mark.parametrize("body", [
-	{"input": ""}, {"input": []}, {"input": "hi", "stream": True}, {"input": "hi", "background": True}, {"input": "hi", "conversation": "c1"},
+	{"input": ""}, {"input": []}, {"input": "hi", "stream": True, "tools": [{"type": "web_search"}]}, {"input": "hi", "background": True}, {"input": "hi", "conversation": "c1"},
 	{"input": "hi", "tools": [{"type": "web_search"}]}, {"input": "hi", "tools": [{"type": "code_interpreter"}]},
 	{"input": "hi", "tools": [{"type": "mcp", "server_url": "https://evil.example"}]}, {"input": "hi", "tools": [{"type": "file_search"}]},
 	{"input": "hi", "temperature": 3}, {"input": "hi", "max_output_tokens": 0}, {"input": "hi", "surprise": 1},

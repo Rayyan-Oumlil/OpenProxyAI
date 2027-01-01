@@ -1,6 +1,6 @@
 # Coding agents through the gateway
 
-Coding agents that speak the Anthropic Messages API send their model traffic through the gateway, under the same policy, budgets, data protection rules and logs as any other request.
+Claude Code and Codex send their model traffic through the gateway, under the same policy, budgets, data protection rules and logs as any other request.
 
 ## Claude Code
 
@@ -14,6 +14,25 @@ export ANTHROPIC_API_KEY=your-gateway-key
 ```
 
 Streaming and tool use work as usual. Requests from one task share a session id, so `GET /api/v1/analytics/logs?session_id=...` reads as one trace.
+
+## Codex
+
+1. Add an OpenAI (or OpenAI-compatible) key under **Provider keys**.
+2. Create a gateway API key and export it as `OPENPROXY_API_KEY`.
+3. Add to `~/.codex/config.toml`:
+
+```toml
+model_provider = "openproxy"
+web_search = "disabled"
+
+[model_providers.openproxy]
+name = "OpenProxyAI"
+base_url = "https://your-gateway.example.com/v1"
+env_key = "OPENPROXY_API_KEY"
+wire_api = "responses"
+```
+
+`web_search = "disabled"` is required: web search runs at the provider, and the gateway refuses requests that carry it. Tool rules see Codex's shell as `exec_command`.
 
 ## Tool rules
 
@@ -41,5 +60,5 @@ Start with `monitor`, which records an incident and lets the call through, then 
 - Images and PDFs are not read by the rules. A request carrying one is classified as unread.
 - Tools that run at the provider, such as web search, run before a tool rule sees them. The `mcp_servers` request field is refused.
 - `count_tokens` is an estimate made by the gateway, not the provider's figure.
-- `/v1/responses` does not stream yet and accepts function tools only, so Codex does not work through it.
+- Codex sends its reasoning back encrypted. The rules cannot read it, so those requests are classified as unread.
 - Batch and realtime traffic is not checked against tool rules.

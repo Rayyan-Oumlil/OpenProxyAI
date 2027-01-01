@@ -17,6 +17,7 @@ from app.services.model_listing import available_models
 from app.schemas.modalities import MAX_AUDIO_BYTES, ImageRequest, RerankRequest, ResponsesRequest, SpeechRequest, TranscriptionRequest
 from app.services.modalities import EMBEDDINGS, IMAGES, RERANK, RESPONSES, TRANSCRIPTION, speech_modality
 from app.services.modality_pipeline import run_modality
+from app.services.responses_stream import serve_responses_stream
 
 router = APIRouter(tags=["Proxy"])
 
@@ -219,4 +220,14 @@ async def responses(
     redis: Redis = Depends(get_redis),
     request_id: str = Depends(get_request_id),
 ):
-    return await _serve(RESPONSES, request, http_request, background_tasks, auth, db, redis, request_id)
+    if not request.stream:
+        return await _serve(RESPONSES, request, http_request, background_tasks, auth, db, redis, request_id)
+    user, api_key = auth
+    try:
+        normalized_request_id = uuid.UUID(request_id)
+    except (TypeError, ValueError):
+        normalized_request_id = uuid.uuid4()
+    return await serve_responses_stream(
+        request, db=db, redis=redis, user=user, api_key=api_key, request_id=normalized_request_id, background_tasks=background_tasks,
+        http_request=http_request,
+    )
