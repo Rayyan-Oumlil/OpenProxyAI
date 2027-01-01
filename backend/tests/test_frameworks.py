@@ -11,7 +11,7 @@ FULL = Facts(
 	assets=3, assets_owned=3, assets_purposed=3, assets_rated=3, assets_validated=3, assets_review_current=3,
 	risks=2, open_risks=1, open_risks_current=1, requests_30d=10, admin_actions=5, retention_days=365,
 	enforcing=True, injection_check=True, answer_check=True, data_check=True, model_control="enforce",
-	agents=1, agents_limited=1, agents_signed_off=1, keys=2, keys_expiring=2, redteam_runs_90d=1, eval_runs_90d=1,
+	agents=1, agents_short_lived=1, agents_limited=1, agents_signed_off=1, keys=2, keys_expiring=2, redteam_runs_90d=1, eval_runs_90d=1,
 	alert_rules=1, cases=1, stale_cases=0, company_budget=True, tool_servers=1, tools_unapproved=0,
 )
 

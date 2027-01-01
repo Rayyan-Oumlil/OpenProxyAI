@@ -56,6 +56,7 @@ class Facts:
 	agents: int = 0
 	agents_limited: int = 0
 	agents_signed_off: int = 0
+	agents_short_lived: int = 0
 	keys: int = 0
 	keys_expiring: int = 0
 	redteam_runs_90d: int = 0
@@ -157,6 +158,7 @@ CHECKS: dict[str, Callable[[Facts], Result]] = {
 	"agent_limits": lambda f: _agents(f.agents_limited, f, "have limits"),
 	"human_approval": lambda f: _agents(f.agents_signed_off, f, "need a person's approval for some tools"),
 	"key_expiry": _keys,
+	"agent_identity": lambda f: _agents(f.agents_short_lived, f, "use only short-lived credentials"),
 	"security_tests": lambda f: _present(f.redteam_runs_90d, "{n} red team runs in the last 90 days.", "No red team run in the last 90 days."),
 	"evaluations": lambda f: _present(f.eval_runs_90d, "{n} evaluation runs in the last 90 days.", "No evaluation run in the last 90 days."),
 	"alerting": lambda f: _present(f.alert_rules, "{n} alert rules are on.", "No alert rule is on."),
@@ -205,6 +207,7 @@ async def gather(db: AsyncSession, org_id: uuid.UUID, redis: Redis) -> Facts:
 		agents=len(agents),
 		agents_limited=sum(any(a.limits.values()) for a in agents),
 		agents_signed_off=sum(bool(a.limits.get("sign_off")) for a in agents),
+		agents_short_lived=sum(bool(a.limits.get("short_lived_only")) for a in agents),
 		keys=await count(ApiKey, *keys),
 		keys_expiring=await count(ApiKey, *keys, ApiKey.expires_at.is_not(None)),
 		redteam_runs_90d=await count(RedteamRun, RedteamRun.state == "done", RedteamRun.created_at >= now - timedelta(days=90)),

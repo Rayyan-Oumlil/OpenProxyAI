@@ -119,7 +119,7 @@ FRAMEWORKS: tuple[Framework, ...] = (
 		(
 			C("ASI01", "Agent goal hijack", ("input_guard", "security_tests"), "Constrain what an agent's plan may change."),
 			C("ASI02", "Tool misuse and exploitation", ("agent_limits", "human_approval", "tool_approval"), "Make each tool safe to call with bad arguments."),
-			C("ASI03", "Identity and privilege abuse", ("owners", "key_expiry"), "Give agents no standing access outside the gateway."),
+			C("ASI03", "Identity and privilege abuse", ("owners", "agent_identity", "key_expiry"), "Give agents no standing access outside the gateway."),
 			C("ASI04", "Agentic supply chain", ("tool_approval",), "Vet agent frameworks, plugins and tool servers."),
 			C("ASI08", "Cascading failures", ("agent_limits", "budgets", "alerting"), "Add circuit breakers between your own agents."),
 			C("ASI09", "Human-agent trust exploitation", ("human_approval",), "Show approvers what will really happen."),

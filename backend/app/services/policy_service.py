@@ -20,7 +20,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.schemas.chat import ChatCompletionRequest, EmbeddingRequest
 from app.utils.logging import get_logger
-from app.services import behavior, pii_detection, presidio_service
+from app.services import attribute_rules, behavior, pii_detection, presidio_service
+from app.services.attribute_rules import AttributeRule
 from app.services import dlp_check, dlp_engine, dlp_store
 from app.services.data_class import DATA_CLASSES, DEFAULT_DATA_CLASS
 from app.services.refusal_explanations import explain_policy
@@ -133,6 +134,11 @@ class PolicyConfig:
 	behavior_ceiling: dict = field(default_factory=dict)
 	# Enabled WebAssembly plugins ({id, name, sha256}); the module bytes live in policy_plugins. Maintained by the plugin routes.
 	wasm_plugins: list[dict] = field(default_factory=list)
+	# Rules by team, role, agent, data class and time (see services/attribute_rules.py). They only restrict, in every mode.
+	attribute_rules: list[AttributeRule] = field(default_factory=list)
+	# Set for one MCP call, never stored: the attribute rules that could hit this caller, and the tools its credential covers.
+	caller_rules: list[AttributeRule] = field(default_factory=list, compare=False, repr=False)
+	caller_tools: tuple[str, ...] = field(default=(), compare=False, repr=False)
 	# Set when the policy is loaded for an org (not stored): which org's plugins to read.
 	org_id: uuid.UUID | None = field(default=None, compare=False, repr=False)
 	# The org's data protection rules, loaded with the policy (not stored in it). They apply whatever the enforcement mode.
@@ -188,6 +194,7 @@ class PolicyConfig:
 			behavior_defaults=behavior.from_stored(data.get("behavior_defaults")).as_dict(),
 			behavior_ceiling={k: v for k, v in behavior.from_stored(data.get("behavior_ceiling")).as_dict().items() if k != "citations"},
 			wasm_plugins=_valid_plugins(data.get("wasm_plugins")),
+			attribute_rules=attribute_rules.from_stored(data.get("attribute_rules")),
 		)
 
 	def to_dict(self) -> dict:
@@ -221,6 +228,7 @@ class PolicyConfig:
 			"behavior_defaults": self.behavior_defaults,
 			"behavior_ceiling": self.behavior_ceiling,
 			"wasm_plugins": self.wasm_plugins,
+			"attribute_rules": [r.stored() for r in self.attribute_rules],
 		}
 
 
@@ -579,8 +587,32 @@ class PolicyService:
 
 	def evaluate_tool_call(self, tool_name: str, arguments: dict, config: PolicyConfig) -> PolicyDecision:
 		"""Policy for an MCP tool call: block/allow patterns, then keyword and PII checks on the arguments, then the rules."""
+		restricted = self._restricted_tool(tool_name, config)
+		if restricted is not None and not restricted.allowed:
+			return restricted
 		decision = self._evaluate_tool_call(tool_name, arguments, config)
+		if restricted is not None and decision.allowed:
+			decision = replace(decision, action="log_only", reason_code=restricted.reason_code, triggered_rules=restricted.triggered_rules)
 		return self._apply_dlp(decision, json.dumps(arguments, ensure_ascii=False, sort_keys=True), config, can_mask=False)
+
+	@staticmethod
+	def _restricted_tool(tool_name: str, config: PolicyConfig) -> PolicyDecision | None:
+		"""The caller's credential and attribute rules, which hold whatever the enforcement mode. None when neither speaks."""
+		mode = config.enforcement_mode.lower().strip()
+		if config.caller_tools and not any(fnmatch.fnmatchcase(tool_name, p) for p in config.caller_tools):
+			return PolicyDecision(
+				allowed=False, action="block", reason_code="credential_scope", detail="This credential does not cover the tool.",
+				triggered_rules=["credential_scope"], _mode=mode, enforced=True,
+			)
+		hits = [r for r in config.caller_rules if not r.tools or any(fnmatch.fnmatchcase(tool_name, p) for p in r.tools)]
+		hit = next((r for r in hits if r.effect == "block"), hits[0] if hits else None)
+		if hit is None:
+			return None
+		blocked = hit.effect == "block"
+		return PolicyDecision(
+			allowed=not blocked, action="block" if blocked else "log_only", reason_code="attribute_rule",
+			detail=f"Access rule {hit.id}", triggered_rules=[f"attribute_rule:{hit.id}"], _mode=mode, enforced=blocked,
+		)
 
 	def _evaluate_tool_call(self, tool_name: str, arguments: dict, config: PolicyConfig) -> PolicyDecision:
 		mode = config.enforcement_mode.lower().strip()

@@ -58,6 +58,8 @@ RLS_TABLES = [
     "request_scores",
     "request_payloads",
     "risks",
+    "agent_credentials",
+    "policy_versions",
 ]
 
 

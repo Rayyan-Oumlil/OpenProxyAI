@@ -926,6 +926,10 @@ class LLMService:
 			team_id=ctx.team_id, behavior=settle_behavior,
 		)
 		ctx.hold = gate.hold
+		if gate.access_metadata:
+			ctx.policy_metadata = {**(ctx.policy_metadata or {}), **gate.access_metadata}
+		if ctx.fallback_model and gate.blocks_model(ctx.fallback_model):
+			ctx.fallback_model = None
 		if gate.rl_headers is not None:
 			ctx.rl_headers = gate.rl_headers
 		if gate.refusal is not None:
