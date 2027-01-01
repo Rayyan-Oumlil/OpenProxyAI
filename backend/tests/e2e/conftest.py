@@ -55,8 +55,9 @@ class Tenant:
 def upstream() -> Generator[FakeUpstream, None, None]:
     server = FakeUpstream()
     server.start()
-    saved = {k: os.environ.get(k) for k in ("OPENAI_API_BASE", "OPENAI_BASE_URL")}
+    saved = {k: os.environ.get(k) for k in ("OPENAI_API_BASE", "OPENAI_BASE_URL", "ANTHROPIC_API_BASE")}
     os.environ["OPENAI_API_BASE"] = os.environ["OPENAI_BASE_URL"] = server.base_url
+    os.environ["ANTHROPIC_API_BASE"] = server.base_url.removesuffix("/v1")
     yield server
     for key, value in saved.items():
         if value is None:
@@ -77,6 +78,14 @@ def e2e_client(upstream: FakeUpstream) -> Generator[TestClient, None, None]:
         yield client
     asyncio.run(engine.dispose())
     asyncio.run(system_engine.dispose())
+
+
+@pytest.fixture(autouse=True)
+def _logins_are_not_the_subject(monkeypatch) -> None:
+    """Every tenant's admin logs in from the same test address, which the per-address login limit would stop."""
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "AUTH_IP_RATE_LIMIT_MAX_ATTEMPTS", 100_000)
 
 
 @pytest.fixture(autouse=True)
@@ -121,6 +130,7 @@ def make_tenant() -> Callable[..., Tenant]:
         data_region: str = "us",
         user_budget_daily_usd: str | None = None,
         org_budget_monthly_usd: str | None = None,
+        provider: str = "openai",
     ) -> Tenant:
         full_key, key_hash, key_prefix = generate_api_key()
         suffix = uuid.uuid4().hex[:10]
@@ -145,7 +155,7 @@ def make_tenant() -> Callable[..., Tenant]:
                 session.add(
                     LLMProviderKey(
                         org_id=org.id,
-                        provider="openai",
+                        provider=provider,
                         key_alias=f"fake-{index}",
                         api_key_encrypted=encrypt(raw_key),
                         weight=weight,

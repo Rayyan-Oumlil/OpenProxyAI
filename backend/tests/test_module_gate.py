@@ -23,6 +23,7 @@ GATED = {
 	"/api/v1/policy-plugins": "dlp",
 	"/api/v1/alert-rules": "observability",
 	"/api/v1/dlp": "dlp",
+	"/api/v1/tool-rules": "dlp",
 	"/api/v1/scores": "conversation_intelligence",
 	"/api/v1/evaluators": "conversation_intelligence",
 	"/api/v1/datasets": "knowledge_foundry",

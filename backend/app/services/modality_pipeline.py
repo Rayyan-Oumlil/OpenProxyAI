@@ -31,6 +31,7 @@ from app.models.api_key import ApiKey
 from app.models.team import Team, team_members
 from app.models.user import User
 from app.services import llm_service as ls
+from app.services import tool_rules
 from app.services.classification_service import DATA_CLASS_HEADER, Classification, InvalidDataClass, classify_text
 from app.services.cost_tracker import cost_tracker_service
 from app.services.policy_service import POLICY_BLOCK_STATUS, PolicyScanLimitExceeded, policy_service
@@ -69,6 +70,7 @@ class Modality:
 	# provider body, ``with_output_text`` writes a redacted version back.
 	output_text: Callable[[dict], str | None] | None = None
 	with_output_text: Callable[[dict, Callable[[str], str]], dict] | None = None  # (body, redact) -> body with every text part redacted
+	tool_calls_of: Callable[[dict], list[tuple[str, str]]] | None = None  # (body) -> the (name, arguments) the model asks to run
 	# For modalities whose answer is not JSON (speech): turns the provider response into the HTTP response.
 	render: Callable[[Any, dict[str, str]], Response] | None = None
 
@@ -86,6 +88,13 @@ async def _team_budget(db: AsyncSession, user: User, team_id: uuid.UUID) -> Deci
 def _guard_output(modality: Modality, body: dict, config: Any, found: list[dict]) -> dict:
 	"""The org's response guardrails on a text answer: a block is a 446 when enforcing (and only logged otherwise), PII is redacted
 	when the org asked for redaction. The same rules chat applies to its answer."""
+	entries, stopped_by = tool_rules.apply(modality.tool_calls_of(body) if modality.tool_calls_of else [], config.tool_rules)
+	found.extend(entries)
+	if stopped_by:
+		raise HTTPException(
+			status_code=POLICY_BLOCK_STATUS,
+			detail={"error": {"message": f"{tool_rules.REASON}: {stopped_by}", "code": "response_policy_violation"}},
+		)
 	text = modality.output_text(body) if modality.output_text else None
 	if not text:
 		return body

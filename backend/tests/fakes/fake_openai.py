@@ -10,6 +10,9 @@ the model name sent upstream (LiteLLM strips the ``openai/`` prefix) or by the b
     [judge-score=N] in the last user message -> a judge's JSON reply {"score": N, "reason": ...}
     "[hold]" in a message  -> responds once POST /__release is called (30 s at most)
     mid-stream-error      -> SSE that is cut after the first content chunk
+    model "tool-call"     -> the answer is a run_shell tool call
+    /v1/messages          -> Anthropic shape: echoes the last user text; "[tool]" in it answers with a Bash tool call
+                             running what follows the marker; model "claude-too-long" -> 400
     key "sk-bad"          -> 429 for any model (to exercise key fallback)
 
 Every request is recorded; read them with GET /__calls and clear with POST /__reset.
@@ -75,6 +78,91 @@ def _chunk(model: str, delta: dict[str, Any], finish: str | None = None) -> str:
         "choices": [{"index": 0, "delta": delta, "finish_reason": finish}],
     }
     return f"data: {json.dumps(payload)}\n\n"
+
+
+ANTHROPIC_USAGE = {"input_tokens": 100, "cache_creation_input_tokens": 200, "cache_read_input_tokens": 1000, "output_tokens": 50}
+
+
+def _anthropic_blocks(body: dict[str, Any]) -> list[dict[str, Any]]:
+    content = next((m["content"] for m in reversed(body["messages"]) if m["role"] == "user"), "")
+    said = content if isinstance(content, str) else " ".join(b.get("text", "") for b in content if b.get("type") == "text")
+    if "[tool]" in said:
+        command = said.split("[tool]", 1)[1].strip()
+        return [{"type": "text", "text": "running it"}, {"type": "tool_use", "id": "toolu_1", "name": "Bash", "input": {"command": command}}]
+    return [{"type": "text", "text": PII_TEXT if body["model"] == "claude-pii" else f"echo: {said}"}]
+
+
+def _event(kind: str, **data: Any) -> str:
+    return f"event: {kind}\ndata: {json.dumps({'type': kind, **data})}\n\n"
+
+
+async def _anthropic_sse(model: str, blocks: list[dict[str, Any]]) -> AsyncIterator[str]:
+    usage = {**ANTHROPIC_USAGE, "output_tokens": 1}
+    yield _event("message_start", message={"id": "msg_fake", "type": "message", "role": "assistant", "model": model, "content": [], "usage": usage})
+    yield _event("ping")
+    for index, block in enumerate(blocks):
+        if block["type"] == "text":
+            start, key, kind, value = {"type": "text", "text": ""}, "text", "text_delta", block["text"]
+        else:
+            start, key, kind, value = {**block, "input": {}}, "partial_json", "input_json_delta", json.dumps(block["input"])
+        yield _event("content_block_start", index=index, content_block=start)
+        middle = len(value) // 2
+        for piece in (value[:middle], value[middle:]):
+            yield _event("content_block_delta", index=index, delta={"type": kind, key: piece})
+        yield _event("content_block_stop", index=index)
+    stop = "tool_use" if blocks[-1]["type"] == "tool_use" else "end_turn"
+    yield _event("message_delta", delta={"stop_reason": stop}, usage={"output_tokens": ANTHROPIC_USAGE["output_tokens"]})
+    yield _event("message_stop")
+
+
+SHELL_ARGUMENTS = '{"command": "rm -rf /tmp/x"}'
+
+
+def _tool_call_reply(model: str, stream: bool) -> Response:
+    call = {"id": "call_1", "type": "function", "function": {"name": "run_shell", "arguments": SHELL_ARGUMENTS}}
+    if not stream:
+        message = {"role": "assistant", "content": None, "tool_calls": [call]}
+        return JSONResponse({
+            "id": "chatcmpl-fake", "object": "chat.completion", "created": 0, "model": model,
+            "choices": [{"index": 0, "message": message, "finish_reason": "tool_calls"}], "usage": _usage(),
+        })
+    middle = len(SHELL_ARGUMENTS) // 2
+    chunks = [
+        _chunk(model, {"role": "assistant", "tool_calls": [{"index": 0, **call, "function": {"name": "run_shell", "arguments": SHELL_ARGUMENTS[:middle]}}]}),
+        _chunk(model, {"tool_calls": [{"index": 0, "function": {"arguments": SHELL_ARGUMENTS[middle:]}}]}),
+        _chunk(model, {}, finish="tool_calls"),
+        "data: [DONE]\n\n",
+    ]
+    return StreamingResponse(iter(chunks), media_type="text/event-stream")
+
+
+async def _responses_sse(body: dict[str, Any]) -> AsyncIterator[str]:
+    """The Responses API's stream: echoes the last user text; "[tool]" in it answers with an exec_command call."""
+    last = next((i for i in reversed(body["input"]) if i.get("role") == "user"), {})
+    said = " ".join(part.get("text", "") for part in last.get("content") or [])
+    base = {"id": "resp_fake", "object": "response", "created_at": 1, "model": body["model"]}
+    yield _event("response.created", response={**base, "status": "in_progress", "output": []})
+    if "[tool]" in said and not any(i.get("type") == "function_call_output" for i in body["input"]):
+        arguments = json.dumps({"cmd": said.split("[tool]", 1)[1].strip()})
+        item = {"type": "function_call", "id": "fc_1", "call_id": "call_1", "name": "exec_command", "arguments": arguments, "status": "completed"}
+        yield _event("response.output_item.added", output_index=0, item={**item, "arguments": ""})
+        yield _event("response.function_call_arguments.delta", output_index=0, item_id="fc_1", delta=arguments)
+    else:
+        text = f"echo: {said}"
+        part = {"type": "output_text", "text": text, "annotations": []}
+        item = {"type": "message", "id": "msg_1", "role": "assistant", "status": "completed", "content": [part]}
+        where = {"output_index": 0, "content_index": 0, "item_id": "msg_1"}
+        yield _event("response.output_item.added", output_index=0, item={**item, "content": []})
+        yield _event("response.content_part.added", **where, part={**part, "text": ""})
+        for piece in (text[:3], text[3:]):
+            yield _event("response.output_text.delta", **where, delta=piece)
+        yield _event("response.output_text.done", **where, text=text)
+        yield _event("response.content_part.done", **where, part=part)
+    if "[cut]" in said:  # the connection ends with the item unfinished
+        return
+    yield _event("response.output_item.done", output_index=0, item=item)
+    usage = {"input_tokens": 1200, "output_tokens": 50, "total_tokens": 1250, "input_tokens_details": {"cached_tokens": 1000}}
+    yield _event("response.completed", response={**base, "status": "completed", "output": [item], "usage": usage})
 
 
 def create_app() -> FastAPI:
@@ -144,10 +232,35 @@ def create_app() -> FastAPI:
         })
         return {"text": "transcript of the recording: call 123-45-6789 about the merger"}
 
+    @app.post("/v1/messages")
+    async def messages(request: Request) -> Response:
+        body = await request.json()
+        calls.append({
+            "path": "/v1/messages", "authorization": request.headers.get("x-api-key"), "body": body,
+            "beta": request.headers.get("anthropic-beta"), "version": request.headers.get("anthropic-version"), "query": request.url.query,
+        })
+        if body["model"] == "claude-too-long":
+            return JSONResponse({"type": "error", "error": {"type": "invalid_request_error", "message": "prompt is too long"}}, status_code=400)
+        blocks = _anthropic_blocks(body)
+        if body.get("stream"):
+            return StreamingResponse(_anthropic_sse(body["model"], blocks), media_type="text/event-stream")
+        return JSONResponse({
+            "id": "msg_fake", "type": "message", "role": "assistant", "model": body["model"], "content": blocks,
+            "stop_reason": "tool_use" if blocks[-1]["type"] == "tool_use" else "end_turn", "usage": dict(ANTHROPIC_USAGE),
+        })
+
     @app.post("/v1/responses")
     async def responses(request: Request) -> dict[str, Any]:
         body = await request.json()
         calls.append({"path": "/v1/responses", "authorization": request.headers.get("authorization"), "body": body})
+        if body.get("stream"):
+            return StreamingResponse(_responses_sse(body), media_type="text/event-stream")
+        if body.get("model") == "tool-call":
+            return {
+                "id": "resp_fake", "object": "response", "created_at": 1, "status": "completed", "model": "tool-call",
+                "output": [{"type": "function_call", "id": "fc_1", "call_id": "call_1", "name": "run_shell", "arguments": SHELL_ARGUMENTS, "status": "completed"}],
+                "usage": {"input_tokens": PROMPT_TOKENS, "output_tokens": COMPLETION_TOKENS, "total_tokens": PROMPT_TOKENS + COMPLETION_TOKENS},
+            }
         return {
             "id": "resp_fake", "object": "response", "created_at": 1, "status": "completed", "model": body.get("model"),
             "output": [{"type": "message", "id": "msg_1", "role": "assistant", "status": "completed",
@@ -171,6 +284,8 @@ def create_app() -> FastAPI:
         if model == "bad-json":
             return Response("<<not json>>", media_type="application/json")
 
+        if model == "tool-call":
+            return _tool_call_reply(model, bool(body.get("stream")))
         text = _completion_text(body)
         if "[hold]" in text:
             for _ in range(600):

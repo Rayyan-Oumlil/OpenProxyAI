@@ -53,6 +53,7 @@ from app.routes.setup import router as setup_router
 from app.routes.overview import router as overview_router
 from app.routes.budgets import router as budgets_router
 from app.routes.dlp import router as dlp_router
+from app.routes.tool_rules import router as tool_rules_router
 from app.routes.alert_rules import router as alert_rules_router
 from app.services.alert_rules import run_alert_rules
 from app.routes.conversations import router as conversations_router
@@ -62,6 +63,7 @@ from app.routes.prompt_promotion import router as prompt_promotion_router
 from app.routes.feedback import router as feedback_router
 from app.routes.requests import router as requests_router
 from app.routes.teams import router as teams_router
+from app.routes.messages import router as messages_router
 from app.routes.proxy import router as proxy_router
 from app.routes.realtime import router as realtime_router
 from app.routes.sso import router as sso_router
@@ -509,8 +511,10 @@ app.include_router(setup_router)
 app.include_router(overview_router)
 app.include_router(budgets_router)
 app.include_router(dlp_router)
+app.include_router(tool_rules_router)
 app.include_router(alert_rules_router)
 app.include_router(proxy_router)
+app.include_router(messages_router)
 app.include_router(realtime_router)
 app.include_router(analytics_router)
 app.include_router(invites_router)

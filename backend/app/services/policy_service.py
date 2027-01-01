@@ -125,11 +125,13 @@ class PolicyConfig:
 	org_id: uuid.UUID | None = field(default=None, compare=False, repr=False)
 	# The org's data protection rules, loaded with the policy (not stored in it). They apply whatever the enforcement mode.
 	dlp_rules: list = field(default_factory=list, compare=False, repr=False)
+	# Rules over the tool calls a model asks for, loaded the same way.
+	tool_rules: list = field(default_factory=list, compare=False, repr=False)
 
 	@property
 	def checks_answers(self) -> bool:
 		"""Whether an answer has to be read whole before any of it is delivered."""
-		return self.response_guardrails_enabled or any(r.applies_to in ("answers", "both") for r in self.dlp_rules)
+		return self.response_guardrails_enabled or bool(self.tool_rules) or any(r.applies_to in ("answers", "both") for r in self.dlp_rules)
 
 	@classmethod
 	def from_settings(cls) -> "PolicyConfig":
@@ -221,6 +223,7 @@ class PolicyStore:
 		"""The effective policy for org_id, with its data protection rules."""
 		config = await self._load_policy(org_id, db, redis)
 		config.dlp_rules = await dlp_store.load(org_id, db, redis)
+		config.tool_rules = await dlp_store.load_tool_rules(org_id, db, redis)
 		return config
 
 	async def _load_policy(
@@ -782,7 +785,11 @@ def _mask_strings(value: Any, rules: list) -> Any:
 	if isinstance(value, list):
 		return [_mask_strings(item, rules) for item in value]
 	if isinstance(value, dict):
-		return {key: item if key in _NEVER_MASKED else _mask_strings(item, rules) for key, item in value.items()}
+		kind = value.get("type")
+		if kind in ("thinking", "redacted_thinking", "reasoning"):  # signed by the provider: a changed block is refused, so a match in one stops the request
+			return value
+		kept = _NEVER_MASKED | {"tool_use_id", "signature"} | ({"data"} if kind == "base64" else set())
+		return {key: item if key in kept else _mask_strings(item, rules) for key, item in value.items()}
 	return value
 
 

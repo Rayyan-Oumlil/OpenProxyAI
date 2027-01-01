@@ -11,6 +11,7 @@ OpenProxyAI is an enterprise LLM proxy between your organization and LLM provide
 | [Quickstart](./getting-started/quickstart.md) | Create your first API key and make a request in 5 minutes |
 | [Seeded demo](./getting-started/demo.md) | One command: full stack with demo data and a fake LLM, no provider key needed |
 | [3-minute walkthrough](./getting-started/walkthrough.md) | A scripted demo: PII blocked, budget stop, audit trace, MCP tool denied |
+| [Coding agents](./guides/coding-agents.md) | Send Claude Code through the gateway, with rules over its tool calls |
 | [SDKs](./guides/sdks.md) | Install and use the Python or TypeScript SDK |
 
 ---

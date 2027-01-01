@@ -271,6 +271,10 @@ def _responses_usage(body: dict) -> tuple[int, int] | None:
     return int(usage.get("input_tokens") or 0), int(usage.get("output_tokens") or 0)
 
 
+def _response_calls(body: dict) -> list[tuple[str, str]]:
+    return [(item.get("name") or "", item.get("arguments") or "") for item in body.get("output") or [] if item.get("type") == "function_call"]
+
+
 RESPONSES = Modality(
     name="responses",
     fallback_tag=" (responses)",
@@ -283,4 +287,5 @@ RESPONSES = Modality(
     call_type="responses",
     output_text=_response_text,
     with_output_text=_with_response_text,
+    tool_calls_of=_response_calls,
 )

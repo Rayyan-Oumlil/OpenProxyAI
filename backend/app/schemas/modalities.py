@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 MAX_MODEL_CHARS = 100
 Model = Annotated[str, StringConstraints(min_length=1, max_length=MAX_MODEL_CHARS)]
@@ -121,6 +121,7 @@ class TranscriptionRequest(BaseModel):
 # -- responses ---------------------------------------------------------------------------------------
 
 MAX_RESPONSES_INPUT_ITEMS = 500
+MAX_STREAMED_INPUT_ITEMS = 5_000  # a coding agent resends its whole session, every call and result, on each turn
 
 
 class ResponsesRequest(BaseModel):
@@ -128,7 +129,8 @@ class ResponsesRequest(BaseModel):
 
     Unknown fields are refused rather than forwarded: this API grows quickly, and a field that makes the provider keep state, run a
     tool or fetch a URL would otherwise pass straight through. ``store`` and ``previous_response_id`` need the org to allow provider
-    state; only client-side ``function`` tools are accepted; streaming is not supported yet.
+    state; only tools the client runs are accepted. A streamed
+    request, as Codex sends it, may also carry grouped and free-form tools and the reasoning fields below.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -148,7 +150,11 @@ class ResponsesRequest(BaseModel):
     truncation: Literal["auto", "disabled"] | None = None
     store: bool | None = None
     previous_response_id: str | None = Field(default=None, max_length=200)
-    stream: Literal[False] | None = None  # streaming is refused with a clear 422, not silently ignored
+    stream: bool | None = None
+    include: list[Literal["reasoning.encrypted_content"]] | None = None
+    reasoning: dict[str, Any] | None = None
+    prompt_cache_key: str | None = Field(default=None, max_length=200)
+    client_metadata: dict[str, str] | None = None  # accepted and not forwarded
 
     @field_validator("input")
     @classmethod
@@ -159,8 +165,8 @@ class ResponsesRequest(BaseModel):
             if len(value) > 500_000:
                 raise ValueError("input is longer than 500000 characters")
         else:
-            if not value or len(value) > MAX_RESPONSES_INPUT_ITEMS:
-                raise ValueError(f"input must have between 1 and {MAX_RESPONSES_INPUT_ITEMS} items")
+            if not value or len(value) > MAX_STREAMED_INPUT_ITEMS:
+                raise ValueError(f"input must have between 1 and {MAX_STREAMED_INPUT_ITEMS} items")
             scan = _walk_input(value)
             if scan.too_large:
                 raise ValueError(f"input has more than {MAX_INPUT_NODES} fields")  # refused here so the walker's cap cannot be reached later
@@ -172,11 +178,23 @@ class ResponsesRequest(BaseModel):
     @classmethod
     def _client_side_tools_only(cls, tools: list[dict[str, Any]] | None) -> list[dict[str, Any]] | None:
         for tool in tools or []:
-            if tool.get("type") != "function":
+            grouped = tool.get("tools") if tool.get("type") == "namespace" else [tool]
+            if not isinstance(grouped, list) or any(not isinstance(t, dict) or t.get("type") not in ("function", "custom") for t in grouped):
                 raise ValueError(
-                    f"tool type {tool.get('type')!r} runs at the provider and is not allowed; only client-side \"function\" tools are"
+                    f"tool type {tool.get('type')!r} runs at the provider, or holds one that does, and is not allowed; only client-side tools are"
                 )
         return tools
+
+    @model_validator(mode="after")
+    def _streamed_fields_need_a_stream(self) -> "ResponsesRequest":
+        if self.stream:
+            return self
+        if isinstance(self.input, list) and len(self.input) > MAX_RESPONSES_INPUT_ITEMS:
+            raise ValueError(f"input must have between 1 and {MAX_RESPONSES_INPUT_ITEMS} items unless the request is streamed")
+        extra = [name for name in ("include", "reasoning", "prompt_cache_key", "client_metadata") if getattr(self, name) is not None]
+        if extra or any(tool.get("type") != "function" for tool in self.tools or []):
+            raise ValueError(f"only a streamed request may carry {', '.join(extra) or 'tools other than function tools'}")
+        return self
 
     def has_uninspectable_input(self) -> bool:
         """True when any part of the input is content the gateway cannot read, or is of a kind it does not know. Walks the whole
