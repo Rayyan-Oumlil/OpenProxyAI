@@ -526,7 +526,7 @@ client = OpenAI(
 )
 
 client.chat.completions.create(
-    model=<q>"openai/gpt-4o"</q>,
+    model=<q>"openai/gpt-6.1-sol"</q>,
     messages=[{<q>"role"</q>: <q>"user"</q>, <q>"content"</q>: <q>"Hi"</q>}],
 )</code></pre><pre class="{{x1}}"><code><em>import</em> OpenAI <em>from</em> <q>"openai"</q>;
 
@@ -536,14 +536,14 @@ client.chat.completions.create(
 });
 
 <em>await</em> client.chat.completions.create({
-  model: <q>"openai/gpt-4o"</q>,
+  model: <q>"openai/gpt-6.1-sol"</q>,
   messages: [{ role: <q>"user"</q>, content: <q>"Hi"</q> }],
 });</code></pre><pre class="{{x2}}"><code><em>curl</em> \
   https://ai.company.com/v1/chat/completions \
   -H <q>"Authorization: Bearer opai_live_..."</q> \
   -H <q>"Content-Type: application/json"</q> \
   -d '{
-    <q>"model"</q>: <q>"openai/gpt-4o"</q>,
+    <q>"model"</q>: <q>"openai/gpt-6.1-sol"</q>,
     <q>"messages"</q>: [
       {<q>"role"</q>: <q>"user"</q>, <q>"content"</q>: <q>"Hi"</q>}
     ]
