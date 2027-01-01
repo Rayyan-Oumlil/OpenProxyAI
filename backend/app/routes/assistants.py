@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser, get_db, get_redis
 from app.models.assistant import Assistant, AssistantChunk, AssistantVersion
+from app.models.knowledge_source import KnowledgeSource
 from app.models.team import Team
 from app.routes.uploads import read_upload
 from app.services import assistants as service
@@ -42,6 +43,7 @@ class AssistantIn(BaseModel):
 	instructions: str = Field(min_length=1, max_length=20_000)
 	model: str = Field(min_length=1, max_length=200)
 	team_ids: list[uuid.UUID] = Field(default_factory=list, max_length=100)
+	source_ids: list[uuid.UUID] = Field(default_factory=list, max_length=50)
 
 
 class AssistantChange(BaseModel):
@@ -51,6 +53,7 @@ class AssistantChange(BaseModel):
 	instructions: str | None = Field(default=None, min_length=1, max_length=20_000)
 	model: str | None = Field(default=None, min_length=1, max_length=200)
 	team_ids: list[uuid.UUID] | None = Field(default=None, max_length=100)
+	source_ids: list[uuid.UUID] | None = Field(default=None, max_length=50)
 	status: Literal["published", "paused"] | None = None
 
 
@@ -60,6 +63,7 @@ class AssistantOut(BaseModel):
 	instructions: str
 	model: str
 	team_ids: list[uuid.UUID]
+	source_ids: list[uuid.UUID]
 	status: str
 	version: int
 	live_instructions: str | None  # what people talk to; differs from instructions while a draft is edited
@@ -141,7 +145,7 @@ async def _out(db: AsyncSession, assistant: Assistant) -> AssistantOut:
 		.group_by(AssistantChunk.document, AssistantChunk.team_ids).order_by(AssistantChunk.document)
 	)).all()
 	return AssistantOut(
-		**{name: getattr(assistant, name) for name in ("id", "name", "instructions", "model", "team_ids", "status", "version")},
+		**{name: getattr(assistant, name) for name in ("id", "name", "instructions", "model", "team_ids", "source_ids", "status", "version")},
 		live_instructions=live.snapshot["instructions"] if live else None,
 		documents=list(dict.fromkeys(row[0] for row in rows)), document_access={row[0]: row[1] for row in rows if row[1]},
 		meaning_search=by_meaning, waiting=sum(row[2] for row in rows),
@@ -154,6 +158,14 @@ async def _teams_exist(db: AsyncSession, org_id: uuid.UUID, team_ids: list[uuid.
 	if found != len(wanted):
 		raise HTTPException(status_code=404, detail="Team not found")
 	return sorted(str(t) for t in wanted)
+
+
+async def _sources_exist(db: AsyncSession, org_id: uuid.UUID, source_ids: list[uuid.UUID]) -> list[str]:
+	wanted = set(source_ids)
+	found = await db.scalar(select(func.count()).select_from(KnowledgeSource).where(KnowledgeSource.org_id == org_id, KnowledgeSource.id.in_(wanted)))
+	if found != len(wanted):
+		raise HTTPException(status_code=404, detail="Source not found")
+	return sorted(str(s) for s in wanted)
 
 
 async def _done(db: AsyncSession, request: Request, current_user: CurrentUser, action: str, assistant: Assistant, after: dict) -> AssistantOut:
@@ -171,7 +183,8 @@ async def _done(db: AsyncSession, request: Request, current_user: CurrentUser, a
 async def create(body: AssistantIn, request: Request, current_user: CurrentUser, db: AsyncSession = Depends(get_db)) -> AssistantOut:
 	assistant = Assistant(
 		id=uuid.uuid4(), org_id=current_user.org_id, name=body.name, instructions=body.instructions, model=body.model,
-		team_ids=await _teams_exist(db, current_user.org_id, body.team_ids), status="draft", version=0, created_by=current_user.id,
+		team_ids=await _teams_exist(db, current_user.org_id, body.team_ids),
+		source_ids=await _sources_exist(db, current_user.org_id, body.source_ids), status="draft", version=0, created_by=current_user.id,
 		created_at=datetime.now(UTC).replace(tzinfo=None),
 	)
 	db.add(assistant)
@@ -209,6 +222,8 @@ async def change(
 	changes = body.model_dump(exclude_none=True)
 	if body.team_ids is not None:
 		changes["team_ids"] = await _teams_exist(db, current_user.org_id, body.team_ids)
+	if body.source_ids is not None:
+		changes["source_ids"] = await _sources_exist(db, current_user.org_id, body.source_ids)
 	if body.status and not assistant.version:
 		raise HTTPException(status_code=409, detail={"error": "never_published", "detail": "Publish it first."})
 	for name, value in changes.items():
@@ -305,7 +320,7 @@ async def publish(
 	short = [] if limit is None else await prompt_gate.red_team_shortfalls(db, current_user.org_id, assistant.instructions, limit)
 	if short:
 		raise HTTPException(status_code=409, detail={"error": "release_check_failed", "detail": " ".join(short)})
-	snapshot = {"instructions": assistant.instructions, "model": assistant.model, "team_ids": assistant.team_ids}
+	snapshot = {name: getattr(assistant, name) for name in ("instructions", "model", "team_ids", "source_ids")}
 	return await _publish(db, request, current_user, assistant, snapshot, body.note, "assistant.publish")
 
 
@@ -318,8 +333,8 @@ async def rollback(
 	old = await db.scalar(select(AssistantVersion).where(AssistantVersion.assistant_id == assistant.id, AssistantVersion.version == body.version))
 	if old is None:
 		raise HTTPException(status_code=404, detail="Version not found")
-	for name in ("instructions", "model", "team_ids"):
-		setattr(assistant, name, old.snapshot[name])
+	for name in ("instructions", "model", "team_ids", "source_ids"):
+		setattr(assistant, name, old.snapshot.get(name, []))  # versions from before sources have none
 	return await _publish(db, request, current_user, assistant, dict(old.snapshot), f"Back to version {old.version}", "assistant.rollback")
 
 

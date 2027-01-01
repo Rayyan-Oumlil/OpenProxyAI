@@ -28,6 +28,7 @@ class Assistant(UUIDPrimaryKeyMixin, Base):
 	version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
 	created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
 	created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
+	source_ids: Mapped[list] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))  # knowledge sources it reads
 
 
 class AssistantVersion(UUIDPrimaryKeyMixin, Base):
@@ -37,7 +38,7 @@ class AssistantVersion(UUIDPrimaryKeyMixin, Base):
 	org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False)
 	assistant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("assistants.id", ondelete="CASCADE"), nullable=False)
 	version: Mapped[int] = mapped_column(Integer, nullable=False)
-	snapshot: Mapped[dict] = mapped_column(JSONB, nullable=False)  # instructions, model, team_ids
+	snapshot: Mapped[dict] = mapped_column(JSONB, nullable=False)  # instructions, model, team_ids, source_ids
 	note: Mapped[str] = mapped_column(String(300), nullable=False, server_default="")
 	published_by: Mapped[str] = mapped_column(String(255), nullable=False)
 	created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
@@ -47,7 +48,8 @@ class AssistantChunk(UUIDPrimaryKeyMixin, Base):
 	__tablename__ = "assistant_chunks"
 
 	org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False)
-	assistant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("assistants.id", ondelete="CASCADE"), nullable=False)
+	assistant_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("assistants.id", ondelete="CASCADE"))  # an upload
+	source_document_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("source_documents.id", ondelete="CASCADE"))  # or a source
 	document: Mapped[str] = mapped_column(String(200), nullable=False)
 	position: Mapped[int] = mapped_column(Integer, nullable=False)
 	team_ids: Mapped[list] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))  # who may read it; empty: everyone

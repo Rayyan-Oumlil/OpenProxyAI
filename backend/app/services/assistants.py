@@ -9,11 +9,12 @@ from __future__ import annotations
 import re
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.assistant import Assistant, AssistantChunk
 from app.models.intelligence import UserContext
+from app.models.knowledge_source import SourceDocument
 from app.models.team import team_members
 from app.services import model_runner, retrieval
 from app.services.policy_service import policy_store
@@ -75,9 +76,10 @@ async def answer(
 	db: AsyncSession, redis, org_id: uuid.UUID, user_id: uuid.UUID, assistant: Assistant, snapshot: dict, messages: list[dict],
 ) -> tuple[model_runner.RunOutcome, list[str]]:
 	"""One turn through the gateway: the organization's policy, routing, budget and logs apply."""
-	found = await retrieval.passages(
-		db, AssistantChunk.assistant_id == assistant.id, messages[-1]["content"], await teams_of(db, user_id),
-	)
+	sources = [uuid.UUID(s) for s in snapshot.get("source_ids", [])]
+	from_sources = select(SourceDocument.id).where(SourceDocument.source_id.in_(sources), SourceDocument.status == "indexed")
+	within = or_(AssistantChunk.assistant_id == assistant.id, AssistantChunk.source_document_id.in_(from_sources))
+	found = await retrieval.passages(db, within, messages[-1]["content"], await teams_of(db, user_id))
 	outcome = await model_runner.run_prompt(
 		db=db, redis=redis, org_id=org_id, user_id=user_id, model=snapshot["model"], source="assistant",
 		messages=[{"role": "system", "content": prompt(snapshot["instructions"], found) + await _about_the_reader(db, org_id, user_id)}, *messages],

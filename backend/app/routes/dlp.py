@@ -21,7 +21,7 @@ from app.models.user import User
 from app.modules import require_module
 from app.routes.uploads import read_upload
 from app.schemas.paging import CursorPage, ListParams, list_params, paginate
-from app.services import dlp_engine, dlp_store, embeddings, pii_detection, reworded
+from app.services import corpus, dlp_engine, dlp_store, embeddings, pii_detection, reworded
 from app.services.admin_audit_service import get_ip, log_admin_action
 
 MAX_LIST_BYTES = 1_000_000
@@ -405,12 +405,6 @@ class GuardReport(BaseModel):
 	recent: list[dict]
 
 
-_FINDERS = [
-	dlp_engine.Rule(id="secrets", name="Secrets", kind="builtin", config={"detector": "secrets"}),
-	dlp_engine.Rule(id="pii", name="Personal data", kind="builtin", config={"detector": "pii"}),
-]
-
-
 @router.post("/discovery/files", response_model=FileOut, status_code=status.HTTP_201_CREATED)
 async def scan_file(
 	request: Request, current_user: CurrentUser, file: UploadFile = File(...), db: AsyncSession = Depends(get_db),
@@ -418,17 +412,14 @@ async def scan_file(
 ) -> DiscoveredFile:
 	"""Say what is sensitive in a text, PDF or Word file. The text is read, scanned and dropped."""
 	name, data, content = await read_upload(file)
-	rules = [*_FINDERS, *await dlp_store.load(current_user.org_id, db, redis)]
-	findings = dlp_engine.scan(content, rules, "prompts")[1]
-	secret = any(f.rule_id == "secrets" or f.action == "block" for f in findings)
+	risk, types = await asyncio.to_thread(corpus.classify, content, await dlp_store.load(current_user.org_id, db, redis))
 	digest = hashlib.sha256(data).hexdigest()
 	row = await db.scalar(select(DiscoveredFile).where(DiscoveredFile.org_id == current_user.org_id, DiscoveredFile.digest == digest))
 	if row is None:
 		row = DiscoveredFile(id=uuid.uuid4(), org_id=current_user.org_id, digest=digest, source="upload")
 		db.add(row)
 	row.name = name
-	row.sensitive_types = sorted({f.label if f.rule_id in ("pii", "secrets") else f.rule_name for f in findings})
-	row.risk = "high" if secret else "medium" if findings else "low"
+	row.sensitive_types, row.risk = types, risk
 	row.scanned_at = datetime.now(UTC).replace(tzinfo=None)
 	await log_admin_action(
 		db, org_id=current_user.org_id, actor_id=current_user.id, actor_email=current_user.email, action="discovery.file_scanned",
