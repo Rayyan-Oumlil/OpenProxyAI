@@ -169,7 +169,7 @@ export const PRODUCTS: Product[] = [
   ]),
   product("knowledge_foundry", "Knowledge Foundry", "Foundry", Database, [
     item("Pipeline", "/p/knowledge_foundry", LayoutDashboard),
-    item("Approvals", "/approvals", ClipboardCheck),
+    item("Approved knowledge", "/knowledge", ClipboardCheck),
     item("Datasets", "/datasets", Database, { hidden: true }),
   ]),
   product("assurance", "Assurance and Investigation", "Assure", ClipboardCheck, [
