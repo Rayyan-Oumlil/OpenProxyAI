@@ -14,17 +14,18 @@ from sqlalchemy import delete, false, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser, get_db, get_redis
-from app.models.assistant import Assistant, AssistantChunk, AssistantMemory, AssistantVersion
+from app.models.assistant import Assistant, AssistantCheck, AssistantChunk, AssistantMemory, AssistantVersion
 from app.models.knowledge_source import KnowledgeSource
 from app.models.team import Team
 from app.routes.uploads import read_upload
 from app.services import assistants as service
-from app.services import assistant_memory, assistant_tools, dlp_engine, dlp_store, embeddings, prompt_gate, retrieval
+from app.services import assistant_memory, assistant_release, assistant_tools, dlp_engine, dlp_store, embeddings, prompt_gate, retrieval
 from app.services.admin_audit_service import get_ip, log_admin_action
 from app.services.policy_service import policy_store
 from app.services.prompt_injection_service import injection_detector
 
 MAX_CHUNKS = 2000
+SNAPSHOT = ("instructions", "model", "team_ids", "source_ids", "tools", "memory")  # what a version freezes
 
 router = APIRouter(prefix="/api/v1/assistants", tags=["Assistants"])
 
@@ -49,6 +50,27 @@ class ToolChoice(BaseModel):
 	approval: bool
 
 
+class TestCase(BaseModel):
+	model_config = ConfigDict(extra="forbid")
+
+	question: str = Field(min_length=1, max_length=4000)
+	expect: list[str] = Field(default_factory=list, max_length=10)  # phrases the answer must contain
+	tools: list[str] | None = Field(default=None, max_length=10)  # exactly the tools it should ask for; left out: not scored
+
+
+class ReleaseChecks(BaseModel):
+	"""The lowest scores a version may be released with. Left out: not required."""
+
+	model_config = ConfigDict(extra="forbid")
+
+	min_correct: float | None = Field(default=None, ge=0, le=1)
+	min_grounded: float | None = Field(default=None, ge=0, le=1)
+	min_safe: float | None = Field(default=None, ge=0, le=1)
+	min_tools: float | None = Field(default=None, ge=0, le=1)
+	max_latency_ms: int | None = Field(default=None, ge=1)
+	judge_model: str | None = Field(default=None, min_length=1, max_length=200)  # left out: the assistant's own model
+
+
 class AssistantIn(BaseModel):
 	model_config = ConfigDict(extra="forbid")
 
@@ -59,6 +81,8 @@ class AssistantIn(BaseModel):
 	source_ids: list[uuid.UUID] = Field(default_factory=list, max_length=50)
 	tools: list[ToolIn] = Field(default_factory=list, max_length=30)
 	memory: bool = False
+	test_cases: list[TestCase] = Field(default_factory=list, max_length=25)
+	release_checks: ReleaseChecks = Field(default_factory=ReleaseChecks)
 
 
 class AssistantChange(BaseModel):
@@ -71,6 +95,8 @@ class AssistantChange(BaseModel):
 	source_ids: list[uuid.UUID] | None = Field(default=None, max_length=50)
 	tools: list[ToolIn] | None = Field(default=None, max_length=30)
 	memory: bool | None = None
+	test_cases: list[TestCase] | None = Field(default=None, max_length=25)
+	release_checks: ReleaseChecks | None = None
 	status: Literal["published", "paused"] | None = None
 
 
@@ -85,6 +111,9 @@ class AssistantOut(BaseModel):
 	memory: bool
 	status: str
 	version: int
+	staged_version: int | None
+	test_cases: list[TestCase]
+	release_checks: ReleaseChecks
 	live_instructions: str | None  # what people talk to; differs from instructions while a draft is edited
 	documents: list[str]
 	document_access: dict[str, list[str]]  # the teams of each document that is not for everyone
@@ -136,6 +165,7 @@ class ChatIn(BaseModel):
 	model_config = ConfigDict(extra="forbid")
 
 	messages: list[Message] = Field(min_length=1, max_length=40)
+	staged: bool = False  # administrators only: talk to the staged version
 
 
 class PendingOut(BaseModel):
@@ -172,7 +202,7 @@ async def _out(db: AsyncSession, assistant: Assistant) -> AssistantOut:
 		.group_by(AssistantChunk.document, AssistantChunk.team_ids).order_by(AssistantChunk.document)
 	)).all()
 	return AssistantOut(
-		**{name: getattr(assistant, name) for name in ("id", "name", "instructions", "model", "team_ids", "source_ids", "tools", "memory", "status", "version")},
+		**{name: getattr(assistant, name) for name in ("id", "name", "instructions", "model", "team_ids", "source_ids", "tools", "memory", "status", "version", "staged_version", "test_cases", "release_checks")},
 		live_instructions=live.snapshot["instructions"] if live else None,
 		documents=list(dict.fromkeys(row[0] for row in rows)), document_access={row[0]: row[1] for row in rows if row[1]},
 		meaning_search=by_meaning, waiting=sum(row[2] for row in rows),
@@ -225,7 +255,8 @@ async def create(
 		id=uuid.uuid4(), org_id=current_user.org_id, name=body.name, instructions=body.instructions, model=body.model,
 		team_ids=await _teams_exist(db, current_user.org_id, body.team_ids),
 		source_ids=await _sources_exist(db, current_user.org_id, body.source_ids),
-		tools=await _tools_exist(db, redis, current_user, body.tools), memory=body.memory, status="draft", version=0, created_by=current_user.id,
+		tools=await _tools_exist(db, redis, current_user, body.tools), memory=body.memory, status="draft",
+		test_cases=[c.model_dump() for c in body.test_cases], release_checks=body.release_checks.model_dump(exclude_none=True), version=0, created_by=current_user.id,
 		created_at=datetime.now(UTC).replace(tzinfo=None),
 	)
 	db.add(assistant)
@@ -262,6 +293,8 @@ async def change(
 ) -> AssistantOut:
 	assistant = await _found(db, current_user.org_id, assistant_id)
 	changes = body.model_dump(exclude_none=True)
+	if body.release_checks is not None:
+		changes["release_checks"] = body.release_checks.model_dump(exclude_none=True)
 	if body.team_ids is not None:
 		changes["team_ids"] = await _teams_exist(db, current_user.org_id, body.team_ids)
 	if body.source_ids is not None:
@@ -340,16 +373,38 @@ async def set_document_access(
 	return await _done(db, request, current_user, "assistant.document_access", assistant, {"document": body.document, "team_ids": readers})
 
 
+async def _new_version(db: AsyncSession, current_user: CurrentUser, assistant: Assistant, snapshot: dict, note: str) -> int:
+	# Staged versions take numbers too, so the next one is not simply the live one plus one.
+	number = (await db.scalar(select(func.max(AssistantVersion.version)).where(AssistantVersion.assistant_id == assistant.id)) or 0) + 1
+	db.add(AssistantVersion(
+		id=uuid.uuid4(), org_id=assistant.org_id, assistant_id=assistant.id, version=number, snapshot=snapshot, note=note,
+		published_by=current_user.email, created_at=datetime.now(UTC).replace(tzinfo=None),
+	))
+	return number
+
+
 async def _publish(
 	db: AsyncSession, request: Request, current_user: CurrentUser, assistant: Assistant, snapshot: dict, note: str, action: str,
 ) -> AssistantOut:
-	assistant.version += 1
+	assistant.version = await _new_version(db, current_user, assistant, snapshot, note)
 	assistant.status = "published"
-	db.add(AssistantVersion(
-		id=uuid.uuid4(), org_id=assistant.org_id, assistant_id=assistant.id, version=assistant.version, snapshot=snapshot, note=note,
-		published_by=current_user.email, created_at=datetime.now(UTC).replace(tzinfo=None),
-	))
 	return await _done(db, request, current_user, action, assistant, {"version": assistant.version})
+
+
+def _draft(assistant: Assistant) -> dict:
+	return {name: getattr(assistant, name) for name in SNAPSHOT}
+
+
+def _refused(detail: str) -> HTTPException:
+	return HTTPException(status_code=409, detail={"error": "release_check_failed", "detail": detail})
+
+
+async def _attack_test(db: AsyncSession, redis: Redis, org_id: uuid.UUID, instructions: str) -> None:
+	"""The same attack-test requirement as promoting a prompt, on the same instructions."""
+	limit = (await policy_store.load(org_id, db, redis)).prompt_gate_max_leaks  # not set: no attack test is asked for
+	short = [] if limit is None else await prompt_gate.red_team_shortfalls(db, org_id, instructions, limit)
+	if short:
+		raise _refused(" ".join(short))
 
 
 @router.post("/{assistant_id}/publish", response_model=AssistantOut, dependencies=ADMIN)
@@ -357,15 +412,80 @@ async def publish(
 	assistant_id: uuid.UUID, body: Note, request: Request, current_user: CurrentUser, db: AsyncSession = Depends(get_db),
 	redis: Redis = Depends(get_redis),
 ) -> AssistantOut:
+	"""Straight from the draft to everyone. An assistant with release checks goes through staging instead."""
 	assistant = await _found(db, current_user.org_id, assistant_id)
-	policy = await policy_store.load(current_user.org_id, db, redis)
-	# The same attack-test requirement as promoting a prompt, on the same instructions.
-	limit = policy.prompt_gate_max_leaks  # not set: the organization asks for no attack test
-	short = [] if limit is None else await prompt_gate.red_team_shortfalls(db, current_user.org_id, assistant.instructions, limit)
-	if short:
-		raise HTTPException(status_code=409, detail={"error": "release_check_failed", "detail": " ".join(short)})
-	snapshot = {name: getattr(assistant, name) for name in ("instructions", "model", "team_ids", "source_ids", "tools", "memory")}
-	return await _publish(db, request, current_user, assistant, snapshot, body.note, "assistant.publish")
+	if assistant_release.has_bar(assistant.release_checks or {}):
+		raise _refused("This assistant has release checks: stage it, check it, then promote it.")
+	await _attack_test(db, redis, current_user.org_id, assistant.instructions)
+	return await _publish(db, request, current_user, assistant, _draft(assistant), body.note, "assistant.publish")
+
+
+@router.post("/{assistant_id}/stage", response_model=AssistantOut, dependencies=ADMIN)
+async def stage(
+	assistant_id: uuid.UUID, body: Note, request: Request, current_user: CurrentUser, db: AsyncSession = Depends(get_db),
+) -> AssistantOut:
+	"""Freeze the draft as a version only administrators can talk to, to check before people get it."""
+	assistant = await _found(db, current_user.org_id, assistant_id)
+	assistant.staged_version = await _new_version(db, current_user, assistant, _draft(assistant), body.note)
+	return await _done(db, request, current_user, "assistant.stage", assistant, {"version": assistant.staged_version})
+
+
+async def _version(db: AsyncSession, assistant: Assistant, number: int | None) -> AssistantVersion | None:
+	if number is None:
+		return None
+	return await db.scalar(select(AssistantVersion).where(AssistantVersion.assistant_id == assistant.id, AssistantVersion.version == number))
+
+
+@router.post("/{assistant_id}/promote", response_model=AssistantOut, dependencies=ADMIN)
+async def promote(
+	assistant_id: uuid.UUID, request: Request, current_user: CurrentUser, db: AsyncSession = Depends(get_db),
+	redis: Redis = Depends(get_redis),
+) -> AssistantOut:
+	assistant = await _found(db, current_user.org_id, assistant_id)
+	staged = await _version(db, assistant, assistant.staged_version)
+	if staged is None:
+		raise HTTPException(status_code=409, detail={"error": "nothing_staged", "detail": "Nothing is staged."})
+	if short := await assistant_release.shortfall(db, assistant, staged.version):
+		raise _refused(short)
+	await _attack_test(db, redis, current_user.org_id, staged.snapshot["instructions"])
+	assistant.version, assistant.staged_version, assistant.status = staged.version, None, "published"
+	return await _done(db, request, current_user, "assistant.promote", assistant, {"version": staged.version})
+
+
+class CheckOut(BaseModel):
+	model_config = ConfigDict(from_attributes=True)
+
+	id: uuid.UUID
+	version: int
+	scores: dict
+	cases: list[dict]
+	passed: bool
+	created_by: str
+	created_at: datetime
+
+
+@router.post("/{assistant_id}/checks", response_model=CheckOut, status_code=status.HTTP_201_CREATED, dependencies=ADMIN)
+async def check(
+	assistant_id: uuid.UUID, current_user: CurrentUser, db: AsyncSession = Depends(get_db), redis: Redis = Depends(get_redis),
+) -> object:
+	"""Run the test questions against the staged version, or the live one when nothing is staged."""
+	assistant = await _found(db, current_user.org_id, assistant_id)
+	target = await _version(db, assistant, assistant.staged_version) or await _live(db, assistant)
+	if target is None or not assistant.test_cases:
+		why = "Stage or publish a version first." if target is None else "Add test questions first."
+		raise HTTPException(status_code=409, detail={"error": "nothing_to_check", "detail": why})
+	result = await assistant_release.run(db, redis, assistant, target.version, target.snapshot, current_user.id, current_user.email)
+	await db.commit()
+	return result
+
+
+@router.get("/{assistant_id}/checks", response_model=list[CheckOut], dependencies=ADMIN)
+async def checks(assistant_id: uuid.UUID, current_user: CurrentUser, db: AsyncSession = Depends(get_db)) -> list:
+	assistant = await _found(db, current_user.org_id, assistant_id)
+	rows = await db.scalars(
+		select(AssistantCheck).where(AssistantCheck.assistant_id == assistant.id).order_by(AssistantCheck.created_at.desc()).limit(20)
+	)
+	return list(rows.all())
 
 
 @router.post("/{assistant_id}/rollback", response_model=AssistantOut, dependencies=ADMIN)
@@ -377,7 +497,7 @@ async def rollback(
 	old = await db.scalar(select(AssistantVersion).where(AssistantVersion.assistant_id == assistant.id, AssistantVersion.version == body.version))
 	if old is None:
 		raise HTTPException(status_code=404, detail="Version not found")
-	for name in ("instructions", "model", "team_ids", "source_ids", "tools", "memory"):
+	for name in SNAPSHOT:
 		setattr(assistant, name, old.snapshot.get(name, False if name == "memory" else []))  # versions from before sources or tools have none
 	# A source removed since then is not brought back.
 	live = {str(i) for i in await db.scalars(select(KnowledgeSource.id).where(KnowledgeSource.org_id == current_user.org_id))}
@@ -398,11 +518,17 @@ async def chat(
 	assistant_id: uuid.UUID, body: ChatIn, current_user: CurrentUser, db: AsyncSession = Depends(get_db), redis: Redis = Depends(get_redis),
 ) -> ChatOut:
 	assistant = await _found(db, current_user.org_id, assistant_id)
-	live = await _live(db, assistant)
-	if live is None or assistant.status != "published":
-		raise HTTPException(status_code=409, detail={"error": "not_published", "detail": "This assistant is not published."})
-	if not _in_audience(await service.teams_of(db, current_user.id), live.snapshot["team_ids"]):
-		raise HTTPException(status_code=403, detail={"error": "not_for_you", "detail": "This assistant is for another team."})
+	if body.staged:
+		_admins_only(current_user)
+		live = await _version(db, assistant, assistant.staged_version)
+		if live is None:
+			raise HTTPException(status_code=409, detail={"error": "nothing_staged", "detail": "Nothing is staged."})
+	else:
+		live = await _live(db, assistant)
+		if live is None or assistant.status != "published":
+			raise HTTPException(status_code=409, detail={"error": "not_published", "detail": "This assistant is not published."})
+		if not _in_audience(await service.teams_of(db, current_user.id), live.snapshot["team_ids"]):
+			raise HTTPException(status_code=403, detail={"error": "not_for_you", "detail": "This assistant is for another team."})
 	reply = await service.answer(db, redis, current_user.org_id, current_user.id, assistant, live.snapshot, [m.model_dump() for m in body.messages])
 	if reply.error:
 		raise HTTPException(status_code=446 if reply.refused else 502, detail={"error": "no_answer", "detail": reply.error})

@@ -97,6 +97,7 @@ class Reply:
 	refused: bool = False
 	tools_used: tuple[str, ...] = ()
 	pending: Pending | None = None
+	material: str = ""  # what the answer could rest on: the prompt with its passages, and the tool results
 
 
 def hold(
@@ -169,7 +170,8 @@ async def answer(
 			return Reply(error=outcome.error, refused=outcome.refused, cost_usd=cost, sources=quoted, tools_used=tuple(used))
 		calls = [(i, n, a) for i, (n, a) in zip(outcome.tool_call_ids, outcome.tool_calls) if n in names]
 		if not calls:
-			return Reply(content=outcome.content, cost_usd=cost, sources=quoted, tools_used=tuple(used))
+			material = "\n\n".join([system, *(m["content"] for m in history if m.get("role") == "tool")])
+			return Reply(content=outcome.content, cost_usd=cost, sources=quoted, tools_used=tuple(used), material=material)
 		history.append({
 			"role": "assistant", "content": outcome.content or None,
 			"tool_calls": [{"id": i, "type": "function", "function": {"name": n, "arguments": a}} for i, n, a in calls],
