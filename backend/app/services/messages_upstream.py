@@ -46,9 +46,9 @@ async def send(api_key: str, body: dict[str, Any], version: str | None, beta: st
 	return await open_stream(httpx.AsyncClient(timeout=TIMEOUT), _url(query), body, headers)
 
 
-async def send_with_login(login_headers: dict[str, str], body: dict[str, Any], query: str = "") -> tuple[httpx.AsyncClient, httpx.Response]:
-	"""As the client sent it, with its own login in place of a stored key."""
-	headers = {"anthropic-version": DEFAULT_VERSION, **login_headers, "content-type": "application/json"}
+async def send_as_caller(caller_headers: dict[str, str], body: dict[str, Any], query: str = "") -> tuple[httpx.AsyncClient, httpx.Response]:
+	"""As the client sent it, with its own login or API key in place of a stored key."""
+	headers = {"anthropic-version": DEFAULT_VERSION, **caller_headers, "content-type": "application/json"}
 	return await open_stream(httpx.AsyncClient(timeout=TIMEOUT), _url(query), body, headers)
 
 

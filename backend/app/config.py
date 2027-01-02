@@ -69,6 +69,8 @@ class Settings(BaseSettings):
     CLAUDE_CODE_OAUTH_TOKEN: str = ""
     # Comma-separated accounts whose own Claude Code plan login the Messages route may send on. Empty turns it off.
     CLAUDE_PLAN_EMAILS: str = ""
+    # Lets an app call with its own provider API key: the call is checked and recorded, then sent on with that key.
+    ALLOW_CALLER_PROVIDER_KEYS: bool = False
     # Comma-separated. When set, only these addresses can register.
     REGISTER_ALLOWED_EMAILS: str = ""
 

@@ -87,6 +87,7 @@ from app.routes.feedback import router as feedback_router
 from app.routes.requests import router as requests_router
 from app.routes.teams import router as teams_router
 from app.routes.messages import router as messages_router
+from app.routes.own_key import router as own_key_router
 from app.routes.proxy import router as proxy_router
 from app.routes.realtime import router as realtime_router
 from app.routes.sso import router as sso_router
@@ -591,6 +592,7 @@ app.include_router(approvals_router)
 app.include_router(alert_rules_router)
 app.include_router(proxy_router)
 app.include_router(messages_router)
+app.include_router(own_key_router)
 app.include_router(realtime_router)
 app.include_router(analytics_router)
 app.include_router(invites_router)
