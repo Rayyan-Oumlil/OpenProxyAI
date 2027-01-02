@@ -171,7 +171,12 @@ function LogsView() {
     {
       key: "status",
       header: "Status",
-      cell: (row) => <StatusBadge verdict={row.status === "success" ? "allowed" : "blocked"}>{row.status === "success" ? "Success" : "Error"}</StatusBadge>,
+      cell: (row) =>
+        row.status === "cancelled" ? (
+          <StatusBadge verdict="neutral">Cancelled</StatusBadge>
+        ) : (
+          <StatusBadge verdict={row.status === "success" ? "allowed" : "blocked"}>{row.status === "success" ? "Success" : "Error"}</StatusBadge>
+        ),
     },
     {
       key: "policy",

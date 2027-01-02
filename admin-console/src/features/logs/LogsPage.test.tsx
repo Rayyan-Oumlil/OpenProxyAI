@@ -68,6 +68,13 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("LogsPage", () => {
+  it("calls a reply the caller cancelled cancelled, not an error", async () => {
+    mockApi(() => pageOf([row({ status: "cancelled", status_code: 499 })]));
+    renderPage();
+    expect((await screen.findByText("Cancelled")).closest("[data-verdict]")?.getAttribute("data-verdict")).toBe("neutral");
+    expect(screen.queryByText("Error", { selector: "[data-verdict]" })).toBeNull();
+  });
+
   it("opens filtered to one user from the URL, says whose requests these are, and can clear it", async () => {
     mockApi(() => pageOf([row()]));
     renderPage("/logs?user_id=u1&start_date=2026-10-12&status=error");

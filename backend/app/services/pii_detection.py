@@ -37,6 +37,8 @@ _EMAIL = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 _SSN = re.compile(r"(?<!\d)(\d{3})([-. ])(\d{2})\2(\d{4})(?!\d)")  # one separator, used consistently
 _DIGIT_RUN = re.compile(r"(?<!\d)\d(?:[ -]?\d)*(?!\d)")
 _CARD_LENGTHS = range(13, 20)
+# An identifier, not a number: its all-digit groups pass the Luhn check often enough to raise false alarms.
+_UUID = re.compile(r"(?<![0-9A-Fa-f])[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}(?![0-9A-Fa-f])")
 
 
 @dataclass(frozen=True)
@@ -90,7 +92,8 @@ def _card_hits(text: str) -> list[Hit]:
 				continue
 			hits.append(Hit("payment_card", groups[i][1], groups[found][2]))
 			i = found + 1
-	return hits
+	identifiers = [m.span() for m in _UUID.finditer(text)]
+	return [hit for hit in hits if not any(start <= hit.start and hit.end <= end for start, end in identifiers)]
 
 
 def find(text: str) -> list[Hit]:
