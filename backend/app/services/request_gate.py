@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from typing import Any
 
@@ -28,8 +28,10 @@ from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
+from app.services import access_check
 from app.services import behavior as behavior_mod
 from app.services import llm_service as ls
+from app.services.principal import principal_of
 from app.services import org_budget
 from app.services.policy_service import PolicyDecision, policy_store
 from app.services.rate_limiter import rate_limiter_service
@@ -46,6 +48,8 @@ class Gate:
 	behavior: behavior_mod.Resolved | None = None  # what the caller and the org's defaults and ceiling settled on; None = not asked for
 	rl_headers: dict[str, str] | None = None
 	hold: SpendHold | None = None  # the budget claim of an admitted request: the caller must settle or release it
+	access_metadata: dict | None = None  # the decision again, when an attribute rule or credential scope changed it
+	blocks_model: Callable[[str], bool] = lambda _model: False  # whether the rules refuse some other model to this caller
 	refusal: JSONResponse | None = None  # when set, answer with this and do not call the provider
 	error: str | None = None  # what to record in the audit row for that refusal
 
@@ -77,6 +81,7 @@ async def admit(
 		with timer.stage("route"):
 			gate.routing = await route(gate.config, gate.classification)
 	team_budget = await between(gate.config, gate.classification, gate.routing)
+	await _apply_access(db, gate, user, model_of(), team_id)
 	if not gate.decision.allowed:
 		gate.refusal, gate.error = ls.LLMService._policy_block_response(gate.decision), f"policy_blocked:{gate.decision.reason_code}"
 		return gate
@@ -104,6 +109,32 @@ async def admit(
 			headers={**gate.rl_headers, "X-OpenProxyAI-Gateway-Error": "true"},
 		)
 	return gate
+
+
+async def _apply_access(db: AsyncSession, gate: Gate, user: Any, model: str, team_id: uuid.UUID | None) -> None:
+	"""Attribute rules and credential scope, on the model that will really be called. They only ever turn an allow into a block."""
+	principal = principal_of(user.id)
+	rules = getattr(gate.config, "attribute_rules", None) or []
+	if not rules and not (principal and principal.scope and principal.scope.models):
+		return  # nothing restricts anybody here, so nothing is looked up
+	who = await access_check.attributes(db, user, rules, team_id)
+	data_class = getattr(gate.classification, "data_class", None)
+	refused, noted = access_check.refusal_for_model(rules, who, user.id, model, data_class)
+	# A caller may name a second model to fall back to; it is held to the same rules.
+	gate.blocks_model = lambda other: access_check.refusal_for_model(rules, who, user.id, other, data_class)[0] is not None
+	if refused is not None and gate.decision.allowed:
+		gate.decision = replace(
+			gate.decision, allowed=False, action="block", reason_code=refused.reason_code, detail=refused.detail,
+			triggered_rules=[*(gate.decision.triggered_rules or []), f"attribute_rule:{refused.rule_id}"], needs_mask=False,
+		)
+	elif noted is not None and gate.decision.allowed:
+		gate.decision = replace(
+			gate.decision, action="log_only", reason_code=gate.decision.reason_code or "attribute_rule",
+			triggered_rules=[*(gate.decision.triggered_rules or []), f"attribute_rule:{noted}"],
+		)
+	else:
+		return
+	gate.access_metadata = gate.decision.as_metadata()
 
 
 def behavior_headers(resolved: behavior_mod.Resolved | None) -> dict[str, str]:

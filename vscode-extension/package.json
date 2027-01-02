@@ -1,0 +1,22 @@
+{
+  "name": "openproxyai",
+  "displayName": "OpenProxyAI",
+  "description": "Reports which AI extensions are installed to your organization, and checks text against its data protection rules on your computer.",
+  "version": "0.1.0",
+  "publisher": "openproxyai",
+  "private": true,
+  "license": "SEE LICENSE IN ../LICENSE",
+  "engines": { "vscode": "^1.90.0" },
+  "categories": ["Other"],
+  "activationEvents": ["onStartupFinished"],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      { "command": "openproxyai.connect", "title": "OpenProxyAI: Connect this editor" },
+      { "command": "openproxyai.check", "title": "OpenProxyAI: Check selection before sharing it with AI" },
+      { "command": "openproxyai.disconnect", "title": "OpenProxyAI: Disconnect" }
+    ],
+    "menus": { "editor/context": [{ "command": "openproxyai.check", "group": "9_cutcopypaste@9" }] }
+  },
+  "scripts": { "test": "node --test" }
+}

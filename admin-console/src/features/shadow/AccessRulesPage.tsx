@@ -89,7 +89,7 @@ export function AccessRulesPage() {
 
   return (
     <section className="page-wrap">
-      <PageHeader title="Access rules" description="What people may do with each AI service in a browser that has the extension." />
+      <PageHeader title="Access rules" description="What people may do with each AI service in a browser or editor that has the extension." />
       {send.isError ? <p role="alert">{send.error instanceof Error ? send.error.message : "That did not work"}</p> : null}
       <Loaded query={rules}>{(data) => <Editor data={data} send={send} />}</Loaded>
     </section>

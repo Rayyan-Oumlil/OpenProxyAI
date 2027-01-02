@@ -1,7 +1,7 @@
 """vectors and readers on knowledge passages
 
 Revision ID: 3c1a7e5b9d20
-Revises: 1a2b3c4d5e6f
+Revises: 6b1c2d3e4f5a
 """
 
 from typing import Sequence, Union
@@ -12,7 +12,7 @@ from pgvector.sqlalchemy import Vector
 from sqlalchemy.dialects import postgresql
 
 revision: str = "3c1a7e5b9d20"
-down_revision: Union[str, None] = "1a2b3c4d5e6f"
+down_revision: Union[str, None] = "6b1c2d3e4f5a"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

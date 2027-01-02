@@ -24,6 +24,7 @@ const IncidentsPage = lazy(() => import("./features/dlp/IncidentsPage").then((m)
 const RulesPage = lazy(() => import("./features/dlp/RulesPage").then((m) => ({ default: m.RulesPage })));
 const RulePage = lazy(() => import("./features/dlp/RulePage").then((m) => ({ default: m.RulePage })));
 const PerformancePage = lazy(() => import("./features/observability/PerformancePage").then((m) => ({ default: m.PerformancePage })));
+const DependencyMapPage = lazy(() => import("./features/observability/DependencyMapPage").then((m) => ({ default: m.DependencyMapPage })));
 const AlertRulesPage = lazy(() => import("./features/observability/AlertRulesPage").then((m) => ({ default: m.AlertRulesPage })));
 const RoutingPage = lazy(() => import("./features/gateway/RoutingPage").then((m) => ({ default: m.RoutingPage })));
 const ChannelsPage = lazy(() => import("./features/gateway/ChannelsPage").then((m) => ({ default: m.ChannelsPage })));
@@ -35,6 +36,9 @@ const CasesPage = lazy(() => import("./features/detection/CasesPage").then((m) =
 const BaselinesPage = lazy(() => import("./features/detection/BaselinesPage").then((m) => ({ default: m.BaselinesPage })));
 const PosturePage = lazy(() => import("./features/posture/PosturePage").then((m) => ({ default: m.PosturePage })));
 const GovernancePage = lazy(() => import("./features/posture/GovernancePage").then((m) => ({ default: m.GovernancePage })));
+const PolicyFilePage = lazy(() => import("./features/policy/PolicyFilePage").then((m) => ({ default: m.PolicyFilePage })));
+const RisksPage = lazy(() => import("./features/compliance/RisksPage").then((m) => ({ default: m.RisksPage })));
+const FrameworksPage = lazy(() => import("./features/compliance/FrameworksPage").then((m) => ({ default: m.FrameworksPage })));
 const AiAppsPage = lazy(() => import("./features/shadow/AiAppsPage").then((m) => ({ default: m.AiAppsPage })));
 const ToolRulesPage = lazy(() => import("./features/dlp/ToolRulesPage").then((m) => ({ default: m.ToolRulesPage })));
 const InvestigatePage = lazy(() => import("./features/redteam/InvestigatePage").then((m) => ({ default: m.InvestigatePage })));
@@ -132,6 +136,7 @@ export function App() {
             <Route path="rules/:ruleId" element={<RulePage />} />
             <Route path="performance" element={<PerformancePage />} />
             <Route path="alert-rules" element={<AlertRulesPage />} />
+            <Route path="dependency-map" element={<DependencyMapPage />} />
             <Route path="routing" element={<RoutingPage />} />
             <Route path="channels" element={<ChannelsPage />} />
             <Route path="company-sign-in" element={<CompanySignInPage />} />
@@ -149,6 +154,9 @@ export function App() {
             <Route path="rag-protection" element={<RetrievalPage />} />
             <Route path="posture" element={<PosturePage />} />
             <Route path="governance-center" element={<GovernancePage />} />
+            <Route path="policy-file" element={<PolicyFilePage />} />
+            <Route path="risks" element={<RisksPage />} />
+            <Route path="frameworks" element={<FrameworksPage />} />
             <Route path="p/aidr" element={<AlertsPage />} />
             <Route path="cases" element={<CasesPage />} />
             <Route path="cases/:id" element={<CasesPage />} />

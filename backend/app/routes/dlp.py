@@ -22,6 +22,7 @@ from app.modules import require_module
 from app.routes.uploads import read_upload
 from app.schemas.paging import CursorPage, ListParams, list_params, paginate
 from app.services import corpus, dlp_engine, dlp_store, embeddings, pii_detection, reworded
+from app.services.browser_check import why_not_in_browser
 from app.services.admin_audit_service import get_ip, log_admin_action
 
 MAX_LIST_BYTES = 1_000_000
@@ -48,6 +49,7 @@ class RuleIn(BaseModel):
 	applies_to: AppliesTo = "prompts"
 	action: Action = "monitor"
 	enabled: bool = True
+	in_browser: bool = False
 
 
 class RuleChange(BaseModel):
@@ -58,6 +60,7 @@ class RuleChange(BaseModel):
 	applies_to: AppliesTo | None = None
 	action: Action | None = None
 	enabled: bool | None = None
+	in_browser: bool | None = None
 
 
 class RuleOut(BaseModel):
@@ -70,6 +73,7 @@ class RuleOut(BaseModel):
 	applies_to: str
 	action: str
 	enabled: bool
+	in_browser: bool
 	version: int
 
 	@field_validator("config")
@@ -142,6 +146,11 @@ def _check(kind: str, config: dict) -> None:
 		raise HTTPException(status_code=422, detail={"error": "invalid_rule", "detail": str(exc)}) from exc
 
 
+def _check_browser(kind: str, config: dict, applies_to: str) -> None:
+	if why := why_not_in_browser(kind, config, applies_to):
+		raise HTTPException(status_code=422, detail={"error": "invalid_rule", "detail": why})
+
+
 async def _rule(db: AsyncSession, org_id: uuid.UUID, rule_id: uuid.UUID) -> DlpRule:
 	rule = await db.scalar(select(DlpRule).where(DlpRule.id == rule_id, DlpRule.org_id == org_id))
 	if rule is None:
@@ -154,7 +163,7 @@ async def _saved(db: AsyncSession, redis: Redis, request: Request, current_user:
 	await log_admin_action(
 		db, org_id=current_user.org_id, actor_id=current_user.id, actor_email=current_user.email, action=action,
 		resource_type="dlp_rule", resource_id=str(rule.id),
-		after={"name": rule.name, "action": rule.action, "enabled": rule.enabled, "version": rule.version}, ip_address=get_ip(request),
+		after={"name": rule.name, "action": rule.action, "enabled": rule.enabled, "in_browser": rule.in_browser, "version": rule.version}, ip_address=get_ip(request),
 	)
 	out = RuleOut.model_validate(rule)
 	await db.commit()
@@ -173,6 +182,8 @@ async def create_rule(
 	body: RuleIn, request: Request, current_user: CurrentUser, db: AsyncSession = Depends(get_db), redis: Redis = Depends(get_redis),
 ) -> RuleOut:
 	_check(body.kind, body.config)
+	if body.in_browser:
+		_check_browser(body.kind, body.config, body.applies_to)
 	rule = DlpRule(id=uuid.uuid4(), org_id=current_user.org_id, created_by=current_user.id, version=1, **body.model_dump())
 	db.add(rule)
 	return await _saved(db, redis, request, current_user, "dlp_rule.created", rule)
@@ -190,6 +201,8 @@ async def change_rule(
 			raise HTTPException(status_code=422, detail={"error": "invalid_rule", "detail": "Add documents to this rule by uploading them"})
 		changes["config"] = {**rule.config, **changes["config"]}
 	_check(rule.kind, changes.get("config", rule.config))
+	if changes.get("in_browser", rule.in_browser):
+		_check_browser(rule.kind, changes.get("config", rule.config), changes.get("applies_to", rule.applies_to))
 	for name, value in changes.items():
 		setattr(rule, name, value)
 	rule.version += 1  # an incident names the version that caught it

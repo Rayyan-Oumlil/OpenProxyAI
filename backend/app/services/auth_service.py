@@ -12,6 +12,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.config import settings
+from app.services import agent_credentials
+from app.services.principal import Scope
 from app.models.api_key import ApiKey
 from app.models.organization import Organization
 from app.models.user import User
@@ -235,7 +237,7 @@ async def create_api_key(
 LAST_USED_WRITE_INTERVAL = timedelta(seconds=60)
 
 
-async def validate_api_key(db: AsyncSession, redis: Redis, api_key: str) -> ApiKey:
+async def validate_api_key(db: AsyncSession, redis: Redis, api_key: str, *, exchanging: bool = False) -> ApiKey:
 	"""Validate API key and return hydrated model with user+org relationships.
 
 	Uses api_key_lookup (no RLS) for key_hash -> org_id, then loads ApiKey from
@@ -245,29 +247,37 @@ async def validate_api_key(db: AsyncSession, redis: Redis, api_key: str) -> ApiK
 
 	from app.database import set_session_org_id
 
-	key_hash = hashlib.sha256(api_key.encode("utf-8")).hexdigest()
-	row = await db.execute(
-		text("SELECT org_id, api_key_id FROM api_key_lookup WHERE key_hash = :key_hash"),
-		{"key_hash": key_hash},
-	)
-	row_data = row.mappings().first()
-	if row_data is None:
-		raise INVALID_CREDENTIALS_ERROR
+	credential = None
+	if api_key.startswith(agent_credentials.PREFIX):
+		found = await agent_credentials.find(db, api_key)
+		if found is None:
+			raise INVALID_CREDENTIALS_ERROR
+		credential, key_id = found
+	else:
+		key_hash = hashlib.sha256(api_key.encode("utf-8")).hexdigest()
+		row = await db.execute(
+			text("SELECT org_id, api_key_id FROM api_key_lookup WHERE key_hash = :key_hash"),
+			{"key_hash": key_hash},
+		)
+		row_data = row.mappings().first()
+		if row_data is None:
+			raise INVALID_CREDENTIALS_ERROR
 
-	org_id_val = row_data["org_id"]
-	if isinstance(org_id_val, str):
-		org_id_val = uuid.UUID(org_id_val)
-	await set_session_org_id(db, org_id_val)
+		org_id_val = row_data["org_id"]
+		if isinstance(org_id_val, str):
+			org_id_val = uuid.UUID(org_id_val)
+		await set_session_org_id(db, org_id_val)
+		key_id = row_data["api_key_id"]
 
 	model = await db.scalar(
 		select(ApiKey)
-		.where(ApiKey.id == row_data["api_key_id"])
+		.where(ApiKey.id == key_id)
 		.options(selectinload(ApiKey.user), selectinload(ApiKey.organization)),
 	)
 	if model is None:
 		raise INVALID_CREDENTIALS_ERROR
 
-	if not verify_api_key(api_key, model.key_hash):
+	if credential is None and not verify_api_key(api_key, model.key_hash):
 		raise INVALID_CREDENTIALS_ERROR
 
 	if not model.is_active:
@@ -285,6 +295,9 @@ async def validate_api_key(db: AsyncSession, redis: Redis, api_key: str) -> ApiK
 	if model.suspended is True:
 		raise HTTPException(status_code=403, detail="This agent is paused. An administrator can resume it.")
 
+	if credential is None and model.exchange_only and not exchanging:
+		raise HTTPException(status_code=403, detail="This agent's key only issues short-lived credentials: POST /v1/agent-credentials.")
+
 	# "Last used" is shown to people as a date and time, so to the minute is plenty. Writing it on every request cost an UPDATE, a
 	# commit and a re-select for each one; now only the first request in each window pays. Authorization is unaffected: every check
 	# above still runs on every request, nothing about who may call is cached.
@@ -293,5 +306,11 @@ async def validate_api_key(db: AsyncSession, redis: Redis, api_key: str) -> ApiK
 		model.last_used_at = now
 		await db.commit()
 		await db.refresh(model)
+	model.scope = None
+	if credential is not None:
+		# Detached before it is narrowed, so the narrower permissions can never be written back to the key.
+		db.expunge(model)
+		model.permissions = [p for p in (model.permissions or []) if p in credential.permissions]
+		model.scope = Scope(credential.id, tuple(credential.models), tuple(credential.tools))
 	return model
 

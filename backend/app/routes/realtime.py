@@ -26,6 +26,8 @@ from starlette.websockets import WebSocketDisconnect
 
 from app.config import settings
 from app.database import AsyncSessionLocal, set_session_org_id
+from app.services import access_check
+from app.services.principal import Principal, current_principal
 from app.services import llm_service as ls
 from app.services import org_budget
 from app.services import realtime_pricing
@@ -193,11 +195,18 @@ async def realtime(ws: WebSocket) -> None:
 
 		if _cannot_check_answers(config):
 			return await refuse_and_log("response_guardrails_not_supported_in_realtime")
+		current_principal.set(Principal(user_id, api_key_id, api_key.scope))
+		if api_key.scope is not None and "proxy:llm" not in (api_key.permissions or []):
+			return await refuse_and_log("credential_scope")
+		who = await access_check.attributes(db, user, config.attribute_rules, team_id)
 		decision = await policy_service.evaluate_text_request(model, "", config)
 		# Audio cannot be read, so the session is classified as uninspected, which the org's class map raises like any other "could not scan".
 		state["classification"] = await classify_text(None, config, None)
 		if not decision.allowed:
 			return await refuse_and_log(f"policy_blocked:{decision.reason_code}")
+		refused = access_check.refusal_for_model(config.attribute_rules, who, user_id, model, state["classification"].data_class)[0]
+		if refused is not None:
+			return await refuse_and_log(f"policy_blocked:{refused.reason_code}")
 		routing = None
 		if config.routing_mode != "off":
 			candidates, region = await ls.llm_service.routing_inputs(db, org_id, config)
@@ -290,6 +299,9 @@ async def realtime(ws: WebSocket) -> None:
 				state["config"] = await policy_store.load(org_id, check_db, redis)
 			cfg = state["config"]
 			if _cannot_check_answers(cfg):
+				return False
+			# A rule may have been added, or a time window closed, since the session opened.
+			if access_check.refusal_for_model(cfg.attribute_rules, who, user_id, model, state["classification"].data_class)[0] is not None:
 				return False
 			return (await policy_service.evaluate_text_request(model, "", cfg)).allowed
 

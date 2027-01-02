@@ -22,13 +22,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import database
 from app.dependencies import CurrentUser, ProxyAuth, get_db
+from app.models.dlp import DlpIncident, DlpRule
 from app.models.shadow_ai import AccessRule, AppSighting, Device, OrgApp
 from app.models.user import User
-from app.services import shadow_ai
+from app.services import dlp_check, shadow_ai
 from app.services.admin_audit_service import get_ip, log_admin_action
 
 TOKEN_PREFIX = "opdv_"
-NOTICE = "Your organization records which AI services you visit and how often. It does not see your pages or what you type."
+NOTICE = (
+	"Your organization records which AI services you use and how often. What you type there is checked on your computer against your "
+	"organization's rules and is not sent. When a rule matches, your organization records which rule, on which service, and when."
+)
+BROWSER_ACTIONS = {"recorded": "monitor", "warned": "warn", "stopped": "block"}
 
 
 def _hash(token: str) -> str:
@@ -63,7 +68,7 @@ ext_router = APIRouter(prefix="/ext/v1", tags=["Browser extension"])
 class EnrollIn(BaseModel):
 	model_config = ConfigDict(extra="forbid")
 
-	channel: Literal["chrome", "edge", "firefox"]
+	channel: Literal["chrome", "edge", "firefox", "vscode"]
 	version: str = Field(min_length=1, max_length=20)
 
 
@@ -85,7 +90,7 @@ class EventIn(BaseModel):
 	@field_validator("app")
 	@classmethod
 	def _known(cls, app: str) -> str:
-		if app not in shadow_ai.CATALOGUE:
+		if not shadow_ai.known(app):
 			raise ValueError("not a service in the catalogue")
 		return app
 
@@ -117,7 +122,17 @@ async def policy(request: Request, session: tuple[Device, AsyncSession] = Depend
 	for key, (name, hosts) in shadow_ai.CATALOGUE.items():
 		action, note = shadow_ai.action_for(key, rules)
 		apps.append({"app": key, "name": name, "hosts": list(hosts), "action": action, "note": note})
-	body = json.dumps({"apps": apps, "notice": NOTICE})
+	for key, (name, extensions) in shadow_ai.IDE_CATALOGUE.items():
+		action, note = shadow_ai.action_for(key, rules)
+		apps.append({"app": key, "name": name, "hosts": [], "extensions": list(extensions), "action": action, "note": note})
+	text_rules = await db.scalars(
+		select(DlpRule).where(DlpRule.org_id == device.org_id, DlpRule.enabled.is_(True), DlpRule.in_browser.is_(True))
+		.order_by(DlpRule.created_at, DlpRule.id)
+	)
+	body = json.dumps({
+		"apps": apps, "notice": NOTICE,
+		"text_rules": [{"id": str(r.id), "name": r.name, "kind": r.kind, "config": r.config, "action": r.action} for r in text_rules],
+	})
 	etag = f'"{_hash(body)[:32]}"'
 	if request.headers.get("if-none-match") == etag:
 		return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers={"ETag": etag})
@@ -139,6 +154,54 @@ async def events(body: EventsIn, session: tuple[Device, AsyncSession] = Depends(
 		# The device sends totals, so keeping the larger one makes a repeated or late batch harmless.
 		await db.execute(row.on_conflict_do_update(
 			index_elements=["device_id", "app", "account_kind", "day"], set_={"visits": func.greatest(AppSighting.visits, row.excluded.visits)},
+		))
+
+
+class FindingIn(BaseModel):
+	"""Which rule matched on which service. Anything else is refused: what was typed never travels."""
+
+	model_config = ConfigDict(extra="forbid")
+
+	id: uuid.UUID
+	app: str
+	rule_id: uuid.UUID
+	outcome: Literal["recorded", "warned", "stopped"]
+
+	@field_validator("app")
+	@classmethod
+	def _known(cls, app: str) -> str:
+		if app not in shadow_ai.CATALOGUE:
+			raise ValueError("not a service in the catalogue")
+		return app
+
+
+class FindingsIn(BaseModel):
+	model_config = ConfigDict(extra="forbid")
+
+	findings: list[FindingIn] = Field(min_length=1, max_length=100)
+
+
+@ext_router.post("/findings", status_code=status.HTTP_204_NO_CONTENT)
+async def findings(body: FindingsIn, session: tuple[Device, AsyncSession] = Depends(device_session)) -> None:
+	"""Each match becomes an incident beside the gateway's own. The device names the rule; the server says what it is."""
+	device, db = session
+	rules = {r.id: r for r in await db.scalars(
+		select(DlpRule).where(DlpRule.org_id == device.org_id, DlpRule.in_browser.is_(True), DlpRule.id.in_([f.rule_id for f in body.findings]))
+	)}
+	if any(f.rule_id not in rules for f in body.findings):
+		raise HTTPException(status_code=422, detail="Not a rule this browser was given")
+	seen = set(await db.scalars(
+		select(DlpIncident.request_id).where(DlpIncident.org_id == device.org_id, DlpIncident.request_id.in_([f.id for f in body.findings]))
+	))
+	for found in body.findings:
+		if found.id in seen:
+			continue
+		seen.add(found.id)
+		rule, action = rules[found.rule_id], BROWSER_ACTIONS[found.outcome]
+		db.add(DlpIncident(
+			id=uuid.uuid4(), org_id=device.org_id, request_id=found.id, user_id=device.user_id, channel="browser", rule_id=str(rule.id),
+			rule_name=rule.name, rule_version=rule.version, action_taken=action, severity=dlp_check.SEVERITY[action],
+			excerpt_masked=f"Typed in {shadow_ai.name_of(found.app)}. The text stayed on the person's computer.",
 		))
 
 
@@ -183,7 +246,7 @@ class Rule(BaseModel):
 	@field_validator("app")
 	@classmethod
 	def _known(cls, app: str) -> str:
-		if app != "*" and app not in shadow_ai.CATALOGUE:
+		if app != "*" and not shadow_ai.known(app):
 			raise ValueError("not a service in the catalogue")
 		return app
 
@@ -231,7 +294,7 @@ async def list_apps(current_user: CurrentUser, db: AsyncSession = Depends(get_db
 	)
 	statuses = dict((await db.execute(select(OrgApp.app, OrgApp.status).where(OrgApp.org_id == org))).all())
 	apps = [
-		AppUse(app=app, name=shadow_ai.CATALOGUE.get(app, (app,))[0], people=people, visits=visits, personal_accounts=personal,
+		AppUse(app=app, name=shadow_ai.name_of(app), people=people, visits=visits, personal_accounts=personal,
 			status=statuses.get(app, "not_reviewed"))
 		for app, people, visits, personal in rows
 	]
@@ -244,7 +307,7 @@ async def list_apps(current_user: CurrentUser, db: AsyncSession = Depends(get_db
 
 @router.put("/shadow/apps/{app}", response_model=StatusIn)
 async def set_status(app: str, body: StatusIn, request: Request, current_user: CurrentUser, db: AsyncSession = Depends(get_db)) -> StatusIn:
-	if app not in shadow_ai.CATALOGUE:
+	if not shadow_ai.known(app):
 		raise HTTPException(status_code=404, detail="Service not found")
 	await db.execute(
 		insert(OrgApp).values(id=uuid.uuid4(), org_id=current_user.org_id, app=app, status=body.status)
@@ -258,7 +321,7 @@ async def set_status(app: str, body: StatusIn, request: Request, current_user: C
 async def _rules(db: AsyncSession, org_id: uuid.UUID) -> RulesOut:
 	rows = await db.scalars(select(AccessRule).where(AccessRule.org_id == org_id).order_by(AccessRule.position))
 	return RulesOut(
-		rules=[Rule.model_validate(r) for r in rows], services=[Service(app=k, name=v[0]) for k, v in shadow_ai.CATALOGUE.items()],
+		rules=[Rule.model_validate(r) for r in rows], services=[Service(app=k, name=v[0]) for k, v in (shadow_ai.CATALOGUE | shadow_ai.IDE_CATALOGUE).items()],
 	)
 
 

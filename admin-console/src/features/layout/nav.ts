@@ -50,6 +50,10 @@ import {
   Wrench,
   Waypoints,
   type LucideIcon,
+  Network,
+  TriangleAlert,
+  Library,
+  FileCode,
 } from "lucide-react";
 
 import { showSamples } from "../../samples";
@@ -109,6 +113,7 @@ const GATEWAY: Product = {
         item("Teams", "/teams", Users),
         item("API keys", "/api-keys", Key),
         item("Policy", "/policy", Sliders),
+        item("Policy as code", "/policy-file", FileCode),
         item("Policy plugins", "/policy-plugins", Puzzle, { module: "dlp" }),
       ],
     },
@@ -144,6 +149,8 @@ export const PRODUCTS: Product[] = [
     item("AI apps", "/ai-apps", AppWindow),
     item("Inventory", "/inventory", Archive),
     item("Governance center", "/governance-center", ClipboardCheck),
+    item("Risk register", "/risks", TriangleAlert),
+    item("Frameworks", "/frameworks", Library),
     item("Access rules", "/access-rules", Lock),
     item("Budgets", "/budgets", Wallet),
     item("Analytics query", "/analytics-query", Search),
@@ -164,6 +171,7 @@ export const PRODUCTS: Product[] = [
     item("Security posture", "/posture", ShieldCheck),
     item("Agents", "/agents", Bot),
     item("Alert rules", "/alert-rules", BellRing),
+    item("Dependency map", "/dependency-map", Network),
   ]),
   product("conversation_intelligence", "Conversation Intelligence", "Intel", Star, [
     overview("conversation_intelligence"),

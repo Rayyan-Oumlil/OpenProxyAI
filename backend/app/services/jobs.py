@@ -14,7 +14,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import and_, or_, select, update
+from sqlalchemy import and_, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import database
@@ -119,13 +119,23 @@ async def run(claimed: Claim) -> None:
 			await db.commit()
 
 
+async def _orgs_with_due_jobs() -> list[uuid.UUID]:
+	now = _now()
+	due = or_(and_(Job.status == "queued", Job.run_after <= now), and_(Job.status == "running", Job.lease_until < now))
+	async with database.AsyncSessionLocal() as db:
+		await db.execute(text("SELECT set_config('app.job_scheduler', 'on', true)"))
+		found = await db.scalars(
+			select(Job.org_id).join(Organization, Organization.id == Job.org_id)
+			.where(Organization.is_active.is_(True), Job.kind.in_(HANDLERS), due).distinct()
+		)
+		return list(found.all())
+
+
 async def run_due_jobs() -> None:
-	"""One pass over every organization. Organizations are read one at a time because the table is behind row-level security."""
+	"""One pass over the organizations that have work. Their jobs are claimed one organization at a time, under row-level security."""
 	if not HANDLERS:
 		return
-	async with database.AsyncSessionLocal() as db:
-		org_ids = list((await db.scalars(select(Organization.id).where(Organization.is_active.is_(True)))).all())
-	for org_id in org_ids:
+	for org_id in await _orgs_with_due_jobs():
 		try:
 			for _ in range(MAX_PER_ORG_PER_PASS):
 				claimed = await claim(org_id)

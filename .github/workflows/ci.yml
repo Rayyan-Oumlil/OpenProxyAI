@@ -10,6 +10,8 @@ on:
       - "docs/**"
       - "docs-site/**"
       - "sdk/**"
+      - "extension/**"
+      - "vscode-extension/**"
       - "README.md"
       - "docker-compose.demo.yml"
       - "scripts/**"
@@ -22,6 +24,8 @@ on:
       - "docs/**"
       - "docs-site/**"
       - "sdk/**"
+      - "extension/**"
+      - "vscode-extension/**"
       - "README.md"
       - "docker-compose.demo.yml"
       - "scripts/**"
@@ -70,7 +74,7 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements.txt
       - name: Install dependencies
-        run: pip install -r requirements.txt ruff
+        run: pip install -r requirements.txt ruff "cyclonedx-python-lib[json-validation]"
       - name: Lint (ruff, real-error rules from backend/ruff.toml)
         run: ruff check .
       - name: Apply migrations
@@ -141,6 +145,26 @@ jobs:
       - name: Stack logs on failure
         if: failure()
         run: docker compose -f docker-compose.demo.yml logs --no-color --tail 200
+
+  # The browser and VS Code extensions: unit tests, then the browser one in a real Chromium against stand-in pages.
+  extensions:
+    name: Extensions (tests, real browser)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm test
+        working-directory: extension
+      - run: npm test
+        working-directory: vscode-extension
+      - name: Run the browser extension in Chromium
+        working-directory: extension
+        run: |
+          npm install --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps chromium
+          node e2e.mjs
 
   web-app:
     name: Web App (typecheck, build)

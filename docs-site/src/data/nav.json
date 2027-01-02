@@ -75,6 +75,14 @@
      {
       "doc": "security/compliance-templates",
       "label": "Compliance templates"
+     },
+     {
+      "doc": "security/governance-and-evidence",
+      "label": "Governance and evidence"
+     },
+     {
+      "doc": "security/agent-identities-and-policy",
+      "label": "Agent identities and policy as code"
      }
     ]
    },
@@ -151,6 +159,10 @@
       "label": "Single sign-on and SCIM"
      },
      {
+      "doc": "guides/entra-id",
+      "label": "Microsoft Entra ID"
+     },
+     {
       "doc": "guides/secrets-from-vault",
       "label": "Provider keys from Vault"
      }
@@ -198,8 +210,20 @@
       "label": "Capturing traffic for evaluation"
      },
      {
+      "doc": "guides/detection-and-testing",
+      "label": "Detection and security tests"
+     },
+     {
       "doc": "guides/webhooks",
       "label": "Webhooks"
+     },
+     {
+      "doc": "guides/dependency-map",
+      "label": "Dependency map and AI BOM"
+     },
+     {
+      "doc": "guides/browser-and-editor-extensions",
+      "label": "Browser and editor extensions"
      },
      {
       "doc": "guides/policy-plugins",

@@ -58,4 +58,8 @@ The blog follows its own design canvas (`src/css/blog.css`). A new post is a Mar
 - `topic`: `start`, `models`, `costs`, `security`, `agents`, `rules` or `compare`
 - `cover`: a 480×300 SVG in `static/img/blog/covers/`, with its moving copy beside it as `<name>.live.svg`
 
+Name the file after the day the post goes live, never an earlier one. To remove a post, redirect its address in `vercel.json`.
+
+Posts are signed by the default author set in `docusaurus.config.ts`. For someone else, add them to `blog/authors.yml` and set `authors: <key>` in the post.
+
 A mermaid diagram can be replaced by a drawn SVG through `src/data/blog-diagrams.json`.

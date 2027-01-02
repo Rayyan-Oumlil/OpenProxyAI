@@ -57,6 +57,9 @@ RLS_TABLES = [
     "api_key_mcp_bundles",
     "request_scores",
     "request_payloads",
+    "risks",
+    "agent_credentials",
+    "policy_versions",
 ]
 
 
