@@ -1,11 +1,11 @@
 // Counts visits to the AI services in the organization's policy, applies its rules, and reports which text rule matched.
 // What it sends is listed in README.md. Typed text never reaches this file.
-import { addFindings, afterSending, countVisit, day, decide, serviceFor, toEvents, toFindings } from "./lib.js";
+import { accountKind, addFindings, afterSending, countVisit, day, decide, serviceFor, toEvents, toFindings, withAccount } from "./lib.js";
 
 const SYNC = "sync";
 
 async function read() {
-	return { apps: [], counts: {}, findings: [], ...(await chrome.storage.local.get(null)) };
+	return { apps: [], counts: {}, findings: [], accounts: {}, company_domains: [], ...(await chrome.storage.local.get(null)) };
 }
 
 async function call(state, path, init = {}) {
@@ -22,8 +22,8 @@ async function sync() {
 	try {
 		const policy = await call(state, "/policy", state.etag ? { headers: { "If-None-Match": state.etag } } : {});
 		if (policy.ok) {
-			const { apps, text_rules = [] } = await policy.json();
-			await chrome.storage.local.set({ apps, text_rules, etag: policy.headers.get("etag") });
+			const { apps, text_rules = [], company_domains = [] } = await policy.json();
+			await chrome.storage.local.set({ apps, text_rules, company_domains, etag: policy.headers.get("etag") });
 		}
 
 		const findings = toFindings(state.findings).slice(0, 100);
@@ -57,6 +57,14 @@ function record({ app, rules }) {
 	return recording;
 }
 
+async function seen({ app, labels }) {
+	const state = await read();
+	const kind = accountKind(labels, state.company_domains);
+	if (kind === "unknown" || state.accounts[app] === kind) return;
+	await chrome.storage.local.set(withAccount(state, app, kind, day()));
+	await sync();
+}
+
 chrome.tabs.onUpdated.addListener(async (tabId, change) => {
 	if (change.status !== "loading" || !change.url) return;
 	const state = await read();
@@ -65,7 +73,7 @@ chrome.tabs.onUpdated.addListener(async (tabId, change) => {
 	const { continued = [] } = await chrome.storage.session.get("continued");
 	const action = decide(app, continued);
 	if (action === "allow") {
-		await chrome.storage.local.set({ counts: countVisit(state.counts, app.app, day()) });
+		await chrome.storage.local.set({ counts: countVisit(state.counts, app.app, day(), state.accounts[app.app]) });
 		return;
 	}
 	const page = new URL(chrome.runtime.getURL("notice.html"));
@@ -79,4 +87,5 @@ chrome.runtime.onStartup.addListener(sync);
 chrome.runtime.onMessage.addListener((message) => {
 	if (message === SYNC) sync();
 	if (message?.type === "findings") record(message);
+	if (message?.type === "account") recording = recording.then(() => seen(message));
 });

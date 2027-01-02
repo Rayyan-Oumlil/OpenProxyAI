@@ -1,8 +1,10 @@
 """An assistant's memory of a person: checked before it is kept, shown to that person only, and erasable."""
 
 import pytest
+from sqlalchemy import select
 
-from tests.e2e.conftest import admin_headers, upstream_calls
+from app.models.request_log import RequestLog
+from tests.e2e.conftest import _run, admin_headers, upstream_calls
 
 pytestmark = pytest.mark.e2e
 
@@ -28,6 +30,10 @@ def _ask(client, headers, assistant: str, text: str) -> dict:
 
 def _sent(upstream) -> str:
 	return upstream_calls(upstream)[-1]["body"]["messages"][0]["content"]
+
+
+def _latest_request(org_id):
+	return select(RequestLog.request_id).where(RequestLog.org_id == org_id).order_by(RequestLog.created_at.desc()).limit(1)
 
 
 def _memories(client, headers, assistant: str) -> list[dict]:
@@ -81,3 +87,26 @@ def test_without_memory_there_is_no_tool_and_nothing_is_added(client, make_tenan
 
 	assert reply["tools_used"] == [] and "tools" not in upstream_calls(upstream)[-1]["body"]
 	assert client.post(f"/api/v1/assistants/{assistant}/memories", headers=headers, json={"text": "x"}).status_code == 409
+
+
+def test_the_trace_of_a_request_says_what_memory_it_read(client, make_tenant, upstream):
+	tenant = make_tenant()
+	headers = admin_headers(client, tenant)
+	assistant = _assistant(client, headers)
+	_ask(client, headers, assistant, '[call memory_save {"text": "I work in Lyon."}]')
+	_ask(client, headers, assistant, "Where am I?")
+
+	steps = client.get(f"/api/v1/investigate/{_run(lambda db: db.scalar(_latest_request(tenant.org_id)))}", headers=headers).json()["steps"]
+
+	assert {"stage": "Memory read", "found": "1 entry this person asked helper to keep"} in steps
+
+
+def test_the_trace_of_a_request_says_what_was_saved_to_memory(client, make_tenant, upstream):
+	tenant = make_tenant()
+	headers = admin_headers(client, tenant)
+	assistant = _assistant(client, headers)
+	_ask(client, headers, assistant, '[call memory_save {"text": "I work in Lyon."}]')  # the latest request is the one told the result
+
+	steps = client.get(f"/api/v1/investigate/{_run(lambda db: db.scalar(_latest_request(tenant.org_id)))}", headers=headers).json()["steps"]
+
+	assert {"stage": "Memory written", "found": "1 entry saved to what helper keeps about this person"} in steps

@@ -86,7 +86,21 @@ try {
 		"claude r-block stopped", "claude r-note recorded", "claude r-warn warned",
 	]);
 	for (const finding of found()) assert.deepEqual(Object.keys(finding).sort(), ["app", "id", "outcome", "rule_id"]);
+
+	// Who is signed in is read from the account control: the server learns "personal", never the address.
+	await context.route("https://chatgpt.com/**", (route) =>
+		route.fulfill({ contentType: "text/html", body: page_('<textarea id="box"></textarea><button type="button" aria-label="Account: ana@mail.example">A</button>') }),
+	);
+	await worker.evaluate(() => chrome.storage.local.set({ company_domains: ["corp.example"] }));
+	const signedIn = await context.newPage();
+	await signedIn.goto("https://chatgpt.com/");
+	await signedIn.getByRole("button", { name: /^Account:/ }).click();
+	const kinds = () => received.filter((r) => r.url === "/ext/v1/events").flatMap((r) => JSON.parse(r.body).events).map((e) => `${e.app} ${e.account_kind}`);
+	for (let i = 0; i < 50 && !kinds().includes("chatgpt personal"); i++) await new Promise((r) => setTimeout(r, 100));
+	assert.ok(kinds().includes("chatgpt personal"), `the personal account was not reported: ${kinds()}`);
+
 	const everything = JSON.stringify(received);
+	assert.ok(!everything.includes("ana@mail.example"), "the account's address left the device");
 	for (const word of ["secret", "alpha", "beta", "gamma", "delta"]) assert.ok(!everything.includes(word), `typed text left the device: ${word}`);
 	console.log(`ok: ${received.length} requests, ${found().length} findings, no typed text`);
 } finally {

@@ -61,6 +61,26 @@
 		}
 	}
 
+	// The controls that show which account is signed in, never the conversation. Only their labels go to the background.
+	const ACCOUNT = ["account", "compte", "profile", "user-menu"]
+		.flatMap((word) => [`[aria-label*="${word}" i]`, `[data-testid*="${word}" i]`])
+		.join(", ");
+	let told = "";
+	function account() {
+		const app = policy.apps.find((a) => a.hosts.includes(location.hostname));
+		if (!app) return;
+		const labels = [...document.querySelectorAll(ACCOUNT)]
+			.flatMap((e) => [e.getAttribute("aria-label"), e.getAttribute("title"), e.textContent])
+			.filter((label) => label?.includes("@") && label.length < 200);
+		const key = labels.join("|");
+		if (!key || key === told) return;
+		told = key;
+		chrome.runtime.sendMessage({ type: "account", app: app.app, labels });
+	}
+	// Account menus are often drawn only when opened.
+	window.addEventListener("click", () => setTimeout(account, 500), true);
+	window.addEventListener("load", () => setTimeout(account, 2000));
+
 	const remember = (event) => {
 		const found = event.target?.closest?.(EDITOR);
 		if (found) editor = found;

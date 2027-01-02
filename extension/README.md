@@ -11,10 +11,14 @@ Only to your organization's server, and only this:
 | When | What |
 |---|---|
 | You connect it | Your API key (once, not kept), the browser (Chrome or Edge) and the extension version |
-| Every 15 minutes | For each AI service: the day and the number of visits |
+| Every 15 minutes | For each AI service: the day, the number of visits, and whether the account looks like a company or a personal one |
 | A rule matches | The rule's id, the service, and what happened: recorded, warned or stopped |
 
-Never sent: what you type, what a page shows, other addresses you visit.
+Never sent: what you type, what a page shows, other addresses you visit, the address of the account you are signed in with.
+
+The kind of account is read from the controls that show who is signed in (their labels name an account or profile), and
+compared with your organization's domains on your computer. Where a service does not show an address there, it stays
+"unknown".
 
 ## What the check does not cover
 

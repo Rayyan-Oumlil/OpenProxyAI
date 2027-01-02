@@ -137,9 +137,9 @@ const dependencyMap = {
 };
 
 let shadowApps = [
-  { app: "chatgpt", name: "ChatGPT", people: 31, visits: 412, personal_accounts: 0, status: "approved" },
+  { app: "chatgpt", name: "ChatGPT", people: 31, visits: 412, personal_accounts: 6, status: "approved" },
   { app: "claude", name: "Claude", people: 11, visits: 96, personal_accounts: 0, status: "in_review" },
-  { app: "deepseek", name: "DeepSeek", people: 4, visits: 21, personal_accounts: 0, status: "not_approved" },
+  { app: "deepseek", name: "DeepSeek", people: 4, visits: 21, personal_accounts: 4, status: "not_approved" },
 ];
 let accessRules = [{ app: "deepseek", action: "block", note: "Not approved for company data." }];
 

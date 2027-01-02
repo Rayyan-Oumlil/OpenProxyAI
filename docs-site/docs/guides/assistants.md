@@ -23,6 +23,8 @@ A call that needs approval ends the answer with "waiting". An administrator sees
 
 With memory on, a person can ask the assistant to remember something about them. It is checked against your data protection rules and for instructions aimed at the model before it is stored, and it is never inferred. Each person sees and erases only their own entries, at most 50 per assistant. Nothing is remembered from a conversation that has read content marked untrusted.
 
+**Investigate** shows, for one request, how many entries the assistant read and how many it saved, never their text.
+
 ## Check and release
 
 1. **Stage** the draft. Only administrators can talk to a staged version.

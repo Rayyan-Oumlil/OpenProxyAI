@@ -125,6 +125,15 @@ def _arguments(text: str) -> dict:
 	return decoded if isinstance(decoded, dict) else {}
 
 
+REMEMBERED = "Remembered."
+
+
+def _about(assistant: Assistant, read: int, saved: int) -> dict:
+	"""What the request's record says about this call, memory included when it was touched."""
+	about = {"assistant_id": str(assistant.id)}
+	return {**about, "memory": {"assistant": assistant.name, "read": read, "saved": saved}} if read or saved else about
+
+
 async def _remember(db: AsyncSession, redis, assistant: Assistant, user_id: uuid.UUID, gateway, arguments: dict) -> str:
 	if gateway is not None and gateway.taint.session.tainted:
 		return "Not remembered: this conversation has read content from outside the organization."
@@ -132,7 +141,7 @@ async def _remember(db: AsyncSession, redis, assistant: Assistant, user_id: uuid
 		await assistant_memory.keep(db, redis, assistant.org_id, assistant.id, user_id, str(arguments.get("text") or ""))
 	except assistant_memory.NotKept as exc:
 		return f"Not remembered: {exc}"
-	return "Remembered."
+	return REMEMBERED
 
 
 async def answer(
@@ -157,8 +166,11 @@ async def answer(
 		gateway = await assistant_tools.open_gateway(db, redis, org_id, user_id)
 		offered, names = assistant_tools.declarations([t for t in await gateway.tools() if t.name in given])
 	remembers = bool(snapshot.get("memory"))
+	read, saved = 0, 0  # memory entries put in the prompt, and saved by the calls the next request is told about
 	if remembers:
-		system += assistant_memory.added_to_prompt(await assistant_memory.kept(db, assistant.id, user_id))
+		entries = await assistant_memory.kept(db, assistant.id, user_id)
+		system += assistant_memory.added_to_prompt(entries)
+		read = len(entries)
 		offered, names = [*offered, assistant_memory.TOOL], {**names, assistant_memory.TOOL_NAME: assistant_memory.TOOL_NAME}
 
 	history, used, cost = list(messages), [], Decimal("0")
@@ -167,7 +179,7 @@ async def answer(
 		outcome = await model_runner.run_prompt(
 			db=db, redis=redis, org_id=org_id, user_id=user_id, model=snapshot["model"], source="assistant",
 			messages=[{"role": "system", "content": system}, *history], tools=offered or None,
-			policy_config=policy, extra_metadata={"assistant_id": str(assistant.id)},
+			policy_config=policy, extra_metadata=_about(assistant, read, saved),
 		)
 		cost += outcome.cost_usd
 		if outcome.error:
@@ -180,11 +192,12 @@ async def answer(
 			"role": "assistant", "content": outcome.content or None,
 			"tool_calls": [{"id": i, "type": "function", "function": {"name": n, "arguments": a}} for i, n, a in calls],
 		})
-		waiting = None
+		waiting, saved = None, 0
 		for call_id, alias, raw in calls:
 			name = names[alias]
 			if remembers and alias == assistant_memory.TOOL_NAME:
 				result = await _remember(db, redis, assistant, user_id, gateway, _arguments(raw))
+				saved += result == REMEMBERED
 				used.append(name)
 			elif given[name]["approval"]:
 				if waiting is None:
