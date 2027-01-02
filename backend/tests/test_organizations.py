@@ -390,7 +390,7 @@ def test_get_policy_config_requires_auth(client):
 
 
 def _patch_routing_mode(client, monkeypatch, mode, routable, current="off", extra=None):
-	from app.routes import organizations as orgs_route
+	from app.services import policy_change
 	from app.services.routing_service import Candidate
 
 	candidates = [
@@ -412,7 +412,7 @@ def _patch_routing_mode(client, monkeypatch, mode, routable, current="off", extr
 	async def fake_save(org_id_arg, new_config, db, redis):
 		saved["config"] = new_config
 
-	monkeypatch.setattr(orgs_route, "load_candidates", fake_candidates)
+	monkeypatch.setattr(policy_change, "load_candidates", fake_candidates)
 	monkeypatch.setattr(policy_store, "load", fake_load)
 	monkeypatch.setattr(policy_store, "save", fake_save)
 	_noop_audit(monkeypatch)

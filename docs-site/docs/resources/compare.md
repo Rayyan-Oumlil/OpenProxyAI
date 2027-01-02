@@ -45,14 +45,12 @@ These apply to any gateway, not only OpenProxyAI.
 - [Do you need an LLM gateway if you only use one provider?](/blog/do-you-need-a-gateway-with-one-provider)
 - [The AI vendor security questionnaire](/blog/ai-vendor-security-questionnaire): answered honestly before anyone asks.
 - [The AI gateway market in 2026](/blog/ai-gateway-market-2026): three releases and what buyers should ask.
-- [Why every AI gateway ends up building the same six things](/blog/why-ai-gateways-converge)
 - [The LiteLLM 1.107.0 compromise](/blog/litellm-v1107-compromise-gateway-supply-chain): what every gateway owner should check about supply chain.
 
 ## Deployment and ownership
 
 - [Self-hosted LLM gateway guide](/blog/self-hosted-llm-gateway-guide): what it is, when you need one, how to choose.
 - [Run an LLM gateway inside your own network](/blog/deploy-in-your-vpc-in-minutes)
-- [Why OpenProxyAI runs in your VPC, not ours](/blog/vpc-first-architecture)
 - [Run your gateway from your own registry](/blog/run-your-gateway-from-your-own-registry)
 - [Open source gateways and consolidation](/blog/own-your-gateway): why owning yours matters.
 

@@ -37,7 +37,7 @@ test("the language link opens the same page in the other language", async ({ pag
   await page.locator("header").getByRole("link", { name: "Français" }).click();
   await expect(page).toHaveURL(/\/fr\/pricing$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
-  await expect(page).toHaveTitle("Tarifs | OpenProxyAI");
+  await expect(page).toHaveTitle("Tarifs | OpenProxyAI, passerelle LLM");
   await page.locator("header").getByRole("link", { name: "English" }).click();
   await expect(page).toHaveURL(/5199\/pricing$/);
 });

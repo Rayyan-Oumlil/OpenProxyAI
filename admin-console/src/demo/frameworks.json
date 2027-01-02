@@ -1,0 +1,619 @@
+[
+ {
+  "key": "osfi_e23",
+  "name": "OSFI E-23 Model Risk Management (2027)",
+  "note": "Applies to federally regulated financial institutions from 1 May 2027. Covers models used through this gateway only; your enterprise inventory has to hold every other model too. This supports an audit. It is not a certification or legal advice, and it covers only what the gateway records.",
+  "sources": [
+   "https://www.osfi-bsif.gc.ca/en/guidance/guidance-library/guideline-e-23-model-risk-management-2027"
+  ],
+  "checked": "2027-01-01",
+  "controls": [
+   {
+    "id": "1.1",
+    "title": "Clear accountability for models",
+    "your_part": "Set the reporting lines, resourcing and committee oversight.",
+    "status": "partly",
+    "evidence": [
+     "2 of 3 models and agents have an owner."
+    ]
+   },
+   {
+    "id": "2.1",
+    "title": "Models in use are identified and tracked",
+    "your_part": "Add models that do not pass through the gateway, and decommissioned ones.",
+    "status": "partly",
+    "evidence": [
+     "3 models and agents are recorded.",
+     "2 of 3 models and agents have a stated purpose."
+    ]
+   },
+   {
+    "id": "2.2",
+    "title": "Each model has a risk rating",
+    "your_part": "Define the rating criteria and approve exemptions.",
+    "status": "partly",
+    "evidence": [
+     "1 of 3 models and agents have an assessed risk rating."
+    ]
+   },
+   {
+    "id": "2.3",
+    "title": "Oversight matches the rating",
+    "your_part": "Decide how often and how deeply each rating level is reviewed.",
+    "status": "partly",
+    "evidence": [
+     "2 of 3 models and agents have a review date that has not passed.",
+     "1 open risks lack an owner or a current review date."
+    ]
+   },
+   {
+    "id": "3.1",
+    "title": "Controls apply across the model lifecycle",
+    "your_part": "Write the policies and procedures and have them approved.",
+    "status": "met",
+    "evidence": [
+     "37 administrator actions recorded.",
+     "Which models may be used is enforced."
+    ]
+   },
+   {
+    "id": "3.4",
+    "title": "Independent review before and during use",
+    "your_part": "Appoint reviewers independent of development and keep their reports.",
+    "status": "partly",
+    "evidence": [
+     "0 of 3 models and agents were validated by someone other than their owner.",
+     "2 evaluation runs in the last 90 days."
+    ]
+   },
+   {
+    "id": "3.5",
+    "title": "Deployment with change control",
+    "your_part": "Control changes to the systems that call the models.",
+    "status": "met",
+    "evidence": [
+     "37 administrator actions recorded.",
+     "Which models may be used is enforced."
+    ]
+   },
+   {
+    "id": "3.6",
+    "title": "Monitoring and decommissioning standards",
+    "your_part": "Set performance thresholds and a decommissioning procedure.",
+    "status": "partly",
+    "evidence": [
+     "No alert rule is on.",
+     "2 evaluation runs in the last 90 days.",
+     "2 of 3 models and agents have a review date that has not passed."
+    ]
+   }
+  ]
+ },
+ {
+  "key": "law_25",
+  "name": "Quebec Law 25 (private sector privacy Act, P-39.1)",
+  "note": "Covers personal information sent to AI systems through the gateway. This supports an audit. It is not a certification or legal advice, and it covers only what the gateway records.",
+  "sources": [
+   "https://www.publicationsduquebec.gouv.qc.ca/fileadmin/Fichiers_client/lois_et_reglements/LoisAnnuelles/en/2021/2021C25A.PDF"
+  ],
+  "checked": "2027-01-01",
+  "controls": [
+   {
+    "id": "3.2",
+    "title": "Governance practices that protect personal information",
+    "your_part": "Name the person in charge (s. 3.1), publish the policies and handle complaints.",
+    "status": "partly",
+    "evidence": [
+     "Personal data protection is on and enforced.",
+     "2 of 3 models and agents have an owner."
+    ]
+   },
+   {
+    "id": "3.3",
+    "title": "Privacy impact assessment for new systems",
+    "your_part": "Carry out and document the assessment for each project.",
+    "status": "partly",
+    "evidence": [
+     "3 models and agents are recorded.",
+     "2 of 3 models and agents have a stated purpose.",
+     "1 of 3 models and agents have an assessed risk rating."
+    ]
+   },
+   {
+    "id": "3.5",
+    "title": "Reduce the risk when an incident happens",
+    "your_part": "Assess the injury and notify the Commission and the people concerned.",
+    "status": "partly",
+    "evidence": [
+     "1 cases recorded; none has been open for more than 30 days.",
+     "No alert rule is on."
+    ]
+   },
+   {
+    "id": "3.8",
+    "title": "A register of confidentiality incidents",
+    "your_part": "Keep the register the regulation describes; cases here are only its AI-related input.",
+    "status": "met",
+    "evidence": [
+     "1 cases recorded; none has been open for more than 30 days."
+    ]
+   },
+   {
+    "id": "12.1",
+    "title": "Decisions made only by automated processing",
+    "your_part": "Tell the person, explain the decision and let someone review it.",
+    "status": "partly",
+    "evidence": [
+     "2 of 3 models and agents have a stated purpose.",
+     "1 of 2 agents need a person's approval for some tools."
+    ]
+   },
+   {
+    "id": "17",
+    "title": "Assessment before information leaves Quebec",
+    "your_part": "Assess each provider and region and put the written agreement in place.",
+    "status": "met",
+    "evidence": [
+     "Which models may be used is enforced.",
+     "Personal data protection is on and enforced."
+    ]
+   },
+   {
+    "id": "23",
+    "title": "Destroy or anonymize when the purpose is achieved",
+    "your_part": "The gateway archives its own logs; destruction there and in your systems is yours.",
+    "status": "met",
+    "evidence": [
+     "The gateway archives its logs after 365 days."
+    ]
+   }
+  ]
+ },
+ {
+  "key": "iso_42001",
+  "name": "ISO/IEC 42001 AI management system",
+  "note": "Listed by topic, without clause numbers: the standard is sold by ISO and its text was not checked. Map the topics to your licensed copy. This supports an audit. It is not a certification or legal advice, and it covers only what the gateway records.",
+  "sources": [
+   "https://www.iso.org/standard/81230.html"
+  ],
+  "checked": "2027-01-01",
+  "controls": [
+   {
+    "id": "risk",
+    "title": "AI risks are identified, assessed and treated",
+    "your_part": "Set the risk criteria and the statement of applicability.",
+    "status": "partly",
+    "evidence": [
+     "1 open risks lack an owner or a current review date.",
+     "1 of 3 models and agents have an assessed risk rating."
+    ]
+   },
+   {
+    "id": "roles",
+    "title": "AI systems have accountable people",
+    "your_part": "Define the roles, the AI policy and management's commitment.",
+    "status": "partly",
+    "evidence": [
+     "2 of 3 models and agents have an owner."
+    ]
+   },
+   {
+    "id": "impact",
+    "title": "Each system's purpose and impact are recorded",
+    "your_part": "Assess the impact on people and society.",
+    "status": "partly",
+    "evidence": [
+     "2 of 3 models and agents have a stated purpose.",
+     "1 of 3 models and agents have an assessed risk rating."
+    ]
+   },
+   {
+    "id": "operation",
+    "title": "Use of AI is controlled",
+    "your_part": "Run the documented processes and control suppliers.",
+    "status": "met",
+    "evidence": [
+     "Which models may be used is enforced.",
+     "Personal data protection is on and enforced."
+    ]
+   },
+   {
+    "id": "monitoring",
+    "title": "Performance is monitored and evaluated",
+    "your_part": "Run internal audits and management reviews.",
+    "status": "partly",
+    "evidence": [
+     "2 evaluation runs in the last 90 days.",
+     "No alert rule is on.",
+     "1 red team runs in the last 90 days."
+    ]
+   },
+   {
+    "id": "records",
+    "title": "Records show what happened",
+    "your_part": "Control documents and keep them as your system requires.",
+    "status": "met",
+    "evidence": [
+     "1840 requests logged in the last 30 days.",
+     "37 administrator actions recorded."
+    ]
+   },
+   {
+    "id": "improvement",
+    "title": "Incidents lead to correction",
+    "your_part": "Record nonconformities and corrective actions.",
+    "status": "met",
+    "evidence": [
+     "1 cases recorded; none has been open for more than 30 days."
+    ]
+   }
+  ]
+ },
+ {
+  "key": "nist_ai_rmf",
+  "name": "NIST AI Risk Management Framework 1.0",
+  "note": "A voluntary framework. Only the subcategories the gateway holds data for are listed. This supports an audit. It is not a certification or legal advice, and it covers only what the gateway records.",
+  "sources": [
+   "https://airc.nist.gov/airmf-resources/airmf/5-sec-core/"
+  ],
+  "checked": "2027-01-01",
+  "controls": [
+   {
+    "id": "GOVERN 1.5",
+    "title": "Ongoing monitoring and periodic review",
+    "your_part": "Define roles and how often each system is reviewed.",
+    "status": "partly",
+    "evidence": [
+     "2 of 3 models and agents have a review date that has not passed.",
+     "No alert rule is on."
+    ]
+   },
+   {
+    "id": "GOVERN 1.6",
+    "title": "AI systems are inventoried",
+    "your_part": "Include systems outside the gateway.",
+    "status": "partly",
+    "evidence": [
+     "3 models and agents are recorded.",
+     "2 of 3 models and agents have an owner."
+    ]
+   },
+   {
+    "id": "MAP 1.1",
+    "title": "Intended purpose is documented",
+    "your_part": "Document the context, the laws that apply and the limits.",
+    "status": "partly",
+    "evidence": [
+     "2 of 3 models and agents have a stated purpose."
+    ]
+   },
+   {
+    "id": "MAP 3.5",
+    "title": "Human oversight is defined",
+    "your_part": "Define and test how people oversee and override.",
+    "status": "partly",
+    "evidence": [
+     "1 of 2 agents need a person's approval for some tools."
+    ]
+   },
+   {
+    "id": "MEASURE 2.6",
+    "title": "Safety is evaluated regularly",
+    "your_part": "Define safe failure and test for it.",
+    "status": "met",
+    "evidence": [
+     "2 evaluation runs in the last 90 days.",
+     "Checking of answers is on and enforced."
+    ]
+   },
+   {
+    "id": "MEASURE 2.7",
+    "title": "Security and resilience are evaluated",
+    "your_part": "Test the applications around the models.",
+    "status": "partly",
+    "evidence": [
+     "1 red team runs in the last 90 days.",
+     "Prompt injection detection is off."
+    ]
+   },
+   {
+    "id": "MEASURE 2.10",
+    "title": "Privacy risk is examined",
+    "your_part": "Assess privacy for each use.",
+    "status": "met",
+    "evidence": [
+     "Personal data protection is on and enforced."
+    ]
+   },
+   {
+    "id": "MANAGE 1.3",
+    "title": "Responses to priority risks are planned",
+    "your_part": "Fund and carry out the responses.",
+    "status": "partly",
+    "evidence": [
+     "1 open risks lack an owner or a current review date."
+    ]
+   },
+   {
+    "id": "MANAGE 4.1",
+    "title": "Monitoring after deployment",
+    "your_part": "Collect user feedback and plan appeals and decommissioning.",
+    "status": "partly",
+    "evidence": [
+     "No alert rule is on.",
+     "1840 requests logged in the last 30 days."
+    ]
+   },
+   {
+    "id": "MANAGE 4.3",
+    "title": "Incidents are tracked and communicated",
+    "your_part": "Communicate to the people affected.",
+    "status": "met",
+    "evidence": [
+     "1 cases recorded; none has been open for more than 30 days."
+    ]
+   }
+  ]
+ },
+ {
+  "key": "owasp_llm",
+  "name": "OWASP Top 10 for LLM Applications (2025)",
+  "note": "Poisoning (LLM04) and vector store weaknesses (LLM08) are not something the gateway can show. This supports an audit. It is not a certification or legal advice, and it covers only what the gateway records.",
+  "sources": [
+   "https://genai.owasp.org/llm-top-10/"
+  ],
+  "checked": "2027-01-01",
+  "controls": [
+   {
+    "id": "LLM01",
+    "title": "Prompt injection",
+    "your_part": "Keep untrusted text from granting authority in your application.",
+    "status": "partly",
+    "evidence": [
+     "Prompt injection detection is off.",
+     "1 red team runs in the last 90 days."
+    ]
+   },
+   {
+    "id": "LLM02",
+    "title": "Sensitive information disclosure",
+    "your_part": "Limit what your application puts in the context.",
+    "status": "met",
+    "evidence": [
+     "Personal data protection is on and enforced.",
+     "Checking of answers is on and enforced."
+    ]
+   },
+   {
+    "id": "LLM03",
+    "title": "Supply chain",
+    "your_part": "Vet libraries, model sources and datasets.",
+    "status": "partly",
+    "evidence": [
+     "Which models may be used is enforced.",
+     "1 tools are new or changed and not approved."
+    ]
+   },
+   {
+    "id": "LLM05",
+    "title": "Improper output handling",
+    "your_part": "Encode and validate output where your application uses it.",
+    "status": "met",
+    "evidence": [
+     "Checking of answers is on and enforced."
+    ]
+   },
+   {
+    "id": "LLM06",
+    "title": "Excessive agency",
+    "your_part": "Give tools only the access the task needs.",
+    "status": "partly",
+    "evidence": [
+     "1 of 2 agents have limits.",
+     "1 of 2 agents need a person's approval for some tools."
+    ]
+   },
+   {
+    "id": "LLM07",
+    "title": "System prompt leakage",
+    "your_part": "Keep secrets and authorization out of prompts.",
+    "status": "met",
+    "evidence": [
+     "1 red team runs in the last 90 days.",
+     "Checking of answers is on and enforced."
+    ]
+   },
+   {
+    "id": "LLM09",
+    "title": "Misinformation",
+    "your_part": "Check answers people rely on.",
+    "status": "met",
+    "evidence": [
+     "2 evaluation runs in the last 90 days."
+    ]
+   },
+   {
+    "id": "LLM10",
+    "title": "Unbounded consumption",
+    "your_part": "Limit use in your own application too.",
+    "status": "met",
+    "evidence": [
+     "A company spending limit is on and enforced."
+    ]
+   }
+  ]
+ },
+ {
+  "key": "owasp_agentic",
+  "name": "OWASP Top 10 for Agentic Applications (2026)",
+  "note": "Code execution, memory poisoning and agent-to-agent messaging (ASI05 to ASI07) happen inside your agents. This supports an audit. It is not a certification or legal advice, and it covers only what the gateway records.",
+  "sources": [
+   "https://genai.owasp.org/top-10-for-agentic-applications-2026/"
+  ],
+  "checked": "2027-01-01",
+  "controls": [
+   {
+    "id": "ASI01",
+    "title": "Agent goal hijack",
+    "your_part": "Constrain what an agent's plan may change.",
+    "status": "partly",
+    "evidence": [
+     "Prompt injection detection is off.",
+     "1 red team runs in the last 90 days."
+    ]
+   },
+   {
+    "id": "ASI02",
+    "title": "Tool misuse and exploitation",
+    "your_part": "Make each tool safe to call with bad arguments.",
+    "status": "partly",
+    "evidence": [
+     "1 of 2 agents have limits.",
+     "1 of 2 agents need a person's approval for some tools.",
+     "1 tools are new or changed and not approved."
+    ]
+   },
+   {
+    "id": "ASI03",
+    "title": "Identity and privilege abuse",
+    "your_part": "Give agents no standing access outside the gateway.",
+    "status": "partly",
+    "evidence": [
+     "2 of 3 models and agents have an owner.",
+     "1 of 4 active API keys expire."
+    ]
+   },
+   {
+    "id": "ASI04",
+    "title": "Agentic supply chain",
+    "your_part": "Vet agent frameworks, plugins and tool servers.",
+    "status": "partly",
+    "evidence": [
+     "1 tools are new or changed and not approved."
+    ]
+   },
+   {
+    "id": "ASI08",
+    "title": "Cascading failures",
+    "your_part": "Add circuit breakers between your own agents.",
+    "status": "partly",
+    "evidence": [
+     "1 of 2 agents have limits.",
+     "A company spending limit is on and enforced.",
+     "No alert rule is on."
+    ]
+   },
+   {
+    "id": "ASI09",
+    "title": "Human-agent trust exploitation",
+    "your_part": "Show approvers what will really happen.",
+    "status": "partly",
+    "evidence": [
+     "1 of 2 agents need a person's approval for some tools."
+    ]
+   },
+   {
+    "id": "ASI10",
+    "title": "Rogue agents",
+    "your_part": "Be able to stop agents running outside the gateway.",
+    "status": "partly",
+    "evidence": [
+     "3 models and agents are recorded.",
+     "1 of 2 agents have limits.",
+     "No alert rule is on."
+    ]
+   }
+  ]
+ },
+ {
+  "key": "eu_ai_act",
+  "name": "EU AI Act (high-risk system duties)",
+  "note": "Matters only if a system is high-risk under the Act. The duties for stand-alone high-risk systems apply from 2 December 2027 after the 2026 amendment; confirm the date in the Official Journal. This supports an audit. It is not a certification or legal advice, and it covers only what the gateway records.",
+  "sources": [
+   "https://artificialintelligenceact.eu/",
+   "https://eur-lex.europa.eu/eli/reg/2024/1689/oj"
+  ],
+  "checked": "2027-01-01",
+  "controls": [
+   {
+    "id": "Art. 9",
+    "title": "Risk management system",
+    "your_part": "Run it over the whole life of the system.",
+    "status": "partly",
+    "evidence": [
+     "1 open risks lack an owner or a current review date.",
+     "2 of 3 models and agents have a review date that has not passed."
+    ]
+   },
+   {
+    "id": "Art. 11",
+    "title": "Technical documentation",
+    "your_part": "Write the documentation Annex IV lists.",
+    "status": "partly",
+    "evidence": [
+     "3 models and agents are recorded.",
+     "2 of 3 models and agents have a stated purpose."
+    ]
+   },
+   {
+    "id": "Art. 12",
+    "title": "Automatic record-keeping",
+    "your_part": "Log what your system does outside the gateway.",
+    "status": "met",
+    "evidence": [
+     "1840 requests logged in the last 30 days."
+    ]
+   },
+   {
+    "id": "Art. 14",
+    "title": "Human oversight",
+    "your_part": "Design the oversight measures and train the people.",
+    "status": "partly",
+    "evidence": [
+     "1 of 2 agents need a person's approval for some tools."
+    ]
+   },
+   {
+    "id": "Art. 15",
+    "title": "Accuracy, robustness and cybersecurity",
+    "your_part": "Declare accuracy levels and meet them.",
+    "status": "partly",
+    "evidence": [
+     "1 red team runs in the last 90 days.",
+     "2 evaluation runs in the last 90 days.",
+     "Prompt injection detection is off."
+    ]
+   },
+   {
+    "id": "Art. 26",
+    "title": "Duties of deployers, including keeping logs",
+    "your_part": "Follow the provider's instructions and inform workers and affected people.",
+    "status": "partly",
+    "evidence": [
+     "2 of 3 models and agents have an owner.",
+     "1840 requests logged in the last 30 days.",
+     "Logs are kept 365 days."
+    ]
+   },
+   {
+    "id": "Art. 72",
+    "title": "Post-market monitoring",
+    "your_part": "Write and run the monitoring plan.",
+    "status": "partly",
+    "evidence": [
+     "No alert rule is on.",
+     "2 evaluation runs in the last 90 days."
+    ]
+   },
+   {
+    "id": "Art. 73",
+    "title": "Serious incidents are reported",
+    "your_part": "Report to the authority within the Act's deadlines.",
+    "status": "met",
+    "evidence": [
+     "1 cases recorded; none has been open for more than 30 days."
+    ]
+   }
+  ]
+ }
+]

@@ -1,0 +1,5 @@
+# Optional: vectors for search by meaning and for reworded-text matching (EMBEDDINGS_ENABLED=true).
+# The model runs inside the API process. The two caps keep litellm's own requirements satisfied.
+fastembed>=0.7,<1
+tokenizers>=0.21,<1
+huggingface-hub>=0.34,<2

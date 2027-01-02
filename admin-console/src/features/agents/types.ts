@@ -7,6 +7,7 @@ export interface Agent {
   tool_servers: number;
   actions_today: number;
   state: "healthy" | "new" | "paused";
+  limits?: { short_lived_only?: boolean } & Record<string, unknown>;
 }
 
 export interface AgentsSummary {

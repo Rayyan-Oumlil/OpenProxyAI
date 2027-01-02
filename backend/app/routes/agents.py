@@ -37,6 +37,7 @@ class Limits(BaseModel):
 	sign_off: list[str] = Field(default_factory=list, max_length=50)  # tool name patterns, as "server__tool"
 	actions_per_day: int | None = Field(default=None, ge=0)
 	loop: Loop | None = None
+	short_lived_only: bool = False  # its key only issues short-lived credentials
 
 
 class AgentIn(BaseModel):
@@ -150,6 +151,7 @@ async def create_agent(body: AgentIn, request: Request, current_user: CurrentUse
 	)
 	db.add(agent)
 	await db.flush()
+	await service.set_exchange_only(db, agent, body.limits.short_lived_only)
 	[view] = await _views(db, current_user.org_id, [agent])
 	await _done(db, request, current_user, "agent.create", "agent", agent.id, {"name": agent.name, "limits": agent.limits})
 	return view
@@ -182,6 +184,8 @@ async def change_agent(
 		changes["privilege"] = changes.pop("privileges")
 	for name, value in changes.items():
 		setattr(agent, name, value)
+	if "limits" in changes:
+		await service.set_exchange_only(db, agent, changes["limits"]["short_lived_only"])
 	await db.flush()
 	[view] = await _views(db, current_user.org_id, [agent])
 	await _done(db, request, current_user, "agent.update", "agent", agent.id, {"name": agent.name, "limits": agent.limits})
@@ -211,6 +215,7 @@ async def delete_agent(agent_id: uuid.UUID, request: Request, current_user: Curr
 	agent = await _agent(db, current_user.org_id, agent_id)
 	if agent.status == "paused":
 		raise HTTPException(status_code=409, detail={"error": "agent_paused", "detail": "Resume the agent or revoke its key first."})
+	await service.set_exchange_only(db, agent, False)  # the key goes back to being an ordinary one
 	await db.delete(agent)
 	await _done(db, request, current_user, "agent.delete", "agent", agent.id, {"name": agent.name})
 

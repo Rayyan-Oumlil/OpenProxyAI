@@ -85,7 +85,7 @@ A note on method. A gateway is a control point: everything passes through it, so
 
 **Test:** Ask what it takes to move to another gateway or to no gateway. Is the API standard? Is the data in a format you can read?
 
-**Ours:** The API is OpenAI-compatible, so applications built on the OpenAI client libraries can move on or off the gateway by changing a base URL and their model names. The code is open source under Apache-2.0, and your data lives in a standard database you operate.
+**Ours:** The API is OpenAI-compatible, so applications built on the OpenAI client libraries can move on or off the gateway by changing a base URL and their model names. The source is public under the Business Source License 1.1 (production use needs a paid license, and each version becomes Apache-2.0 after four years), and your data lives in a standard database you operate.
 
 ## How to use this list
 

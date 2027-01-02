@@ -38,3 +38,15 @@ export function decide(app, continued) {
 	if (app.action === "warn" && continued.includes(app.app)) return "allow";
 	return app.action;
 }
+
+const KEPT_FINDINGS = 500;
+
+/** Which rule matched on which service, and what happened. Nothing of what was typed. */
+export function addFindings(waiting, app, rules, newId) {
+	const added = rules.map(({ id, outcome }) => ({ id: newId(), app, rule_id: id, outcome }));
+	return [...waiting, ...added].slice(-KEPT_FINDINGS);
+}
+
+export function toFindings(waiting) {
+	return waiting.map(({ id, app, rule_id, outcome }) => ({ id, app, rule_id, outcome }));
+}

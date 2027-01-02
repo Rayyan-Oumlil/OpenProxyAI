@@ -28,6 +28,7 @@ from typing import Any, Generic, Protocol, TypeVar
 import httpx
 
 from app.config import settings
+from app.services import siem_cloud
 from app.services.security_events import (
     SecurityEvent,
     events_for_mcp_call,
@@ -43,7 +44,7 @@ T = TypeVar("T")
 SERVICE_VERSION = "1.0.0"
 LOG_INTERVAL_SECONDS = 60.0
 SIEM_FORMATS = ("json", "cef")
-SIEM_SINKS = ("stdout", "file", "syslog_udp", "syslog_tcp")
+SIEM_SINKS = ("stdout", "file", "syslog_udp", "syslog_tcp", "splunk_hec", "sentinel")
 SEND_TIMEOUT_SECONDS = 3.0
 
 AttributeValue = str | int | float | bool
@@ -228,6 +229,10 @@ def build_sink(kind: str) -> Sink:
         return SyslogUdpSink(settings.SIEM_SYSLOG_HOST, settings.SIEM_SYSLOG_PORT)
     if kind == "syslog_tcp":
         return SyslogTcpSink(settings.SIEM_SYSLOG_HOST, settings.SIEM_SYSLOG_PORT)
+    if kind == "splunk_hec":
+        return siem_cloud.SplunkHecSink()
+    if kind == "sentinel":
+        return siem_cloud.SentinelSink()
     raise ValueError(f"SIEM_SINK must be one of {', '.join(SIEM_SINKS)}, got {kind!r}")
 
 
@@ -235,14 +240,20 @@ class SiemExporter:
     def __init__(self, fmt: str, sink: Sink, *, syslog_framing: bool, max_queue: int) -> None:
         if fmt not in SIEM_FORMATS:
             raise ValueError(f"SIEM_FORMAT must be one of {', '.join(SIEM_FORMATS)}, got {fmt!r}")
+        # A destination with its own intake shapes each event itself and may accept fewer formats.
+        if fmt not in getattr(sink, "formats", SIEM_FORMATS):
+            raise ValueError(f"This SIEM_SINK needs SIEM_FORMAT={' or '.join(sink.formats)}")
         self._format, self._sink, self._syslog = fmt, sink, syslog_framing
-        self.worker: BoundedWorker[SecurityEvent] = BoundedWorker("siem", self._handle, max_queue=max_queue, batch_size=50)
+        self.worker: BoundedWorker[SecurityEvent] = BoundedWorker("siem", self.deliver, max_queue=max_queue, batch_size=50)
 
     def render(self, event: SecurityEvent) -> str:
+        if shape := getattr(self._sink, "render", None):
+            return shape(event, self._format)
         body = to_cef(event) if self._format == "cef" else to_json(event)
         return to_syslog(event, body) if self._syslog else body
 
-    async def _handle(self, events: list[SecurityEvent]) -> None:
+    async def deliver(self, events: list[SecurityEvent]) -> None:
+        """Send now and raise on failure. The request path uses ``emit``, which never does either."""
         await self._sink.send([self.render(e) for e in events])
 
     def emit(self, event: SecurityEvent) -> None:
