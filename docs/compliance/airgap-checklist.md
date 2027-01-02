@@ -4,6 +4,10 @@ Use this checklist when deploying OpenProxyAI in a **fully disconnected** enviro
 
 ---
 
+With no internet at all, including no outside LLM provider, follow the [offline install guide](../../docs-site/docs/guides/offline-install.md): it brings a local model with it.
+
+---
+
 ## Prerequisites
 
 - [ ] Customer-provided PostgreSQL 15+ and Redis 7+

@@ -1,0 +1,51 @@
+# For scripts/helm_test.sh only: a throwaway Postgres, Redis and fake model provider inside the test cluster.
+apiVersion: v1
+kind: Pod
+metadata: {name: postgres, labels: {app: postgres}}
+spec:
+  containers:
+    - name: postgres
+      image: pgvector/pgvector:pg16
+      imagePullPolicy: Never
+      env:
+        - {name: POSTGRES_USER, value: openproxyai}
+        - {name: POSTGRES_DB, value: openproxyai}
+        - {name: POSTGRES_HOST_AUTH_METHOD, value: trust}
+      readinessProbe:
+        exec: {command: ["pg_isready", "-h", "127.0.0.1", "-U", "openproxyai"]}
+        periodSeconds: 3
+---
+apiVersion: v1
+kind: Service
+metadata: {name: postgres}
+spec: {selector: {app: postgres}, ports: [{port: 5432}]}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: redis, labels: {app: redis}}
+spec:
+  containers:
+    - {name: redis, image: "redis:7-alpine", imagePullPolicy: Never}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: redis}
+spec: {selector: {app: redis}, ports: [{port: 6379}]}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: fake-llm, labels: {app: fake-llm}}
+spec:
+  containers:
+    - name: fake-llm
+      image: openproxyai/backend:helm-new
+      imagePullPolicy: Never
+      command: ["uvicorn", "--factory", "tests.fakes.fake_openai:create_app", "--host", "0.0.0.0", "--port", "9090"]
+      readinessProbe:
+        tcpSocket: {port: 9090}
+        periodSeconds: 3
+---
+apiVersion: v1
+kind: Service
+metadata: {name: fake-llm}
+spec: {selector: {app: fake-llm}, ports: [{port: 9090}]}

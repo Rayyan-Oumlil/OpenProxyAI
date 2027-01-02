@@ -147,6 +147,14 @@
       "label": "Deploy OpenProxyAI"
      },
      {
+      "doc": "guides/offline-install",
+      "label": "Install without internet"
+     },
+     {
+      "doc": "guides/backup-and-upgrade",
+      "label": "Back up, restore and upgrade"
+     },
+     {
       "doc": "guides/sso-and-scim",
       "label": "Single sign-on and SCIM"
      },
