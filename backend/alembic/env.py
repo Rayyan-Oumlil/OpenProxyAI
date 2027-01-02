@@ -8,6 +8,8 @@ from alembic import context
 from sqlalchemy import pool
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
+from app.migration_lock import migration_lock
+
 # Import Base so Alembic can detect all models for autogenerate
 from app.models.base import Base  # noqa: F401
 from app.models.organization import Organization  # noqa: F401
@@ -60,7 +62,8 @@ async def run_async_migrations() -> None:
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
     )
-    async with connectable.connect() as connection:
+    # Every replica runs the migrations when it starts, so they take turns.
+    async with migration_lock(connectable), connectable.connect() as connection:
         await connection.run_sync(do_run_migrations)
     await connectable.dispose()
 
