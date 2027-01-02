@@ -15,6 +15,14 @@ Two optional extensions report to your gateway. Neither is published to a store:
 | Data protection rules | Checked when you send a message | Checked when you ask, on a selection or file |
 | Records a match | Yes, as an incident | No |
 
+## Personal accounts
+
+The browser extension reports whether the account signed in on a service looks like a **company** or a **personal** one,
+and **AI apps** counts the people on personal accounts. It reads the address from the page's account or profile control
+and compares its domain with the person's own domain here and your single sign-on domain. The address stays in the
+browser. A service that shows no address there is reported as unknown, so the count is a minimum, and this has only been
+tried on stand-in pages.
+
 ## Check typed text
 
 1. In the console, open **Rules** and choose **Check in browser** on each rule the extensions should run.

@@ -31,7 +31,7 @@ from detect_secrets.plugins.slack import SlackDetector
 from detect_secrets.plugins.stripe import StripeDetector
 from detect_secrets.plugins.twilio import TwilioKeyDetector
 
-from app.services import embeddings, pii_detection, reworded
+from app.services import context_detectors, embeddings, pii_detection, reworded
 
 REDACTION = pii_detection.REDACTION
 ACTIONS = ("monitor", "warn", "mask", "block")  # weakest first
@@ -96,8 +96,8 @@ def check_config(kind: str, config: dict) -> None:
 		except regex.error as exc:
 			raise ValueError(f"The pattern is not valid: {exc}") from exc
 	elif kind == "builtin":
-		if config.get("detector") not in ("pii", "secrets"):
-			raise ValueError("The detector must be pii or secrets")
+		if config.get("detector") not in ("pii", "secrets", *context_detectors.DETECTORS):
+			raise ValueError("The detector must be pii, secrets, names or health")
 	elif kind == "documents":
 		hashes = config.get("hashes", [])
 		if not isinstance(hashes, list) or len(hashes) > MAX_FINGERPRINTS or not all(isinstance(h, str) for h in hashes):
@@ -179,6 +179,8 @@ def _spans(text: str, rule: Rule, direction: str) -> Iterator[tuple[int, int, st
 	if rule.kind == "builtin":
 		if rule.config.get("detector") == "secrets":
 			yield from _secret_spans(text)
+		elif rule.config.get("detector") in context_detectors.DETECTORS:
+			yield from context_detectors.DETECTORS[rule.config["detector"]](text)
 		else:
 			for hit in pii_detection.find(text):
 				yield hit.start, hit.end, hit.entity

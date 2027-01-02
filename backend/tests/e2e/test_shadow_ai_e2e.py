@@ -97,3 +97,18 @@ def test_another_org_sees_none_of_it(e2e_client, make_tenant):
 	tenant, other = make_tenant(), make_tenant()
 	_events(e2e_client, _enroll(e2e_client, tenant), 1)
 	assert _apps(e2e_client, admin_headers(e2e_client, other))["apps"] == []
+
+
+def test_the_browser_is_told_which_domains_are_the_companys(e2e_client, make_tenant):
+	tenant = make_tenant()
+	device = _enroll(e2e_client, tenant)
+	assert e2e_client.get("/ext/v1/policy", headers=device).json()["company_domains"] == [tenant.admin_email.split("@")[1]]
+
+
+def test_learning_the_kind_of_account_does_not_count_the_day_twice(e2e_client, make_tenant):
+	tenant = make_tenant()
+	device, headers = _enroll(e2e_client, tenant), admin_headers(e2e_client, tenant)
+	_events(e2e_client, device, 3, account="unknown")
+	_events(e2e_client, device, 4, account="personal")  # the same visits, now that the account was seen
+	[app] = _apps(e2e_client, headers)["apps"]
+	assert (app["visits"], app["personal_accounts"]) == (4, 1)

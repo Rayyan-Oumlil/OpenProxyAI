@@ -24,6 +24,7 @@ from app import database
 from app.dependencies import CurrentUser, ProxyAuth, get_db
 from app.models.dlp import DlpIncident, DlpRule
 from app.models.shadow_ai import AccessRule, AppSighting, Device, OrgApp
+from app.models.sso_connection import SSOConnection
 from app.models.user import User
 from app.services import dlp_check, shadow_ai
 from app.services.admin_audit_service import get_ip, log_admin_action
@@ -31,7 +32,8 @@ from app.services.admin_audit_service import get_ip, log_admin_action
 TOKEN_PREFIX = "opdv_"
 NOTICE = (
 	"Your organization records which AI services you use and how often. What you type there is checked on your computer against your "
-	"organization's rules and is not sent. When a rule matches, your organization records which rule, on which service, and when."
+	"organization's rules and is not sent. When a rule matches, your organization records which rule, on which service, and when. "
+	"It also records whether the account you use there looks like a company or a personal one; the address itself is not sent."
 )
 BROWSER_ACTIONS = {"recorded": "monitor", "warned": "warn", "stopped": "block"}
 
@@ -114,6 +116,15 @@ async def enroll(body: EnrollIn, auth: ProxyAuth, db: AsyncSession = Depends(get
 	return EnrollOut(token=token, notice=NOTICE)
 
 
+async def _company_domains(db: AsyncSession, device: Device) -> list[str]:
+	"""What the extension compares an account's address with: the person's own domain here, and the single sign-on ones."""
+	email = await db.scalar(select(User.email).where(User.id == device.user_id))
+	signon = await db.scalars(
+		select(SSOConnection.domain_hint).where(SSOConnection.org_id == device.org_id, SSOConnection.is_active.is_(True))
+	)
+	return sorted({d.strip().lower() for d in (email.rsplit("@", 1)[-1], *signon) if d and d.strip()})
+
+
 @ext_router.get("/policy")
 async def policy(request: Request, session: tuple[Device, AsyncSession] = Depends(device_session)) -> Response:
 	device, db = session
@@ -130,7 +141,7 @@ async def policy(request: Request, session: tuple[Device, AsyncSession] = Depend
 		.order_by(DlpRule.created_at, DlpRule.id)
 	)
 	body = json.dumps({
-		"apps": apps, "notice": NOTICE,
+		"apps": apps, "notice": NOTICE, "company_domains": await _company_domains(db, device),
 		"text_rules": [{"id": str(r.id), "name": r.name, "kind": r.kind, "config": r.config, "action": r.action} for r in text_rules],
 	})
 	etag = f'"{_hash(body)[:32]}"'
@@ -147,6 +158,12 @@ async def events(body: EventsIn, session: tuple[Device, AsyncSession] = Depends(
 		day = event.day or today
 		if not today - timedelta(days=7) <= day <= today + timedelta(days=1):
 			continue  # too old to count, or from a wrong clock
+		if event.account_kind != "unknown":
+			# The account was seen after these visits were first sent: they are counted under its kind from now on.
+			await db.execute(delete(AppSighting).where(
+				AppSighting.org_id == device.org_id, AppSighting.device_id == device.id, AppSighting.app == event.app,
+				AppSighting.day == day, AppSighting.account_kind == "unknown",
+			))
 		row = insert(AppSighting).values(
 			id=uuid.uuid4(), org_id=device.org_id, device_id=device.id, user_id=device.user_id, app=event.app,
 			account_kind=event.account_kind, day=day, visits=event.visits,

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { addFindings, afterSending, countVisit, day, decide, serviceFor, toEvents, toFindings } from "./lib.js";
+import { accountKind, addFindings, afterSending, countVisit, day, decide, serviceFor, toEvents, toFindings, withAccount } from "./lib.js";
 
 const apps = [{ app: "chatgpt", hosts: ["chatgpt.com"], action: "warn" }];
 
@@ -33,4 +33,20 @@ test("a finding carries the rule, the service and the outcome, and nothing else"
 	const waiting = addFindings([], "chatgpt", [{ id: "r1", outcome: "stopped", name: "Names", text: "secret" }], () => "id-1");
 	assert.deepEqual(toFindings([{ ...waiting[0], extra: "x" }]), [{ id: "id-1", app: "chatgpt", rule_id: "r1", outcome: "stopped" }]);
 	assert.equal(addFindings(Array(600).fill({}), "a", [], () => "").length, 500);
+});
+
+test("the kind of account is read from its address, which is never kept", () => {
+	assert.equal(accountKind(["Google Account: Ana (ana@corp.example)"], ["corp.example"]), "company");
+	assert.equal(accountKind(["ana.smith@gmail.com"], ["corp.example"]), "personal");
+	assert.equal(accountKind(["Account menu"], ["corp.example"]), "unknown");
+	assert.equal(accountKind(["ana@gmail.com"], []), "unknown");
+});
+
+test("once the account is seen, today's visits move to it", () => {
+	const moved = withAccount({ counts: { "2027-01-02|claude": 2, "2027-01-01|claude": 1 }, accounts: {} }, "claude", "personal", "2027-01-02");
+	assert.deepEqual(moved.counts, { "2027-01-02|claude|personal": 2, "2027-01-01|claude": 1 });
+	assert.deepEqual(moved.accounts, { claude: "personal" });
+	const counts = countVisit(moved.counts, "claude", "2027-01-02", "personal");
+	assert.deepEqual(toEvents(counts).find((e) => e.day === "2027-01-02"), { day: "2027-01-02", app: "claude", visits: 3, account_kind: "personal" });
+	assert.deepEqual(afterSending(counts, "2027-01-02"), { "2027-01-02|claude|personal": 3 });
 });

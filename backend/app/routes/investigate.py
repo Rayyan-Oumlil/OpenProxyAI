@@ -47,6 +47,18 @@ def _checks(metadata: dict, incidents: list[DlpIncident]) -> str:
 	return ", ".join(parts) or "nothing was caught"
 
 
+def _memory_steps(memory: dict) -> list[Step]:
+	def entries(count: int) -> str:
+		return f"{count} {'entry' if count == 1 else 'entries'}"
+
+	steps = []
+	if memory["read"]:
+		steps.append(Step(stage="Memory read", found=f"{entries(memory['read'])} this person asked {memory['assistant']} to keep"))
+	if memory["saved"]:
+		steps.append(Step(stage="Memory written", found=f"{entries(memory['saved'])} saved to what {memory['assistant']} keeps about this person"))
+	return steps
+
+
 def _causes(log: RequestLog, scores: list[RequestScore], incidents: list[DlpIncident], captured: bool) -> list[str]:
 	"""Only what the records show. Anything else is for the person reading to judge."""
 	causes = []
@@ -76,16 +88,19 @@ async def investigate(request_id: uuid.UUID, current_user: CurrentUser, db: Asyn
 	metadata = log.request_metadata or {}
 	routing = metadata.get("routing") or {}
 	took = f"{log.latency_ms} ms" if log.latency_ms is not None else "unknown time"
+	steps = [
+		Step(stage="Request", found=f"{log.created_at:%Y-%m-%d %H:%M} to {log.model}"),
+		Step(stage="Checks before the model", found=_checks(metadata, incidents)),
+		Step(stage="Routing", found=str(routing.get("reason") or "the model that was asked for")),
+		Step(stage="Model", found=f"status {log.status_code}, {log.prompt_tokens} in, {log.completion_tokens} out, {took}, ${log.cost_usd}"),
+	]
+	if memory := metadata.get("memory"):
+		steps[1:1] = _memory_steps(memory)
 	return Investigation(
 		request_id=request_id,
 		messages=payload.messages if payload else None,
 		answer=payload.output if payload else None,
-		steps=[
-			Step(stage="Request", found=f"{log.created_at:%Y-%m-%d %H:%M} to {log.model}"),
-			Step(stage="Checks before the model", found=_checks(metadata, incidents)),
-			Step(stage="Routing", found=str(routing.get("reason") or "the model that was asked for")),
-			Step(stage="Model", found=f"status {log.status_code}, {log.prompt_tokens} in, {log.completion_tokens} out, {took}, ${log.cost_usd}"),
-		],
+		steps=steps,
 		scores=[Score(name=s.score_name, value=float(s.value), source=s.source) for s in scores],
 		causes=_causes(log, scores, incidents, payload is not None),
 	)

@@ -13,7 +13,7 @@ import { useAuth } from "../../state/AuthContext";
 
 export const DLP_RULES_PATH = "/api/v1/dlp/rules";
 
-const KINDS = { words: "Words or names", regex: "Pattern", secrets: "Secrets and keys", pii: "Personal data", documents: "Copies of documents" };
+const KINDS = { words: "Words or names", regex: "Pattern", secrets: "Secrets and keys", pii: "Personal data", names: "Names of people", health: "Health data about a person", documents: "Copies of documents" };
 const ACTIONS = { monitor: "Record", warn: "Warn", mask: "Mask", block: "Block" };
 const DIRECTIONS = { prompts: "Prompts", answers: "Answers", both: "Both" };
 
@@ -22,7 +22,7 @@ export type DlpRule = {
   id: string;
   name: string;
   kind: "words" | "regex" | "builtin" | "documents";
-  config: { words?: string[]; pattern?: string; detector?: "pii" | "secrets"; documents?: string[]; match_reworded?: boolean; reworded_documents?: string[] };
+  config: { words?: string[]; pattern?: string; detector?: "pii" | "secrets" | "names" | "health"; documents?: string[]; match_reworded?: boolean; reworded_documents?: string[] };
   applies_to: keyof typeof DIRECTIONS;
   action: keyof typeof ACTIONS;
   enabled: boolean;

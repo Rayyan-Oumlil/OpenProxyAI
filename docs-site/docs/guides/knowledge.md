@@ -53,6 +53,19 @@ Raise the container's memory limit before turning it on. Passages are given thei
 
 Each document is for everyone who can use the assistant, or only for the teams you name. A passage from a restricted document is never fetched for anyone outside those teams, including an admin who is not in them. A change applies at once, without publishing. A new copy of a file keeps the readers it had unless you choose others.
 
+## Names and health data
+
+Beside **Personal data**, a data protection rule can look for **Names of people** or **Health data about a person**, in
+English and French. Both are rules about the surrounding words, not a model, and run on the server only.
+
+| Detector | Finds | Misses |
+|---|---|---|
+| Names | A capitalized name after a title (Dr, Mme), after "my name is" or "je m'appelle", or two capitalized words after "patient", "client" or "employee" | A name written on its own |
+| Health | A sentence with a health term (a condition, a treatment, sick leave) that is about someone: "I have", "my", "she", a role or a name | Terms outside the list, and health facts told without them |
+
+Expect some false matches, and try a rule with **Record** before it blocks. With **Mask**, a name alone is removed;
+for health data the whole sentence is.
+
 ## Catching reworded copies
 
 A [protected documents rule](/core-concepts/policies-and-guardrails) recognises copied wording. With **Also catch reworded copies** it also recognises a passage somebody put in their own words. It needs embeddings.

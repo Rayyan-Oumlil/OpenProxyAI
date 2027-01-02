@@ -15,6 +15,8 @@ def why_not_in_browser(kind: str, config: dict, applies_to: str) -> str | None:
 		return "The browser only sees what a person types, not the answers"
 	if kind == "documents":
 		return "Copies of documents cannot be checked in the browser"
+	if kind == "builtin" and config.get("detector") in ("names", "health"):
+		return "Names and health data are checked on the server only"
 	if kind == "regex" and _PYTHON_ONLY.search(config.get("pattern", "")):
 		return "This pattern uses a construct the browser reads differently"
 	return None
