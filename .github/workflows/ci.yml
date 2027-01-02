@@ -90,7 +90,7 @@ jobs:
           SECRET_KEY: test-secret-key-for-ci-only-min-32-chars
           APP_ENV: test
           E2E_TESTS_REQUIRED: "1"
-        run: python -m pytest tests/ -q --tb=short -m "not integration"
+        run: python -m pytest tests/ -q --tb=short -n auto --dist loadfile -m "not integration"
       - name: Integration tests on real Postgres (row-level security, MCP pinning and grants, model registry, datasets)
         env:
           DATABASE_URL: postgresql+asyncpg://openproxyai:testpassword@localhost:5432/openproxyai_test
@@ -100,7 +100,7 @@ jobs:
           RLS_TESTS_REQUIRED: "1"
         # The CI login role is a superuser, which is exactly the case these tests must survive.
         # Every test marked `integration`, not just the RLS file: the others were never run in CI before.
-        run: python -m pytest tests/ -q --tb=short -m integration -rs
+        run: python -m pytest tests/ -q --tb=short -n auto --dist loadfile -m integration -rs
 
   # ── Frontends (build + tests only; nothing here deploys) ────────────────────
   admin-console:

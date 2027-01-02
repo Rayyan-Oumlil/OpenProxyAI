@@ -14,7 +14,8 @@ from app.config import settings
 from app.services import aws_secrets as aws
 from app.services.key_secrets import display_label, resolve_secret
 
-ORG, OTHER = uuid.uuid4(), uuid.uuid4()
+# Fixed: they are part of test names, which every parallel worker must collect alike.
+ORG, OTHER = uuid.UUID(int=1), uuid.UUID(int=2)
 NAME = f"openproxyai/{ORG}/openai"
 SECRET = "sk-from-aws-1234567890"
 
