@@ -30,6 +30,17 @@ For each sampled request: the messages (role and text only), the answer, and a `
 - **Each field is capped** at 50,000 characters and marked `[truncated]` if cut.
 - **Streamed requests are stored too**, with the text that was streamed.
 
+## Claude Code and other Messages API callers
+
+Calls to `/v1/messages` are kept under the same settings, with less in them. A coding agent sends its whole history on every call, with the files it read inside, so only this is stored:
+
+- **What the person typed last.** Earlier turns, tool results and the notes the agent adds on its own are left out. An attachment is named (`[image]`), not kept.
+- **The words of the reply**, as the caller received them: masked if the answer was masked. Thinking and tool arguments are left out.
+
+While an agent works through tools, several requests share the same prompt. A coding session often contains numbers that look like card or ID numbers, which makes a call `confidential`: it is then kept only if the operator raised the ceiling.
+
+Only emails, SSNs and payment card numbers are masked. A password or API key that someone types, or that a reply repeats, is stored as written.
+
 ## What is never stored
 
 - **Anything above the data-class ceiling.** Requests classified above `PAYLOAD_CAPTURE_MAX_DATA_CLASS` (an operator setting, default `internal`) are never kept, whatever the sample rate. A request that raised its own class to `confidential` or `secret`, by header or because it contained an SSN, is not kept.
@@ -46,4 +57,4 @@ Capture runs in the background after the response is built. If it fails, the fai
 
 ## Who can see it
 
-Captured rows are protected by the same row-level security as the rest of your data: one organization cannot read another's. Today the only readers are [datasets](/api-reference/datasets), which an admin builds from captured traffic. Evaluators are next.
+Captured rows are protected by the same row-level security as the rest of your data: one organization cannot read another's. Inside an organization, admins read one request's prompt and answer on the console's Investigate page, reached from the request's details in the logs, and build [datasets](/api-reference/datasets) from captured traffic.

@@ -8,9 +8,10 @@ from fastapi import HTTPException
 
 from app.schemas.messages import MessagesRequest
 from app.services import caller_key, claude_plan
+from app.services import messages_transcript as transcript
 from app.services import messages_shape as shape
 from app.services import messages_upstream as upstream
-from app.services.passthrough import Dialect, serve
+from app.services.passthrough import Dialect, Transcript, serve
 from app.services.policy_service import PolicyConfig
 
 PROVIDER = "anthropic"
@@ -69,6 +70,7 @@ MESSAGES = Dialect(
 	provider_error=_provider_error,
 	key_missing="The Messages route needs an Anthropic API key. To use a Claude plan, send the gateway key in X-OpenProxyAI-Key.",
 	answer_body=_answer_body,
+	transcript=Transcript(transcript.prompt, transcript.reply_of_stream, transcript.reply_of_body),
 )
 
 

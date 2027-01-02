@@ -12,7 +12,7 @@ import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
-from typing import Any
+from typing import Any, NamedTuple
 
 import httpx
 import litellm
@@ -30,6 +30,7 @@ from app.services import messages_shape as shape
 from app.services import messages_upstream as upstream
 from app.services.classification_service import DATA_CLASS_HEADER, Classification, InvalidDataClass, classify_text
 from app.services.modality_pipeline import _team_budget
+from app.services.payload_capture import capture_payload, should_capture
 from app.services.policy_service import PolicyConfig, PolicyScanLimitExceeded, policy_service
 from app.services.provider_client import ProviderEndpoint
 from app.services.request_gate import admit
@@ -39,6 +40,14 @@ from app.services.stage_timing import StageTimer, timer_for_request
 from app.utils.logging import get_logger
 
 logger = get_logger(__name__)
+
+
+class Transcript(NamedTuple):
+	"""How to read what a call says, for an organization that keeps prompts."""
+
+	prompt: Callable[[dict], str]  # what the person typed, from the request as sent
+	streamed: Callable[[list[dict]], str]  # the reply's words, from the events the caller was given
+	whole: Callable[[dict], str]  # the same, from an unstreamed answer
 
 
 @dataclass(frozen=True)
@@ -62,6 +71,7 @@ class Dialect:
 	send_as_caller: Callable[[dict, Request], Awaitable[tuple[httpx.AsyncClient, httpx.Response]]] | None = None  # the caller's own credential
 	parse: Callable[[bytes], dict | None] = shape.parse_event  # one stream event, with a ``type``
 	encode: Callable[[dict], bytes] = shape.sse
+	transcript: Transcript | None = None  # without one, this API's prompts are never saved
 
 
 def _session_id(request: Request) -> str | None:
@@ -148,6 +158,16 @@ class _Call:
 	def record(self, status_code: int, usage: dict[str, int] | None = None, cost: Decimal = Decimal("0"), error: str | None = None) -> None:
 		"""Written when the response has been sent, so every path that calls this must return one."""
 		self.background_tasks.add_task(ls.log_request, **self.entry(status_code, usage or {}, cost, error))
+
+	def to_save(self, config: PolicyConfig, sent: dict, answer: Any, *, streamed: bool) -> tuple | None:
+		"""``capture_payload``'s arguments for this call, if the organization keeps prompts and it may be kept."""
+		saved = self.dialect.transcript
+		if saved is None or self.classification is None or not should_capture(
+			sample_rate=config.payload_capture_sample_rate, data_class=self.classification.data_class, ceiling=settings.PAYLOAD_CAPTURE_MAX_DATA_CLASS,
+		):
+			return None
+		typed, said = saved.prompt(sent), saved.streamed(answer) if streamed else saved.whole(answer)
+		return (self.user.org_id, self.request_id, [{"role": "user", "content": typed}], said) if typed and said else None
 
 	def headers(self, upstream_headers: Any = None) -> dict[str, str]:
 		return {
@@ -242,7 +262,7 @@ async def _open(call: _Call, db: AsyncSession, body: dict[str, Any], http_reques
 	return opened
 
 
-async def _answer(call: _Call, client: Any, response: Any, config: Any) -> Response:
+async def _answer(call: _Call, client: Any, response: Any, config: Any, sent: dict) -> Response:
 	try:
 		await response.aread()
 		body = response.json()
@@ -261,6 +281,8 @@ async def _answer(call: _Call, client: Any, response: Any, config: Any) -> Respo
 			return call.dialect.error_response(446, f"The answer was blocked: {blocked}", call.rl_headers)
 		body = checked
 	call.record(200, usage, cost)
+	if kept := call.to_save(config, sent, body, streamed=False):
+		call.background_tasks.add_task(capture_payload, *kept)
 	return JSONResponse(content=body, headers={**call.headers(response.headers), "X-OpenProxyAI-Cost-USD": f"{cost:.6f}"})
 
 
@@ -273,9 +295,10 @@ async def _events(response: Any, parse: Callable[[bytes], dict | None]) -> Async
 			yield raw + b"\n\n", parse(raw)
 
 
-def _stream(call: _Call, client: Any, response: Any, config: Any) -> Response:
+def _stream(call: _Call, client: Any, response: Any, config: Any, sent: dict) -> Response:
 	"""Sent as it arrives, unless answers are checked: then it is held until complete, checked whole, and only then sent."""
 	seen: list[dict[str, Any]] = []
+	given: list[dict[str, Any]] = []  # what the caller actually received: masked if masked, nothing if blocked
 	state = {"completed": False, "recorded": False}
 
 	def usage_and_cost() -> tuple[dict[str, int], Decimal]:
@@ -309,6 +332,7 @@ def _stream(call: _Call, client: Any, response: Any, config: Any) -> Response:
 					if call.dialect.is_last(event):
 						await settle()  # before the last event: the caller may send the next request at once
 						state["completed"] = True
+					given.append(event)
 					yield raw
 				else:
 					held.append(event)
@@ -323,6 +347,7 @@ def _stream(call: _Call, client: Any, response: Any, config: Any) -> Response:
 					yield call.dialect.stream_error(446, f"The answer was blocked: {blocked}")
 					return
 				for event in call.dialect.rewrite(held, replacements):
+					given.append(event)
 					yield call.dialect.encode(event)
 		except Exception as exc:
 			logger.error("%s stream failed for request %s: %s", call.dialect.name, call.request_id, exc)
@@ -334,6 +359,8 @@ def _stream(call: _Call, client: Any, response: Any, config: Any) -> Response:
 			record(200 if state["completed"] else 499, None if state["completed"] else "client_disconnected")
 		finally:
 			await upstream.close(client, response)
+		if state["completed"] and (kept := call.to_save(config, sent, given, streamed=True)):
+			await capture_payload(*kept)  # the response is over by now, and this never raises
 
 	return ls._AccountedStreamingResponse(body(), on_close=close, media_type="text/event-stream", headers=call.headers(response.headers))
 
@@ -373,10 +400,10 @@ async def serve(
 			return refusal
 		client, response = await _open(call, db, body, http_request)
 		if request.stream:
-			result = _stream(call, client, response, config)
+			result = _stream(call, client, response, config, body)
 			streaming = True  # the stream now owns the budget hold
 			return result
-		return await _answer(call, client, response, config)
+		return await _answer(call, client, response, config, body)
 	except PolicyScanLimitExceeded:
 		if call is not None:
 			call.record(446, error="policy_blocked:scan_limit_exceeded")
