@@ -15,10 +15,11 @@ TIMEOUT = httpx.Timeout(600.0, connect=5.0)
 class UpstreamError(Exception):
 	"""A refusal from the provider, kept whole so the client sees what the provider said."""
 
-	def __init__(self, status_code: int, body: Any) -> None:
+	def __init__(self, status_code: int, body: Any, headers: dict[str, str] | None = None) -> None:
 		super().__init__(f"The provider answered {status_code}")
 		self.status_code = status_code
 		self.body = body
+		self.headers = headers or {}
 
 
 async def open_stream(client: httpx.AsyncClient, url: str, body: dict[str, Any], headers: dict[str, str]) -> tuple[httpx.AsyncClient, httpx.Response]:
@@ -31,7 +32,7 @@ async def open_stream(client: httpx.AsyncClient, url: str, body: dict[str, Any],
 				detail = response.json()
 			except ValueError:
 				detail = None
-			raise UpstreamError(response.status_code, detail)
+			raise UpstreamError(response.status_code, detail, dict(response.headers))
 	except BaseException:
 		await client.aclose()
 		raise
@@ -42,9 +43,18 @@ async def send(api_key: str, body: dict[str, Any], version: str | None, beta: st
 	headers = {"x-api-key": api_key, "anthropic-version": version or DEFAULT_VERSION, "content-type": "application/json"}
 	if beta:
 		headers["anthropic-beta"] = beta
+	return await open_stream(httpx.AsyncClient(timeout=TIMEOUT), _url(query), body, headers)
+
+
+async def send_with_login(login_headers: dict[str, str], body: dict[str, Any], query: str = "") -> tuple[httpx.AsyncClient, httpx.Response]:
+	"""As the client sent it, with its own login in place of a stored key."""
+	headers = {"anthropic-version": DEFAULT_VERSION, **login_headers, "content-type": "application/json"}
+	return await open_stream(httpx.AsyncClient(timeout=TIMEOUT), _url(query), body, headers)
+
+
+def _url(query: str) -> str:
 	base = (os.environ.get("ANTHROPIC_API_BASE") or DEFAULT_BASE).rstrip("/")
-	url = f"{base}/v1/messages" + (f"?{query}" if query else "")
-	return await open_stream(httpx.AsyncClient(timeout=TIMEOUT), url, body, headers)
+	return f"{base}/v1/messages" + (f"?{query}" if query else "")
 
 
 async def close(client: httpx.AsyncClient, response: httpx.Response) -> None:

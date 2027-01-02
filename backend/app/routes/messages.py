@@ -2,12 +2,13 @@
 
 import uuid
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Header, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import get_current_user_from_api_key, get_db, get_redis, get_request_id
 from app.schemas.messages import MessagesRequest
+from app.services import claude_plan
 from app.services import messages_shape as shape
 from app.services.messages_pipeline import serve_messages
 from app.services.passthrough import estimate_input_tokens
@@ -19,11 +20,24 @@ async def _key_auth(
 	request: Request,
 	authorization: str | None = Header(default=None),
 	x_api_key: str | None = Header(default=None),
+	x_openproxyai_key: str | None = Header(default=None),
 	db: AsyncSession = Depends(get_db),
 	redis: Redis = Depends(get_redis),
 ):
-	"""A gateway key, sent the Anthropic way (``x-api-key``) or as a bearer token."""
-	return await get_current_user_from_api_key(request, authorization or (f"Bearer {x_api_key}" if x_api_key else None), db, redis)
+	"""A gateway key, sent the Anthropic way (``x-api-key``) or as a bearer token. In ``X-OpenProxyAI-Key`` it means the
+	bearer token is a Claude plan login to send on."""
+	if x_openproxyai_key is None:
+		return await get_current_user_from_api_key(request, authorization or (f"Bearer {x_api_key}" if x_api_key else None), db, redis)
+	if not claude_plan.has_login(authorization):
+		raise HTTPException(
+			status_code=401,
+			detail="X-OpenProxyAI-Key goes with a Claude login. Sign in to Claude Code, and unset ANTHROPIC_API_KEY and ANTHROPIC_AUTH_TOKEN.",
+		)
+	user, api_key = await get_current_user_from_api_key(request, f"Bearer {x_openproxyai_key}", db, redis)
+	if not claude_plan.allowed(user.email):
+		raise HTTPException(status_code=403, detail="This account may not send a Claude plan login. It is not in CLAUDE_PLAN_EMAILS.")
+	request.state.claude_plan = True
+	return user, api_key
 
 
 @router.post("/v1/messages")
@@ -43,6 +57,7 @@ async def messages(
 		normalized = uuid.uuid4()
 	return await serve_messages(
 		request, db=db, redis=redis, user=user, api_key=api_key, request_id=normalized, background_tasks=background_tasks, http_request=http_request,
+		plan=getattr(http_request.state, "claude_plan", False),
 	)
 
 

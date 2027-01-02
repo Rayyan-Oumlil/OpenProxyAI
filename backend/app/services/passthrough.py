@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.models.api_key import ApiKey
 from app.models.user import User
+from app.services import claude_plan
 from app.services import llm_service as ls
 from app.services import messages_shape as shape
 from app.services import messages_upstream as upstream
@@ -57,6 +58,7 @@ class Dialect:
 	provider_error: Callable[[upstream.UpstreamError], dict]
 	key_missing: str
 	answer_body: Callable[[dict, PolicyConfig, list[dict]], tuple[dict, str | None]] | None = None  # for an API also served unstreamed
+	send_with_login: Callable[[dict, Request], Awaitable[tuple[httpx.AsyncClient, httpx.Response]]] | None = None  # the caller's own plan
 
 
 def _session_id(request: Request) -> str | None:
@@ -94,6 +96,7 @@ class _Call:
 	rl_headers: dict[str, str] = field(default_factory=dict)
 	provider_key_id: uuid.UUID | None = None
 	prompt_estimate: int = 0
+	plan: bool = False  # sent on with the caller's Claude plan login: no stored key, nothing to charge
 
 	def metadata(self) -> dict:
 		out = {**(self.policy_metadata or {}), "modality": self.dialect.name}
@@ -105,6 +108,8 @@ class _Call:
 			out["stages"] = stages
 		if self.session_id:
 			out["session_id"] = self.session_id
+		if self.plan:
+			out["billing"] = "claude_plan"
 		return out
 
 	def entry(self, status_code: int, usage: dict[str, int], cost: Decimal, error: str | None) -> dict[str, Any]:
@@ -119,7 +124,7 @@ class _Call:
 	def price(self, usage: dict[str, int]) -> Decimal:
 		written, read = usage.get("cache_write", 0), usage.get("cache_read", 0)
 		prompt, completion = usage.get("prompt", 0), usage.get("completion", 0)
-		if not prompt and not completion:
+		if self.plan or not (prompt or completion):
 			return Decimal("0")
 		try:
 			costs = litellm.cost_per_token(
@@ -136,8 +141,9 @@ class _Call:
 		"""Written when the response has been sent, so every path that calls this must return one."""
 		self.background_tasks.add_task(ls.log_request, **self.entry(status_code, usage or {}, cost, error))
 
-	def headers(self) -> dict[str, str]:
+	def headers(self, upstream_headers: Any = None) -> dict[str, str]:
 		return {
+			**(claude_plan.relayed(upstream_headers) if self.plan and upstream_headers is not None else {}),
 			"X-OpenProxyAI-Request-Id": str(self.request_id), "X-OpenProxyAI-Provider": self.dialect.provider, "X-OpenProxyAI-Model": self.model,
 			"X-OpenProxyAI-Gateway-Error": "false", **self.rl_headers,
 		}
@@ -188,7 +194,7 @@ async def _admit(
 	gate = await admit(
 		db=db, redis=call.redis, user=call.user, model_of=lambda: call.model, timer=call.timer, evaluate=evaluate, classify=classify,
 		route=route, between=between, estimate_tokens=estimate_input_tokens(text), team_id=call.team_id,
-		estimate_cost=lambda: estimate_cost_usd(call.model, estimate_input_tokens(text), max_output or settings.BUDGET_HOLD_COMPLETION_TOKENS),
+		estimate_cost=lambda: Decimal("0") if call.plan else estimate_cost_usd(call.model, estimate_input_tokens(text), max_output or settings.BUDGET_HOLD_COMPLETION_TOKENS),
 	)
 	call.hold = gate.hold
 	call.rl_headers = gate.rl_headers or {}
@@ -201,6 +207,9 @@ async def _admit(
 
 async def _open(call: _Call, db: AsyncSession, body: dict[str, Any], http_request: Request) -> tuple[Any, Any]:
 	dialect = call.dialect
+	if call.plan:
+		with call.timer.stage("upstream"):
+			return await dialect.send_with_login(body, http_request)
 	keys = await ls.llm_service._select_provider_keys(
 		db, call.user.org_id, dialect.provider, model=body["model"], redis=call.redis, max_attempts=ls._parse_retries_header(http_request),
 		only_key_id=call.routing.key_id if call.routing is not None and call.routing.mode == "enforce" else None,
@@ -238,7 +247,7 @@ async def _answer(call: _Call, client: Any, response: Any, config: Any) -> Respo
 			return call.dialect.error_response(446, f"The answer was blocked: {blocked}", call.rl_headers)
 		body = checked
 	call.record(200, usage, cost)
-	return JSONResponse(content=body, headers={**call.headers(), "X-OpenProxyAI-Cost-USD": f"{cost:.6f}"})
+	return JSONResponse(content=body, headers={**call.headers(response.headers), "X-OpenProxyAI-Cost-USD": f"{cost:.6f}"})
 
 
 async def _events(response: Any) -> AsyncIterator[tuple[bytes, dict[str, Any] | None]]:
@@ -312,7 +321,7 @@ def _stream(call: _Call, client: Any, response: Any, config: Any) -> Response:
 		finally:
 			await upstream.close(client, response)
 
-	return ls._AccountedStreamingResponse(body(), on_close=close, media_type="text/event-stream", headers=call.headers())
+	return ls._AccountedStreamingResponse(body(), on_close=close, media_type="text/event-stream", headers=call.headers(response.headers))
 
 
 async def serve(
@@ -329,6 +338,7 @@ async def serve(
 	http_request: Request,
 	check: Callable[[Any, Any], None] | None = None,
 	max_output: int | None = None,
+	plan: bool = False,
 ) -> Response:
 	start = time.perf_counter()
 	call: _Call | None = None
@@ -341,6 +351,7 @@ async def serve(
 			timer=timer_for_request(http_request, start), start=start, labels=ls._parse_labels(http_request),
 			session_id=_session_id(http_request),
 			team_id=getattr(api_key, "team_id", None) or ls._parse_team_id(http_request),
+			plan=plan,
 		)
 		body, config, refusal = await _admit(call, request, db, http_request, check, max_output)
 		if refusal is not None:
@@ -357,7 +368,8 @@ async def serve(
 		return dialect.error_response(446, "The request is too large to scan completely, so it was refused.", None)
 	except upstream.UpstreamError as exc:
 		call.record(exc.status_code, error=str(exc))
-		return JSONResponse(status_code=exc.status_code, content=dialect.provider_error(exc), headers={**call.rl_headers, "X-OpenProxyAI-Gateway-Error": "false"})
+		relayed = claude_plan.relayed(exc.headers) if call.plan else {}
+		return JSONResponse(status_code=exc.status_code, content=dialect.provider_error(exc), headers={**relayed, **call.rl_headers, "X-OpenProxyAI-Gateway-Error": "false"})
 	except HTTPException as exc:
 		detail = exc.detail.get("detail") or str(exc.detail) if isinstance(exc.detail, dict) else str(exc.detail)
 		if call is not None:

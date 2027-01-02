@@ -258,7 +258,13 @@ def create_app() -> FastAPI:
         calls.append({
             "path": "/v1/messages", "authorization": request.headers.get("x-api-key"), "body": body,
             "beta": request.headers.get("anthropic-beta"), "version": request.headers.get("anthropic-version"), "query": request.url.query,
+            "headers": dict(request.headers),
         })
+        if body["model"] == "claude-limited":
+            return JSONResponse(
+                {"type": "error", "error": {"type": "rate_limit_error", "message": "plan limit reached"}}, status_code=429,
+                headers={"retry-after": "7", "anthropic-ratelimit-unified-status": "rejected"},
+            )
         if body["model"] == "claude-too-long":
             return JSONResponse({"type": "error", "error": {"type": "invalid_request_error", "message": "prompt is too long"}}, status_code=400)
         blocks = _anthropic_blocks(body)

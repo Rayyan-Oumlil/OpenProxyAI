@@ -27,6 +27,7 @@ from app.routes.auth import router as auth_router
 from app.routes.api_keys import router as api_keys_router
 from app.routes.analytics import router as analytics_router
 from app.routes.billing import router as billing_router
+from app.routes.claude_code_guard import router as claude_code_guard_router
 from app.routes.health import router as health_router
 from app.routes.invites import router as invites_router
 from app.routes.organizations import router as organizations_router
@@ -573,6 +574,7 @@ app.include_router(risks_router, dependencies=[Depends(require_module("governanc
 app.include_router(compliance_router, dependencies=[Depends(require_module("governance"))])
 app.include_router(extension_router)
 app.include_router(guard_router)
+app.include_router(claude_code_guard_router)
 app.include_router(intelligence_router, dependencies=[Depends(require_module("conversation_intelligence"))])
 app.include_router(my_context_router)
 app.include_router(investigate_router, dependencies=[Depends(require_module("assurance"))])
