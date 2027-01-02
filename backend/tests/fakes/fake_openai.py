@@ -305,6 +305,12 @@ def create_app() -> FastAPI:
             return Response("<<not json>>", media_type="application/json")
 
         said = next((str(m.get("content")) for m in reversed(body.get("messages", [])) if m.get("role") == "user"), "")
+        picked = re.search(r"\[pick (\w+)\]", said)
+        if picked and "Reply with exactly one name" in said:
+            return JSONResponse({
+                "id": "chatcmpl-fake", "object": "chat.completion", "created": 0, "model": model,
+                "choices": [{"index": 0, "message": {"role": "assistant", "content": picked[1]}, "finish_reason": "stop"}], "usage": _usage(),
+            })
         asked = NAMED_CALL.search(said)
         if asked and body.get("tools"):
             return _named_call_reply(body, asked[1], asked[2])
