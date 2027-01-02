@@ -38,7 +38,7 @@ Leave `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN` unset: either one replaces 
 
 ## The desktop app
 
-The app's Code tab ignores `ANTHROPIC_BASE_URL` while signed in with claude.ai, so its model traffic cannot go through the gateway. A [Claude Code hook](https://code.claude.com/docs/en/hooks) can still ask the gateway before a prompt is sent or a tool is run. Add to `~/.claude/settings.json`:
+The app's Code tab ignores `ANTHROPIC_BASE_URL` while signed in with claude.ai, so its model traffic cannot go through the gateway. A [Claude Code hook](https://code.claude.com/docs/en/hooks) can still show the gateway your prompts, the tool calls, what the tools return and each reply. Add to `~/.claude/settings.json`:
 
 ```json
 {
@@ -48,6 +48,15 @@ The app's Code tab ignores `ANTHROPIC_BASE_URL` while signed in with claude.ai, 
     ],
     "PreToolUse": [
       {"matcher": "*", "hooks": [{"type": "http", "url": "https://your-gateway.example.com/v1/guard/claude-code", "timeout": 10, "headers": {"Authorization": "Bearer your-gateway-key"}}]}
+    ],
+    "PostToolUse": [
+      {"matcher": "*", "hooks": [{"type": "http", "url": "https://your-gateway.example.com/v1/guard/claude-code", "timeout": 10, "headers": {"Authorization": "Bearer your-gateway-key"}}]}
+    ],
+    "PostToolUseFailure": [
+      {"matcher": "*", "hooks": [{"type": "http", "url": "https://your-gateway.example.com/v1/guard/claude-code", "timeout": 10, "headers": {"Authorization": "Bearer your-gateway-key"}}]}
+    ],
+    "Stop": [
+      {"hooks": [{"type": "http", "url": "https://your-gateway.example.com/v1/guard/claude-code", "timeout": 10, "headers": {"Authorization": "Bearer your-gateway-key"}}]}
     ]
   }
 }
@@ -55,9 +64,10 @@ The app's Code tab ignores `ANTHROPIC_BASE_URL` while signed in with claude.ai, 
 
 This works in the terminal too, and needs no plan listing, because no login is involved.
 
-- The gateway sees each prompt and tool call, not the model's replies or the rest of the request.
+- `UserPromptSubmit` and `PreToolUse` can refuse. The other three come after the fact: they are checked and recorded, and nothing is stopped. What a tool returned is checked by the rules for prompts, a reply by the rules for answers.
+- The gateway sees the last message of each reply, not what the model writes between tool calls, nor the rest of the request.
 - A mask rule that matches refuses the prompt or call: a hook cannot rewrite it.
-- Only what a rule matches is recorded, as an incident on the channel `claude_code`.
+- Only what a rule matches is recorded, as an incident on the channel `claude_code`. One found after the fact has the action `monitor` and the rule's severity.
 - If the gateway cannot be reached, or refuses the key, Claude Code carries on unchecked. After setting it up, send a prompt a rule should refuse.
 - The app's Chat tab and Cowork are not covered.
 
