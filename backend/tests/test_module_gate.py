@@ -45,6 +45,7 @@ GATED = {
 	"/api/v1/shadow": "governance",
 	"/api/v1/access-rules": "governance",
 	"/api/v1/assistants": "ai_factory",
+	"/api/v1/sources": "knowledge_foundry",
 	"/api/v1/orchestrations": "ai_factory",
 	"/api/v1/investigate": "assurance",
 	"/api/v1/intelligence": "conversation_intelligence",

@@ -50,7 +50,7 @@ def excerpt_of(messages: list, output: str, spec: dict) -> str | None:
 	for direction, text in _texts(messages, output, rule.applies_to):
 		normalized, findings = dlp_engine.scan(text, [rule], direction)
 		if findings:
-			return dlp_engine.excerpt(normalized, findings, findings[0]) if findings[0].label != "timed_out" else ""
+			return dlp_engine.excerpt(normalized, findings, findings[0]) if findings[0].label not in ("timed_out", "not_checked") else ""
 	return None
 
 

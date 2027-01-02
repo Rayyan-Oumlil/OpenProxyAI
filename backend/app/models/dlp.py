@@ -3,6 +3,7 @@
 import uuid
 from datetime import datetime
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import Boolean, ForeignKey, Index, Integer, String, Text, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -27,6 +28,18 @@ class DlpRule(UUIDPrimaryKeyMixin, Base):
 	created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
 	created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
 	updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now(), nullable=False)
+
+
+class DlpPassage(UUIDPrimaryKeyMixin, Base):
+	"""The vector of one window of a protected document (``services/reworded``). The text is not kept."""
+
+	__tablename__ = "dlp_passages"
+
+	org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False)
+	rule_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("dlp_rules.id", ondelete="CASCADE"), nullable=False, index=True)
+	document: Mapped[str] = mapped_column(String(200), nullable=False)
+	embedding: Mapped[list[float]] = mapped_column(Vector(), nullable=False)
+	embedding_model: Mapped[str] = mapped_column(String(200), nullable=False)
 
 
 class DlpIncident(UUIDPrimaryKeyMixin, Base):

@@ -80,13 +80,34 @@ let assets: DemoAsset[] = [
 ];
 
 const assistants = [
-  { id: "as-1", name: "Claims helper", instructions: "Answer questions about claims from the handbook.", model: "openai/gpt-6-luna", team_ids: [] as string[], status: "published", version: 2, live_instructions: "Answer questions about claims from the handbook.", documents: ["claims-handbook.txt"] },
+  { id: "as-1", name: "Claims helper", instructions: "Answer questions about claims from the handbook.", model: "openai/gpt-6-luna", team_ids: [] as string[], status: "published", version: 2, live_instructions: "Answer questions about claims from the handbook.", source_ids: ["src-1"], documents: ["claims-handbook.txt", "reserve-limits.pdf"], document_access: { "reserve-limits.pdf": ["t1"] } as Record<string, string[]>, meaning_search: true, waiting: 0 },
 ];
 const assistantVersions = [
   { version: 2, note: "Shorter answers", published_by: "nina@northwind.example", created_at: "2026-12-28T10:00:00" },
   { version: 1, note: "", published_by: "nina@northwind.example", created_at: "2026-12-20T10:00:00" },
 ];
 
+type DemoDocument = { id: string; name: string; status: string; reason: string; risk: string; sensitive_types: string[]; team_ids: string[] | null; synced_at: string };
+const scanned = (id: string, name: string, status: string, risk: string, sensitive_types: string[] = [], reason = ""): DemoDocument => ({
+  id, name, status, reason, risk, sensitive_types, team_ids: null, synced_at: "2026-12-31T06:00:00",
+});
+let sourceDocuments: DemoDocument[] = [
+  scanned("doc-1", "claims/water-damage.pdf", "indexed", "low"),
+  scanned("doc-2", "claims/water-damage-copy.docx", "duplicate", "low", [], "Nearly the same as claims/water-damage.pdf."),
+  scanned("doc-3", "hr/staff-contacts.csv", "indexed", "medium", ["EMAIL_ADDRESS", "PHONE_NUMBER"]),
+  scanned("doc-4", "ops/deploy-notes.md", "held", "high", ["private_key"], "A data protection rule blocks it."),
+];
+let sources = [
+  { id: "src-1", name: "Claims and HR policies", kind: "folder", config: { path: "policies" }, has_secret: false, team_ids: [] as string[], status: "ok", error: null, synced_at: "2026-12-31T06:00:00" },
+];
+/** A source with its documents counted, as the gateway answers it. */
+const counted = (source: (typeof sources)[number]) => {
+  const mine = source.id === "src-1" ? sourceDocuments : [];
+  const documents = Object.fromEntries(["indexed", "duplicate", "held", "failed", "low", "medium", "high"].map((k) => [k, mine.filter((d) => d.status === k || d.risk === k).length]));
+  const sensitive: Record<string, number> = {};
+  for (const kind of mine.flatMap((d) => d.sensitive_types)) sensitive[kind] = (sensitive[kind] ?? 0) + 1;
+  return { ...source, documents, sensitive };
+};
 const part = (type: string, name: string, details: Record<string, string> = {}) => ({ id: `${type}:${name}`, type, name, details });
 const dependencyMap = {
   nodes: [
@@ -477,6 +498,7 @@ type DemoDlpRule = { id: string; name: string; kind: string; config: object; app
 let dlpRules: DemoDlpRule[] = [
   { id: "d1", name: "Client names", kind: "words", config: { words: ["Northwind", "Contoso"] }, applies_to: "prompts", action: "mask", enabled: true, in_browser: true },
   { id: "d2", name: "Secrets", kind: "builtin", config: { detector: "secrets" }, applies_to: "both", action: "block", enabled: true },
+  { id: "d3", name: "Board papers", kind: "documents", config: { documents: ["merger-plan.pdf"], match_reworded: true, reworded_documents: ["merger-plan.pdf"] }, applies_to: "prompts", action: "block", enabled: true },
 ];
 const incidentStates = new Map<string, string>();
 
@@ -528,6 +550,27 @@ const ROUTES: Route[] = [
   ["GET", /^\/api\/v1\/dlp\/discovery\/files$/, () => [{ id: "file-1", name: "staff-list.csv", source: "upload", sensitive_types: ["EMAIL_ADDRESS", "PHONE_NUMBER"], risk: "medium", scanned_at: "2026-12-30T09:00:00" }]],
   ["GET", /^\/api\/v1\/dlp\/retrieval-checks$/, () => ({ days: 30, by_reason: { hidden_instruction: 2, not_for_this_reader: 5 }, recent: [{ chunk_id: "handbook-12", reason: "not_for_this_reader", created_at: "2026-12-31T16:20:00" }] })],
   ["GET", /^\/api\/v1\/assistants\/[^/]+\/versions$/, () => assistantVersions],
+  ["PUT", /^\/api\/v1\/assistants\/([^/]+)\/documents\/access$/, ({ ids: [id], body }) => {
+    const found = assistants.find((a) => a.id === id)!;
+    const { document, team_ids } = body as { document: string; team_ids: string[] };
+    if (team_ids.length) found.document_access[document] = team_ids;
+    else delete found.document_access[document];
+    return found;
+  }],
+  ["GET", /^\/api\/v1\/sources$/, () => sources.map(counted)],
+  ["GET", /^\/api\/v1\/sources\/([^/]+)\/documents$/, ({ ids: [id] }) => (id === "src-1" ? sourceDocuments : [])],
+  ["PUT", /^\/api\/v1\/sources\/([^/]+)\/documents\/([^/]+)\/access$/, ({ ids: [, id], body }) => {
+    sourceDocuments = sourceDocuments.map((d) => (d.id === id ? { ...d, ...(body as { team_ids: string[] | null }) } : d));
+    return sourceDocuments.find((d) => d.id === id);
+  }],
+  ["PATCH", /^\/api\/v1\/sources\/([^/]+)$/, ({ ids: [id], body }) => {
+    sources = sources.map((s) => (s.id === id ? { ...s, ...(body as { team_ids: string[] }) } : s));
+    return counted(sources.find((s) => s.id === id)!);
+  }],
+  ["DELETE", /^\/api\/v1\/sources\/([^/]+)$/, ({ ids: [id] }) => {
+    sources = sources.filter((s) => s.id !== id);
+    return undefined;
+  }],
   ["POST", /^\/api\/v1\/auth\/logout$/, () => undefined],
 
   ["GET", /^\/api\/v1\/analytics\/overview$/, ({ query }) => overview(findLogs(new URLSearchParams({ team_id: query.get("team_id") ?? "" })), days(query), new Date(), names())],
@@ -677,7 +720,8 @@ const ROUTES: Route[] = [
     return rule;
   }],
   ["PATCH", /^\/api\/v1\/dlp\/rules\/([^/]+)$/, ({ ids: [id], body }) => {
-    dlpRules = dlpRules.map((rule) => (rule.id === id ? { ...rule, ...(body as Partial<DemoDlpRule>) } : rule));
+    const { config, ...rest } = body as Partial<DemoDlpRule>;
+    dlpRules = dlpRules.map((rule) => (rule.id === id ? { ...rule, ...rest, config: { ...rule.config, ...config } } : rule));
     return dlpRules.find((rule) => rule.id === id);
   }],
   ["DELETE", /^\/api\/v1\/dlp\/rules\/([^/]+)$/, ({ ids: [id] }) => {

@@ -26,7 +26,7 @@ def entries(text: str, findings: Sequence[Finding]) -> list[dict[str, Any]]:
 	return [
 		{
 			"rule_id": f.rule_id, "rule": f.rule_name, "version": f.version, "action": f.action, "label": f.label,
-			"excerpt": dlp_engine.excerpt(text, findings, f) if f.label != "timed_out" else "",
+			"excerpt": dlp_engine.excerpt(text, findings, f) if f.label not in ("timed_out", "not_checked") else "",
 		}
 		for f in first.values()
 	]

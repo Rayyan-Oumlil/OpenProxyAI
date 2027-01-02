@@ -1,5 +1,6 @@
 """The data protection screens: rules, a sentence to try them on, incidents and their review."""
 
+import asyncio
 import csv
 import hashlib
 import io
@@ -10,16 +11,17 @@ from typing import Literal
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from redis.asyncio import Redis
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser, get_db, get_redis
-from app.models.dlp import DiscoveredFile, DlpIncident, DlpRule, GuardEvent
+from app.models.dlp import DiscoveredFile, DlpIncident, DlpPassage, DlpRule, GuardEvent
 from app.models.request_log import RequestLog
 from app.models.user import User
 from app.modules import require_module
+from app.routes.uploads import read_upload
 from app.schemas.paging import CursorPage, ListParams, list_params, paginate
-from app.services import dlp_engine, dlp_store
+from app.services import corpus, dlp_engine, dlp_store, embeddings, pii_detection, reworded
 from app.services.browser_check import why_not_in_browser
 from app.services.admin_audit_service import get_ip, log_admin_action
 
@@ -133,6 +135,11 @@ class Overview(BaseModel):
 
 
 def _check(kind: str, config: dict) -> None:
+	if kind == "documents" and config.get("match_reworded") is True and not embeddings.enabled():
+		raise HTTPException(
+			status_code=422,
+			detail={"error": "embeddings_off", "detail": "Matching reworded text needs embeddings, which are off on this installation"},
+		)
 	try:
 		dlp_engine.check_config(kind, config)
 	except ValueError as exc:
@@ -190,7 +197,9 @@ async def change_rule(
 	rule = await _rule(db, current_user.org_id, rule_id)
 	changes = body.model_dump(exclude_none=True)
 	if rule.kind == "documents" and "config" in changes:
-		raise HTTPException(status_code=422, detail={"error": "invalid_rule", "detail": "Add documents to this rule by uploading them"})
+		if set(changes["config"]) - {"match_reworded", "threshold"}:
+			raise HTTPException(status_code=422, detail={"error": "invalid_rule", "detail": "Add documents to this rule by uploading them"})
+		changes["config"] = {**rule.config, **changes["config"]}
 	_check(rule.kind, changes.get("config", rule.config))
 	if changes.get("in_browser", rule.in_browser):
 		_check_browser(rule.kind, changes.get("config", rule.config), changes.get("applies_to", rule.applies_to))
@@ -238,27 +247,50 @@ async def add_document(
 	rule_id: uuid.UUID, request: Request, current_user: CurrentUser, file: UploadFile = File(...), db: AsyncSession = Depends(get_db),
 	redis: Redis = Depends(get_redis),
 ) -> RuleOut:
-	"""Fingerprint a text file into a rule. The text is read, hashed and dropped."""
+	"""Fingerprint a text, PDF or Word file into a rule. The text is read, hashed and dropped."""
 	rule = await _rule(db, current_user.org_id, rule_id)
 	if rule.kind != "documents":
 		raise HTTPException(status_code=422, detail={"error": "invalid_rule", "detail": "Only a protected documents rule takes a document"})
-	data = await file.read(MAX_LIST_BYTES + 1)
-	if len(data) > MAX_LIST_BYTES:
-		raise HTTPException(status_code=413, detail={"error": "file_too_large", "detail": "A document must be 1 MB or smaller"})
-	try:
-		added = dlp_engine.fingerprints(data.decode("utf-8-sig"))
-	except UnicodeDecodeError as exc:
-		raise HTTPException(status_code=422, detail={"error": "invalid_file", "detail": "The file must be UTF-8 text"}) from exc
+	name, _, content = await read_upload(file)
+	added = await asyncio.to_thread(dlp_engine.fingerprints, content)
 	if not added:
 		raise HTTPException(status_code=422, detail={"error": "invalid_file", "detail": "The document is too short to recognise"})
 	config = {
+		**rule.config,
 		"hashes": sorted(added | set(rule.config.get("hashes", []))),
-		"documents": list(dict.fromkeys([*rule.config.get("documents", []), (file.filename or "document")[:200]])),
+		"documents": list(dict.fromkeys([*rule.config.get("documents", []), name])),
 	}
 	_check(rule.kind, config)
+	if config.get("match_reworded"):
+		config["reworded_documents"] = await _keep_passages(db, current_user.org_id, rule, name, content)
 	rule.config = config
 	rule.version += 1
 	return await _saved(db, redis, request, current_user, "dlp_rule.updated", rule)
+
+
+async def _keep_passages(db: AsyncSession, org_id: uuid.UUID, rule: DlpRule, name: str, content: str) -> list[str]:
+	"""Store the vectors of a document's windows, and say which documents the rule now holds them for."""
+	normalized = pii_detection.normalize(content)
+	pieces = [normalized[start:end] for start, end in reworded.windows(normalized)]
+	of_rule = (DlpPassage.org_id == org_id, DlpPassage.rule_id == rule.id)
+	model = embeddings.model_id()
+	# The same document sent again is replaced; vectors of a model no longer in use are dropped.
+	await db.execute(delete(DlpPassage).where(*of_rule, or_(DlpPassage.document == name, DlpPassage.embedding_model != model)))
+	held = await db.scalar(select(func.count()).select_from(DlpPassage).where(*of_rule))
+	if held + len(pieces) > reworded.MAX_PASSAGES:
+		raise HTTPException(
+			status_code=422, detail={"error": "invalid_rule", "detail": "This rule holds as much as it can match by meaning: use another rule"},
+		)
+	try:
+		made = await asyncio.to_thread(embeddings.embed, pieces)
+	except embeddings.Unavailable as exc:
+		raise HTTPException(status_code=503, detail={"error": "embeddings_unavailable", "detail": str(exc)}) from exc
+	db.add_all(
+		DlpPassage(id=uuid.uuid4(), org_id=org_id, rule_id=rule.id, document=name, embedding=vector, embedding_model=model) for vector in made
+	)
+	await db.flush()
+	documents = await db.scalars(select(DlpPassage.document).where(*of_rule).distinct().order_by(DlpPassage.document))
+	return list(documents.all())
 
 
 @router.post("/test-sentence", response_model=SentenceResult)
@@ -267,7 +299,7 @@ async def test_sentence(
 ) -> SentenceResult:
 	"""What the rules would do with a sentence. Nothing is sent or recorded."""
 	rules = await dlp_store.load(current_user.org_id, db, redis)
-	normalized, findings = dlp_engine.scan(body.text, rules, body.direction)
+	normalized, findings = await asyncio.to_thread(dlp_engine.scan, body.text, rules, body.direction)
 	return SentenceResult(
 		action=dlp_engine.strongest(findings),
 		rules=list(dict.fromkeys(f.rule_name for f in findings)),
@@ -386,36 +418,21 @@ class GuardReport(BaseModel):
 	recent: list[dict]
 
 
-_FINDERS = [
-	dlp_engine.Rule(id="secrets", name="Secrets", kind="builtin", config={"detector": "secrets"}),
-	dlp_engine.Rule(id="pii", name="Personal data", kind="builtin", config={"detector": "pii"}),
-]
-
-
 @router.post("/discovery/files", response_model=FileOut, status_code=status.HTTP_201_CREATED)
 async def scan_file(
 	request: Request, current_user: CurrentUser, file: UploadFile = File(...), db: AsyncSession = Depends(get_db),
 	redis: Redis = Depends(get_redis),
 ) -> DiscoveredFile:
-	"""Say what is sensitive in a text file. The text is read, scanned and dropped."""
-	data = await file.read(MAX_LIST_BYTES + 1)
-	if len(data) > MAX_LIST_BYTES:
-		raise HTTPException(status_code=413, detail={"error": "file_too_large", "detail": "A file must be 1 MB or smaller"})
-	try:
-		content = data.decode("utf-8-sig")
-	except UnicodeDecodeError as exc:
-		raise HTTPException(status_code=422, detail={"error": "invalid_file", "detail": "The file must be UTF-8 text"}) from exc
-	rules = [*_FINDERS, *await dlp_store.load(current_user.org_id, db, redis)]
-	findings = dlp_engine.scan(content, rules, "prompts")[1]
-	secret = any(f.rule_id == "secrets" or f.action == "block" for f in findings)
+	"""Say what is sensitive in a text, PDF or Word file. The text is read, scanned and dropped."""
+	name, data, content = await read_upload(file)
+	risk, types = await asyncio.to_thread(corpus.classify, content, await dlp_store.load(current_user.org_id, db, redis))
 	digest = hashlib.sha256(data).hexdigest()
 	row = await db.scalar(select(DiscoveredFile).where(DiscoveredFile.org_id == current_user.org_id, DiscoveredFile.digest == digest))
 	if row is None:
 		row = DiscoveredFile(id=uuid.uuid4(), org_id=current_user.org_id, digest=digest, source="upload")
 		db.add(row)
-	row.name = (file.filename or "file")[:200]
-	row.sensitive_types = sorted({f.label if f.rule_id in ("pii", "secrets") else f.rule_name for f in findings})
-	row.risk = "high" if secret else "medium" if findings else "low"
+	row.name = name
+	row.sensitive_types, row.risk = types, risk
 	row.scanned_at = datetime.now(UTC).replace(tzinfo=None)
 	await log_admin_action(
 		db, org_id=current_user.org_id, actor_id=current_user.id, actor_email=current_user.email, action="discovery.file_scanned",

@@ -184,6 +184,17 @@ class Settings(BaseSettings):
     SEMANTIC_CACHE_L1_TTL_SECONDS: int = 300
     SEMANTIC_CACHE_COST_PER_TOKEN_ESTIMATE_USD: float = 0.00003
 
+    # ── Embeddings for knowledge search and data protection (services/embeddings.py) ──
+    # The model runs inside the API process; no text leaves it. Needs requirements-embeddings.txt.
+    EMBEDDINGS_ENABLED: bool = False
+    EMBEDDINGS_MODEL: str = "small-en"  # small-en | multilingual
+    EMBEDDINGS_CACHE_DIR: str = ""  # where the model files are kept; fill it beforehand for an air-gapped install
+    EMBEDDINGS_THREADS: int = 2
+
+    # ── Knowledge sources (services/connectors) ─────────────────────
+    # The folder that folder sources read from, each organization below <root>/<organization id>. Empty: folder sources off.
+    KNOWLEDGE_FOLDER_ROOT: str = ""
+
     # ── Cost Anomaly Detection ───────────────────────────────────────
     COST_ANOMALY_MULTIPLIER: float = 3.0
     COST_ANOMALY_MIN_BASELINE_DAYS: int = 3

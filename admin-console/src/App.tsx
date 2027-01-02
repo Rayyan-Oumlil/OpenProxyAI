@@ -15,6 +15,7 @@ const GetStartedPage = lazy(() => import("./features/home/GetStartedPage").then(
 const BudgetsPage = lazy(() => import("./features/governance/BudgetsPage").then((m) => ({ default: m.BudgetsPage })));
 const AgentsPage = lazy(() => import("./features/agents/AgentsPage").then((m) => ({ default: m.AgentsPage })));
 const ReviewQueuePage = lazy(() => import("./features/review/ReviewQueuePage").then((m) => ({ default: m.ReviewQueuePage })));
+const SourcesPage = lazy(() => import("./features/knowledge/SourcesPage").then((m) => ({ default: m.SourcesPage })));
 const KnowledgePage = lazy(() => import("./features/review/KnowledgePage").then((m) => ({ default: m.KnowledgePage })));
 const SecurityTestsPage = lazy(() => import("./features/redteam/SecurityTestsPage").then((m) => ({ default: m.SecurityTestsPage })));
 const ReplayPage = lazy(() => import("./features/dlp/ReplayPage").then((m) => ({ default: m.ReplayPage })));
@@ -128,6 +129,7 @@ export function App() {
             <Route path="rule-replay" element={<ReplayPage />} />
             <Route path="review-queue" element={<ReviewQueuePage />} />
             <Route path="knowledge" element={<KnowledgePage />} />
+            <Route path="knowledge-sources" element={<SourcesPage />} />
             <Route path="incidents" element={<IncidentsPage />} />
             <Route path="incidents/:id" element={<IncidentsPage />} />
             <Route path="rules" element={<RulesPage />} />

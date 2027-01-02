@@ -182,6 +182,7 @@ export const PRODUCTS: Product[] = [
   ]),
   product("knowledge_foundry", "Knowledge Foundry", "Foundry", Database, [
     item("Pipeline", "/p/knowledge_foundry", LayoutDashboard),
+    item("Sources", "/knowledge-sources", FolderSearch),
     item("Approved knowledge", "/knowledge", ClipboardCheck),
     item("Datasets", "/datasets", Database, { hidden: true }),
   ]),
