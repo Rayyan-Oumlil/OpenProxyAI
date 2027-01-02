@@ -18,6 +18,7 @@ from app.services.plan_service import check_api_key_limit
 from app.services.usage_stats import Usage, usage_by
 
 router = APIRouter(prefix="/api/v1/api-keys", tags=["API Keys"])
+_CREATE_ROLES = frozenset({"admin", "developer"})
 
 
 @router.get("", response_model=list[APIKeyResponse])
@@ -40,6 +41,9 @@ async def create_api_key_route(
 	current_user: CurrentUser,
 	db: AsyncSession = Depends(get_db),
 ) -> APIKeyCreatedResponse:
+	if current_user.role not in _CREATE_ROLES:  # a key spends money on models, and a viewer only reads
+		raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Viewers cannot create API keys")
+
 	org = await db.get(Organization, current_user.org_id)
 	if org is None:
 		raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Organization not found")

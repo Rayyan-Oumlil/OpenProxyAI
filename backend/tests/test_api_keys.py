@@ -182,6 +182,20 @@ def test_create_api_key_success(client, monkeypatch):
 	assert data["name"] == "my-key"
 
 
+def test_a_viewer_cannot_create_a_key(client, monkeypatch):
+	user, org_id = _make_user(role="viewer")
+	db = FakeDB(get_result=SimpleNamespace(id=org_id, plan="community"), scalar_results=[None], execute_result=0)
+	create = AsyncMock(return_value=(_fake_api_key(org_id, user.id), "opai_test_key"))
+	monkeypatch.setattr("app.routes.api_keys.create_api_key", create)
+	_override_auth(user)
+	_override_db(db)
+
+	response = client.post("/api/v1/api-keys", json={"name": "mine", "permissions": ["proxy:llm"]})
+
+	assert response.status_code == 403, response.text
+	create.assert_not_awaited()
+
+
 def test_create_api_key_requires_auth(client):
 	response = client.post("/api/v1/api-keys", json={"name": "x"})
 	assert response.status_code == 401
