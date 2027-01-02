@@ -64,6 +64,7 @@ function measure(): void {
     ['/demo', 'live_demo'],
     ['github.com/', 'github'],
     ['docs.openproxyai.com', 'docs'],
+    ['/fichiers/registre-ia', 'register_download'],
   ];
   document.addEventListener('click', (event) => {
     const link = event.target instanceof Element ? event.target.closest('a') : null;

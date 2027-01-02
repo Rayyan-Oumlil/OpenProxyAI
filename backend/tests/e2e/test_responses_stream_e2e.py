@@ -6,7 +6,7 @@ import time
 import pytest
 
 from tests.e2e.conftest import admin_headers, fetch_request_logs, upstream_calls
-from tests.e2e.test_dlp_enforcement_e2e import _incidents, _rule
+from tests.e2e.test_dlp_enforcement_e2e import _incidents_after_stream, _rule
 
 pytestmark = pytest.mark.e2e
 
@@ -64,6 +64,7 @@ def test_a_stream_is_passed_through_billed_and_logged(e2e_client, make_tenant, u
 def test_a_codex_session_groups_its_requests(e2e_client, make_tenant):
 	tenant = make_tenant()
 	assert _send(e2e_client, tenant, _codex("hello"), {"session-id": "01a2-codex"}).status_code == 200
+	assert _logged(tenant)
 
 	page = e2e_client.get("/api/v1/analytics/logs?session_id=01a2-codex", headers=admin_headers(e2e_client, tenant))
 
@@ -128,7 +129,7 @@ def test_a_blocked_tool_call_never_reaches_codex(e2e_client, make_tenant):
 	last = _events(response)[-1]
 	assert (last["type"], last["response"]["error"]["code"]) == ("response.failed", "invalid_prompt")
 	assert "No forced deletes" in last["response"]["error"]["message"]
-	assert [(row[0], row[3]) for row in _incidents(tenant)] == [("block", "No forced deletes")]
+	assert [(row[0], row[3]) for row in _incidents_after_stream(tenant)] == [("block", "No forced deletes")]
 
 
 def test_a_budget_that_is_spent_refuses_the_stream(e2e_client, make_tenant, upstream):

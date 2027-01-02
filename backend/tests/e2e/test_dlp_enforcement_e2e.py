@@ -1,6 +1,7 @@
 """Data protection rules on real requests: what reaches the provider, what the caller gets, and what is recorded."""
 
 import json
+import time
 import uuid
 
 import pytest
@@ -41,6 +42,14 @@ def _chat(client, tenant, content: str, **extra):
 
 def _incidents(tenant) -> list:
 	return _sql("SELECT action_taken, channel, excerpt_masked, rule_name FROM dlp_incidents WHERE org_id = :o ORDER BY created_at", o=tenant.org_id)
+
+
+def _incidents_after_stream(tenant) -> list:
+	"""A passed-through stream is recorded just after its last byte, so the first read can come too early."""
+	deadline = time.monotonic() + 5
+	while not (rows := _incidents(tenant)) and time.monotonic() < deadline:
+		time.sleep(0.05)
+	return rows
 
 
 def test_block_stops_before_the_provider(e2e_client, make_tenant, upstream):

@@ -101,7 +101,7 @@ function head({ name, body }) {
   const paragraphs = [...body.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/g)].map((m) => plain(m[1]));
   const description = paragraphs.find((p) => p.length > 50) ?? plain(body.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? title);
   const url = SITE + addressOf(name);
-  const twin = fs.existsSync(path.join(DESIGN, `${english}Fr.dc.html`));
+  const twin = [english, `${english}Fr`].every((page) => fs.existsSync(path.join(DESIGN, `${page}.dc.html`)));
   const links = name.startsWith('Missing')
     ? ['<meta name="robots" content="noindex" />']
     : [

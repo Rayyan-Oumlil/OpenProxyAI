@@ -8,6 +8,25 @@ sidebar_position: 100
 
 A summary of what's shipped, grouped by build phase. This tracks major capability milestones, not every individual PR.
 
+## v0.3.0: January 2, 2027
+
+The first release under the [Business Source License 1.1](https://github.com/Rayyan-Oumlil/OpenProxyAI/blob/v0.3.0/LICENSE). You may read, change and test the code; running it in production needs a paid license. Each version becomes Apache-2.0 four years after it is published. v0.2.0 stays under Apache-2.0, and so do the SDKs.
+
+- **Agent control:** register agents, pause them, approve or limit their tool calls, and give them short-lived credentials. See [Agent identities and policy](/security/agent-identities-and-policy).
+- **Coding agents:** Claude Code and Codex work through the gateway, with rules over the tool calls a model asks for.
+- **Data protection:** rules that record, mask or stop requests and answers, protected documents, and incidents to review. See [Policies and guardrails](/core-concepts/policies-and-guardrails).
+- **Security tests and detection:** attack your own models, replay a rule over past traffic, get alerts on unusual behaviour and investigate cases. See [Detection and testing](/guides/detection-and-testing).
+- **Governance:** AI inventory, risk register, framework status and evidence pack. See [Governance and evidence](/security/governance-and-evidence).
+- **Dependency map** and AI bill of materials. See [Dependency map](/guides/dependency-map).
+- **Splunk and Microsoft Sentinel** receive security events. See [Telemetry and SIEM](/guides/telemetry-and-siem).
+- **Knowledge:** search by meaning, PDF and Word files, and sources that are classified and cleaned on the way in. See [Knowledge](/guides/knowledge).
+- **Integration Hub:** connectors for OpenAPI, SOAP and read-only PostgreSQL. See [Integration Hub](/guides/integration-hub).
+- **Sign-in:** SAML next to OIDC, and SCIM groups mapped to teams. See [SSO and SCIM](/guides/sso-and-scim).
+- **Operations:** [install with no internet access](/guides/offline-install), and [back up, restore and upgrade](/guides/backup-and-upgrade) the Helm chart.
+- **Fixes:** the company monthly budget is enforced, response guardrails apply to streamed answers before they are sent, and startup configuration errors no longer print environment values.
+
+To upgrade, back up your database, then run `alembic upgrade head`. Full notes: [v0.3.0 on GitHub](https://github.com/Rayyan-Oumlil/OpenProxyAI/releases/tag/v0.3.0).
+
 ## November 2026
 
 - **Docs and blog redesign** — a new blog index with cover cards, topic filters and search; a cleaner article page; the docs sidebar has search and the top bar has Documentation, Guides and API Reference tabs. Posts no longer carry an author line.
