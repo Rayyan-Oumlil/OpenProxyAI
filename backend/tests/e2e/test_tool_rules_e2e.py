@@ -3,7 +3,7 @@
 import pytest
 
 from tests.e2e.conftest import admin_headers
-from tests.e2e.test_dlp_enforcement_e2e import _incidents
+from tests.e2e.test_dlp_enforcement_e2e import _incidents, _incidents_after_stream
 
 pytestmark = pytest.mark.e2e
 
@@ -32,7 +32,8 @@ def test_a_tool_call_that_breaks_a_rule_never_reaches_the_client(e2e_client, mak
 
 	assert "toolu_1" not in response.text and "rm -rf" not in response.text, response.text
 	assert "No forced deletes" in response.text
-	assert [(row[0], row[2], row[3]) for row in _incidents(tenant)] == [("block", "Bash", "No forced deletes")]
+	recorded = _incidents_after_stream(tenant) if stream else _incidents(tenant)
+	assert [(row[0], row[2], row[3]) for row in recorded] == [("block", "Bash", "No forced deletes")]
 
 
 def test_a_harmless_call_goes_through(e2e_client, make_tenant):
