@@ -58,6 +58,7 @@ class Dialect:
 	provider_error: Callable[[upstream.UpstreamError], dict]
 	key_missing: str
 	answer_body: Callable[[dict, PolicyConfig, list[dict]], tuple[dict, str | None]] | None = None  # for an API also served unstreamed
+	injection_text_of: Callable[[dict], str] | None = None  # what the model reads, when that is less than ``text_of``
 	send_with_login: Callable[[dict, Request], Awaitable[tuple[httpx.AsyncClient, httpx.Response]]] | None = None  # the caller's own plan
 
 
@@ -164,10 +165,14 @@ async def _admit(
 		config_seen = config
 		if check is not None:
 			check(request, config)
-		decision = await policy_service.evaluate_text_request(call.model, text, config, can_mask=True)
+		def read_by_model(sent: dict) -> str | None:
+			return dialect.injection_text_of(sent) if dialect.injection_text_of is not None else None
+
+		decision = await policy_service.evaluate_text_request(call.model, text, config, can_mask=True, injection_text=read_by_model(body))
 
 		async def recheck(masked: Any) -> Any:
-			return await policy_service.evaluate_text_request(call.model, dialect.text_of(masked.model_dump(exclude_unset=True)), config)
+			sent = masked.model_dump(exclude_unset=True)
+			return await policy_service.evaluate_text_request(call.model, dialect.text_of(sent), config, injection_text=read_by_model(sent))
 
 		masked, decision = await policy_service.mask_and_check(request, config, decision, recheck)
 		body = masked.model_dump(exclude_unset=True)

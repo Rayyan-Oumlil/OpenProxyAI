@@ -518,13 +518,16 @@ class PolicyService:
 		return await self.evaluate_text_request(request.model, self.embedding_text(request), config)
 
 	async def evaluate_text_request(
-		self, model: str, text: str, config: PolicyConfig | None = None, *, can_mask: bool = False,
+		self, model: str, text: str, config: PolicyConfig | None = None, *, can_mask: bool = False, injection_text: str | None = None,
 	) -> PolicyDecision:
-		"""Policy for any request whose content is plain text: allowlist, keywords, PII, then the injection check."""
+		"""Policy for any request whose content is plain text: allowlist, keywords, PII, then the injection check.
+
+		``injection_text`` is what the model reads, when that is less than ``text``: the other rules still read all of ``text``.
+		"""
 		cfg = config or PolicyConfig.from_settings()
 		decision = await self._evaluate_off_loop(model=model, text=text, config=cfg)
 		if not self._skip_injection(decision, cfg):
-			decision = await self._check_injection_async(text, cfg) or decision
+			decision = await self._check_injection_async(text if injection_text is None else injection_text, cfg) or decision
 		return await self._apply_dlp_off_loop(decision, text, cfg, can_mask)
 
 	@staticmethod
