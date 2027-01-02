@@ -44,7 +44,7 @@ def _incidents(tenant) -> list:
 	return _sql("SELECT action_taken, channel, excerpt_masked, rule_name FROM dlp_incidents WHERE org_id = :o ORDER BY created_at", o=tenant.org_id)
 
 
-def _incidents_once_written(tenant) -> list:
+def _incidents_after_stream(tenant) -> list:
 	"""A refused answer and a passed-through stream are recorded just after the response, so the first read can come too early."""
 	deadline = time.monotonic() + 5
 	while not (rows := _incidents(tenant)) and time.monotonic() < deadline:
@@ -61,7 +61,7 @@ def test_block_stops_before_the_provider(e2e_client, make_tenant, upstream):
 
 	assert response.status_code == 446, response.text
 	assert len(upstream_calls(upstream)) == before
-	[(action, channel, excerpt, name)] = _incidents_once_written(tenant)
+	[(action, channel, excerpt, name)] = _incidents_after_stream(tenant)
 	assert (action, channel, name) == ("block", "api", "Code names")
 	assert "falcon" not in excerpt and "[REDACTED]" in excerpt
 
@@ -75,7 +75,7 @@ def test_mask_sends_the_placeholder_and_restores_nothing(e2e_client, make_tenant
 	assert response.status_code == 200, response.text
 	sent = json.dumps(upstream_calls(upstream)[-1])
 	assert "falcon" not in sent and "ship [REDACTED] today" in sent
-	assert [row[0] for row in _incidents_once_written(tenant)] == ["mask"]
+	assert [row[0] for row in _incidents_after_stream(tenant)] == ["mask"]
 
 
 def test_monitor_records_an_incident_and_sends(e2e_client, make_tenant, upstream):
@@ -85,7 +85,7 @@ def test_monitor_records_an_incident_and_sends(e2e_client, make_tenant, upstream
 	assert _chat(e2e_client, tenant, "ship falcon today").status_code == 200
 
 	assert "ship falcon today" in json.dumps(upstream_calls(upstream)[-1])
-	assert [row[0] for row in _incidents_once_written(tenant)] == ["monitor"]
+	assert [row[0] for row in _incidents_after_stream(tenant)] == ["monitor"]
 
 
 def test_a_rule_for_answers_holds_whatever_the_enforcement_mode(e2e_client, make_tenant):
@@ -95,7 +95,7 @@ def test_a_rule_for_answers_holds_whatever_the_enforcement_mode(e2e_client, make
 	response = _chat(e2e_client, tenant, "hi")
 
 	assert response.status_code == 446, response.text
-	assert [row[0] for row in _incidents_once_written(tenant)] == ["block"]
+	assert [row[0] for row in _incidents_after_stream(tenant)] == ["block"]
 
 
 def test_a_streamed_answer_is_checked(e2e_client, make_tenant):
@@ -106,7 +106,7 @@ def test_a_streamed_answer_is_checked(e2e_client, make_tenant):
 
 	assert "response_policy_violation" in response.text or "dlp_blocked" in response.text
 	assert "echo: hi" not in response.text
-	assert [row[0] for row in _incidents_once_written(tenant)] == ["block"]
+	assert [row[0] for row in _incidents_after_stream(tenant)] == ["block"]
 
 
 def test_every_modality_is_covered(e2e_client, make_tenant, upstream):
