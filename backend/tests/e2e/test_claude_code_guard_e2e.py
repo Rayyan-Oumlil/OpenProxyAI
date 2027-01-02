@@ -3,7 +3,7 @@
 import pytest
 
 from tests.e2e.conftest import admin_headers
-from tests.e2e.test_dlp_enforcement_e2e import _incidents, _rule
+from tests.e2e.test_dlp_enforcement_e2e import _incidents, _rule, _sql
 
 pytestmark = pytest.mark.e2e
 
@@ -83,6 +83,43 @@ def test_a_model_allowlist_does_not_refuse_everything(e2e_client, make_tenant):
 	tenant = make_tenant(org_settings={"policy": {"allowed_models": ["openai/gpt-4o-mini"], "enforcement_mode": "enforce"}})
 
 	assert _prompt(e2e_client, tenant, "refactor this").json() == {}
+
+
+def _severities(tenant) -> list:
+	return _sql("SELECT severity FROM dlp_incidents WHERE org_id = :o", o=tenant.org_id)
+
+
+@pytest.mark.parametrize("event, fields", [
+	("PostToolUse", {"tool_name": "Bash", "tool_response": {"stdout": "project falcon", "stderr": ""}}),
+	("PostToolUseFailure", {"tool_name": "Bash", "error": "no such file: falcon.txt"}),
+])
+def test_what_a_tool_returned_is_recorded_not_refused(e2e_client, make_tenant, event, fields):
+	tenant = make_tenant()
+	_rule(tenant, "block")
+
+	answer = _hook(e2e_client, tenant, event, tool_input={"command": "ls"}, **fields)
+
+	assert (answer.status_code, answer.json()) == (200, {})
+	[(taken, channel, excerpt, name)] = _incidents(tenant)
+	assert (taken, channel, name) == ("monitor", "claude_code", "Code names") and "falcon" not in excerpt
+	assert _severities(tenant)[0][0] == "high"
+
+
+def test_a_reply_is_checked_by_the_rules_for_answers(e2e_client, make_tenant):
+	tenant = make_tenant()
+	_rule(tenant, "block", applies_to="answers")
+
+	assert _hook(e2e_client, tenant, "Stop", last_assistant_message="falcon ships friday").json() == {}
+	assert [(row[0], row[1]) for row in _incidents(tenant)] == [("monitor", "claude_code")]
+
+
+def test_a_rule_for_prompts_leaves_a_reply_alone(e2e_client, make_tenant):
+	tenant = make_tenant()
+	_rule(tenant, "block")
+
+	assert _hook(e2e_client, tenant, "Stop", last_assistant_message="falcon ships friday").json() == {}
+	assert _hook(e2e_client, tenant, "Stop").json() == {}
+	assert _incidents(tenant) == []
 
 
 def test_another_hook_event_is_left_alone(e2e_client, make_tenant):
