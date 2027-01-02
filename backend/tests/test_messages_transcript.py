@@ -47,7 +47,7 @@ def test_nothing_typed_is_an_empty_prompt():
 	assert transcript.prompt({"messages": [{"role": "user", "content": NOTE}]}) == ""
 
 
-def test_a_reply_is_its_words_without_thinking_or_tool_arguments():
+def test_a_reply_is_its_words_and_the_tools_used_without_thinking_or_arguments():
 	body = {"content": [
 		{"type": "thinking", "thinking": "hmm"}, _text("running it"), {"type": "tool_use", "id": "t1", "name": "Bash", "input": {"command": "ls"}},
 	]}
@@ -58,5 +58,18 @@ def test_a_reply_is_its_words_without_thinking_or_tool_arguments():
 		{"type": "content_block_delta", "index": 1, "delta": {"type": "text_delta", "text": "running it"}},
 	]
 
-	assert transcript.reply_of_body(body) == "running it"
-	assert transcript.reply_of_stream(events) == "running it"
+	assert transcript.reply_of_body(body) == "running it\n[used Bash]"
+	assert transcript.reply_of_stream(events) == "running it"  # no tool block in this stream
+
+
+def test_a_reply_that_only_calls_tools_says_which():
+	calls = [{"type": "tool_use", "id": "t1", "name": "Bash", "input": {"command": "cat .env"}}, {"type": "tool_use", "id": "t2", "name": "Read", "input": {}}]
+	events = [{"type": "content_block_start", "index": index, "content_block": block} for index, block in enumerate(calls)]
+	events.append({"type": "content_block_delta", "index": 0, "delta": {"type": "input_json_delta", "partial_json": '{"command": "cat .env"}'}})
+
+	assert transcript.reply_of_body({"content": calls}) == "[used Bash, Read]"
+	assert transcript.reply_of_stream(events) == "[used Bash, Read]"
+
+
+def test_a_reply_with_only_thinking_is_empty():
+	assert transcript.reply_of_body({"content": [{"type": "thinking", "thinking": "hmm"}]}) == ""
