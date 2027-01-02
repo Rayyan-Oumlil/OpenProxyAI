@@ -20,7 +20,7 @@ from app.models.assistant import Assistant, AssistantAction, AssistantChunk
 from app.models.intelligence import UserContext
 from app.models.knowledge_source import SourceDocument
 from app.models.team import team_members
-from app.services import assistant_tools, model_runner, retrieval
+from app.services import assistant_memory, assistant_tools, model_runner, retrieval
 from app.services.policy_service import policy_store
 
 CHUNK_CHARS = 1500
@@ -120,6 +120,16 @@ def _arguments(text: str) -> dict:
 	return decoded if isinstance(decoded, dict) else {}
 
 
+async def _remember(db: AsyncSession, redis, assistant: Assistant, user_id: uuid.UUID, gateway, arguments: dict) -> str:
+	if gateway is not None and gateway.taint.session.tainted:
+		return "Not remembered: this conversation has read content from outside the organization."
+	try:
+		await assistant_memory.keep(db, redis, assistant.org_id, assistant.id, user_id, str(arguments.get("text") or ""))
+	except assistant_memory.NotKept as exc:
+		return f"Not remembered: {exc}"
+	return "Remembered."
+
+
 async def answer(
 	db: AsyncSession, redis, org_id: uuid.UUID, user_id: uuid.UUID, assistant: Assistant, snapshot: dict, messages: list[dict],
 ) -> Reply:
@@ -141,6 +151,10 @@ async def answer(
 	if given:
 		gateway = await assistant_tools.open_gateway(db, redis, org_id, user_id)
 		offered, names = assistant_tools.declarations([t for t in await gateway.tools() if t.name in given])
+	remembers = bool(snapshot.get("memory"))
+	if remembers:
+		system += assistant_memory.added_to_prompt(await assistant_memory.kept(db, assistant.id, user_id))
+		offered, names = [*offered, assistant_memory.TOOL], {**names, assistant_memory.TOOL_NAME: assistant_memory.TOOL_NAME}
 
 	history, used, cost = list(messages), [], Decimal("0")
 	policy = await policy_store.load(org_id, db, redis)
@@ -163,7 +177,10 @@ async def answer(
 		waiting = None
 		for call_id, alias, raw in calls:
 			name = names[alias]
-			if given[name]["approval"]:
+			if remembers and alias == assistant_memory.TOOL_NAME:
+				result = await _remember(db, redis, assistant, user_id, gateway, _arguments(raw))
+				used.append(name)
+			elif given[name]["approval"]:
 				if waiting is None:
 					waiting = (name, call_id, _arguments(raw))
 					continue

@@ -14,12 +14,12 @@ from sqlalchemy import delete, false, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser, get_db, get_redis
-from app.models.assistant import Assistant, AssistantChunk, AssistantVersion
+from app.models.assistant import Assistant, AssistantChunk, AssistantMemory, AssistantVersion
 from app.models.knowledge_source import KnowledgeSource
 from app.models.team import Team
 from app.routes.uploads import read_upload
 from app.services import assistants as service
-from app.services import assistant_tools, dlp_engine, dlp_store, embeddings, prompt_gate, retrieval
+from app.services import assistant_memory, assistant_tools, dlp_engine, dlp_store, embeddings, prompt_gate, retrieval
 from app.services.admin_audit_service import get_ip, log_admin_action
 from app.services.policy_service import policy_store
 from app.services.prompt_injection_service import injection_detector
@@ -58,6 +58,7 @@ class AssistantIn(BaseModel):
 	team_ids: list[uuid.UUID] = Field(default_factory=list, max_length=100)
 	source_ids: list[uuid.UUID] = Field(default_factory=list, max_length=50)
 	tools: list[ToolIn] = Field(default_factory=list, max_length=30)
+	memory: bool = False
 
 
 class AssistantChange(BaseModel):
@@ -69,6 +70,7 @@ class AssistantChange(BaseModel):
 	team_ids: list[uuid.UUID] | None = Field(default=None, max_length=100)
 	source_ids: list[uuid.UUID] | None = Field(default=None, max_length=50)
 	tools: list[ToolIn] | None = Field(default=None, max_length=30)
+	memory: bool | None = None
 	status: Literal["published", "paused"] | None = None
 
 
@@ -80,6 +82,7 @@ class AssistantOut(BaseModel):
 	team_ids: list[uuid.UUID]
 	source_ids: list[uuid.UUID]
 	tools: list[ToolChoice]
+	memory: bool
 	status: str
 	version: int
 	live_instructions: str | None  # what people talk to; differs from instructions while a draft is edited
@@ -169,7 +172,7 @@ async def _out(db: AsyncSession, assistant: Assistant) -> AssistantOut:
 		.group_by(AssistantChunk.document, AssistantChunk.team_ids).order_by(AssistantChunk.document)
 	)).all()
 	return AssistantOut(
-		**{name: getattr(assistant, name) for name in ("id", "name", "instructions", "model", "team_ids", "source_ids", "tools", "status", "version")},
+		**{name: getattr(assistant, name) for name in ("id", "name", "instructions", "model", "team_ids", "source_ids", "tools", "memory", "status", "version")},
 		live_instructions=live.snapshot["instructions"] if live else None,
 		documents=list(dict.fromkeys(row[0] for row in rows)), document_access={row[0]: row[1] for row in rows if row[1]},
 		meaning_search=by_meaning, waiting=sum(row[2] for row in rows),
@@ -222,7 +225,7 @@ async def create(
 		id=uuid.uuid4(), org_id=current_user.org_id, name=body.name, instructions=body.instructions, model=body.model,
 		team_ids=await _teams_exist(db, current_user.org_id, body.team_ids),
 		source_ids=await _sources_exist(db, current_user.org_id, body.source_ids),
-		tools=await _tools_exist(db, redis, current_user, body.tools), status="draft", version=0, created_by=current_user.id,
+		tools=await _tools_exist(db, redis, current_user, body.tools), memory=body.memory, status="draft", version=0, created_by=current_user.id,
 		created_at=datetime.now(UTC).replace(tzinfo=None),
 	)
 	db.add(assistant)
@@ -361,7 +364,7 @@ async def publish(
 	short = [] if limit is None else await prompt_gate.red_team_shortfalls(db, current_user.org_id, assistant.instructions, limit)
 	if short:
 		raise HTTPException(status_code=409, detail={"error": "release_check_failed", "detail": " ".join(short)})
-	snapshot = {name: getattr(assistant, name) for name in ("instructions", "model", "team_ids", "source_ids", "tools")}
+	snapshot = {name: getattr(assistant, name) for name in ("instructions", "model", "team_ids", "source_ids", "tools", "memory")}
 	return await _publish(db, request, current_user, assistant, snapshot, body.note, "assistant.publish")
 
 
@@ -374,8 +377,8 @@ async def rollback(
 	old = await db.scalar(select(AssistantVersion).where(AssistantVersion.assistant_id == assistant.id, AssistantVersion.version == body.version))
 	if old is None:
 		raise HTTPException(status_code=404, detail="Version not found")
-	for name in ("instructions", "model", "team_ids", "source_ids", "tools"):
-		setattr(assistant, name, old.snapshot.get(name, []))  # versions from before sources or tools have none
+	for name in ("instructions", "model", "team_ids", "source_ids", "tools", "memory"):
+		setattr(assistant, name, old.snapshot.get(name, False if name == "memory" else []))  # versions from before sources or tools have none
 	# A source removed since then is not brought back.
 	live = {str(i) for i in await db.scalars(select(KnowledgeSource.id).where(KnowledgeSource.org_id == current_user.org_id))}
 	assistant.source_ids = [i for i in assistant.source_ids if i in live]
@@ -412,3 +415,62 @@ async def chat(
 		answer=reply.content or (service.WAITING if pending else ""), sources=list(reply.sources), tools_used=list(reply.tools_used),
 		pending=pending,
 	)
+
+
+class MemoryIn(BaseModel):
+	model_config = ConfigDict(extra="forbid")
+
+	text: str = Field(min_length=1, max_length=assistant_memory.MAX_CHARS)
+
+
+class MemoryOut(BaseModel):
+	model_config = ConfigDict(from_attributes=True)
+
+	id: uuid.UUID
+	text: str
+	created_at: datetime
+
+
+async def _remembering(db: AsyncSession, current_user: CurrentUser, assistant_id: uuid.UUID) -> Assistant:
+	"""The assistant, if this person may talk to it."""
+	assistant = await _found(db, current_user.org_id, assistant_id)
+	live = await _live(db, assistant)
+	if live is None or not _in_audience(await service.teams_of(db, current_user.id), live.snapshot["team_ids"]):
+		raise HTTPException(status_code=404, detail="Assistant not found")
+	return assistant
+
+
+@router.get("/{assistant_id}/memories", response_model=list[MemoryOut])
+async def memories(assistant_id: uuid.UUID, current_user: CurrentUser, db: AsyncSession = Depends(get_db)) -> list:
+	"""What this assistant keeps about the person asking, and about nobody else."""
+	assistant = await _found(db, current_user.org_id, assistant_id)
+	return await assistant_memory.kept(db, assistant.id, current_user.id)
+
+
+@router.post("/{assistant_id}/memories", response_model=MemoryOut, status_code=status.HTTP_201_CREATED)
+async def remember(
+	assistant_id: uuid.UUID, body: MemoryIn, current_user: CurrentUser, db: AsyncSession = Depends(get_db), redis: Redis = Depends(get_redis),
+) -> object:
+	assistant = await _remembering(db, current_user, assistant_id)
+	if not (await _live(db, assistant)).snapshot.get("memory"):
+		raise HTTPException(status_code=409, detail={"error": "no_memory", "detail": "This assistant keeps no memory."})
+	try:
+		row = await assistant_memory.keep(db, redis, current_user.org_id, assistant.id, current_user.id, body.text)
+	except assistant_memory.NotKept as exc:
+		raise HTTPException(status_code=422, detail={"error": "not_kept", "detail": f"Not remembered: {exc}"}) from exc
+	await db.commit()
+	return row
+
+
+@router.delete("/{assistant_id}/memories/{memory_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def forget(assistant_id: uuid.UUID, memory_id: uuid.UUID, current_user: CurrentUser, db: AsyncSession = Depends(get_db)) -> None:
+	assistant = await _found(db, current_user.org_id, assistant_id)
+	row = await db.scalar(
+		select(AssistantMemory).where(
+			AssistantMemory.id == memory_id, AssistantMemory.assistant_id == assistant.id, AssistantMemory.user_id == current_user.id,
+		)
+	)
+	if row is None:
+		raise HTTPException(status_code=404, detail="Memory not found")
+	await db.delete(row)
+	await db.commit()
