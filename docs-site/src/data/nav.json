@@ -184,6 +184,10 @@
       "label": "MCP gateway"
      },
      {
+      "doc": "guides/integration-hub",
+      "label": "Integration Hub"
+     },
+     {
       "doc": "guides/conversations",
       "label": "Conversations"
      }

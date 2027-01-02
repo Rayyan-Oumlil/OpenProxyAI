@@ -92,8 +92,8 @@ A source holds at most 2,000 files and 20,000 passages. A larger one is refused,
 
 ### Readers
 
-A source is for everyone, or for the teams you name; one document can differ. The connectors do not copy the permissions of the system they read from: set them here.
+A source is for everyone, or for the teams you name; one document can differ. A source does not copy the permissions of the system it reads from: set them here.
 
-### Adding a connector
+### Adding a kind of source
 
-A connector is a class with two methods, `list` and `fetch`, and a model for its settings: see `backend/app/services/connectors/`.
+A kind of source is a class (in code, a connector) with two methods, `list` and `fetch`, and a model for its settings: see `backend/app/services/connectors/`.

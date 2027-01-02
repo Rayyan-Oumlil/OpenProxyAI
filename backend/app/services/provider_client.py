@@ -70,8 +70,10 @@ def _is_ip(host: str) -> bool:
 class GuardedTransport(httpx.AsyncBaseTransport):
 	def __init__(
 		self, *, internal: bool, inner: httpx.AsyncBaseTransport | None = None, resolver: Resolver | None = None, verify=True,
+		switch: str = "ALLOW_INTERNAL_PROVIDER_ENDPOINTS",
 	) -> None:
 		self._internal = internal
+		self._switch = switch  # the operator setting that allows private addresses, re-read on every request
 		self._inner = inner if inner is not None else httpx.AsyncHTTPTransport(verify=verify, retries=0)
 		self._resolve = resolver or _system_resolver
 
@@ -80,7 +82,7 @@ class GuardedTransport(httpx.AsyncBaseTransport):
 		host = url.host
 		port = url.port or (443 if url.scheme == "https" else 80)
 		addresses = [host] if _is_ip(host) else await self._resolve(host, port)
-		allow_private = self._internal and settings.ALLOW_INTERNAL_PROVIDER_ENDPOINTS
+		allow_private = self._internal and getattr(settings, self._switch)
 		if not addresses or not all(ip_allowed(address, internal=allow_private) for address in addresses):
 			raise EgressRefused(f"{host} is not an address the gateway may connect to", request=request)
 		request.url = url.copy_with(host=addresses[0])  # connect to what was validated; the Host header keeps the name
@@ -93,10 +95,10 @@ class GuardedTransport(httpx.AsyncBaseTransport):
 
 def guarded_http_client(
 	*, internal: bool, resolver: Resolver | None = None, verify=True, inner: httpx.AsyncBaseTransport | None = None,
-	timeout: httpx.Timeout | float | None = None,
+	timeout: httpx.Timeout | float | None = None, switch: str = "ALLOW_INTERNAL_PROVIDER_ENDPOINTS",
 ) -> httpx.AsyncClient:
 	return httpx.AsyncClient(
-		transport=GuardedTransport(internal=internal, inner=inner, resolver=resolver, verify=verify),
+		transport=GuardedTransport(internal=internal, inner=inner, resolver=resolver, verify=verify, switch=switch),
 		follow_redirects=False,
 		timeout=_TIMEOUT if timeout is None else timeout,
 	)

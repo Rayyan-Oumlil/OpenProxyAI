@@ -82,5 +82,5 @@ boto3>=1.34
 python3-saml==1.16.0
 xmlsec==1.3.18
 lxml==6.2.1
-# The policy file
+# The policy file, and OpenAPI files written in YAML (services/integration_hub/openapi.py).
 PyYAML>=6.0
