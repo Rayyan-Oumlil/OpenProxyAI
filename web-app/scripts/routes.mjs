@@ -31,6 +31,7 @@ export const ROUTES = {
   Contact: ['/contact', 'Contact', 'Nous joindre'],
   Privacy: ['/privacy', 'Privacy', 'Confidentialité'],
   Terms: ['/terms', 'Terms', 'Conditions'],
+  RegistreIA: ['/registre-ia', 'AI use register', 'Registre des usages de l’IA, modèle gratuit'], // French only: it follows Quebec law
   Missing: ['/404', 'Page not found', 'Page introuvable'],
 };
 
