@@ -49,7 +49,7 @@ function Chat({ assistant }: { assistant: Mine }) {
       {last?.sources.length ? <p className="trace-note">Sources: {last.sources.join(", ")}</p> : null}
       {last?.pending ? <p className="trace-note">Waiting for an administrator: {last.pending.tool}</p> : null}
       <Problem error={ask.error} />
-      <form className="composer__row" onSubmit={submit}>
+      <form className="stack-form" onSubmit={submit}>
         <label className="inline-control">
           Message
           <input required maxLength={4000} value={draft} onChange={(e) => setDraft(e.target.value)} />
