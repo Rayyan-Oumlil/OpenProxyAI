@@ -52,7 +52,7 @@ function DetailRow({ icon: Icon, label, value }: { icon: React.ElementType; labe
 }
 
 export function LogDetailDrawer({ logId, onClose }: LogDetailDrawerProps) {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
 
   const query = useQuery({
     queryKey: ["log-detail", logId, token],
@@ -119,9 +119,16 @@ export function LogDetailDrawer({ logId, onClose }: LogDetailDrawerProps) {
                 </div>
               )}
 
-              <Link to={`/logs/${d.id}`} className="btn-outline" onClick={onClose} style={{ alignSelf: "flex-start", marginBottom: 12 }}>
-                Open full trace
-              </Link>
+              <div className="row-actions" style={{ marginBottom: 12 }}>
+                <Link to={`/logs/${d.id}`} className="btn-outline" onClick={onClose}>
+                  Open full trace
+                </Link>
+                {d.request_id && user?.role === "admin" ? (
+                  <Link to={`/investigate?request=${d.request_id}`} className="btn-outline" onClick={onClose}>
+                    Prompt and answer
+                  </Link>
+                ) : null}
+              </div>
 
               {/* Core metrics */}
               <DetailRow icon={Clock} label="Created" value={formatDateTime(d.created_at)} />

@@ -111,6 +111,10 @@ Start with `monitor`, which records an incident and lets the call through, then 
 - **Checked answers arrive all at once.** When rules read answers, or any tool rule exists, a streamed answer is held until it is complete and then sent.
 - **Signed content is not rewritten.** A mask rule that matches inside a model's signed thinking or a tool call stops the request instead.
 
+## Reading prompts and replies
+
+The logs hold no text unless the organization turns on payload capture (`payload_capture_sample_rate`, off by default). For the Messages route it keeps what the person typed last and the words of the reply: not the history, not the files the agent read. Admins open it from the request's details in the logs. A call rated above `PAYLOAD_CAPTURE_MAX_DATA_CLASS` (default `internal`) is not kept.
+
 ## Not covered
 
 - Images and PDFs are not read by the rules. A request carrying one is classified as unread.
