@@ -11,6 +11,7 @@ the model name sent upstream (LiteLLM strips the ``openai/`` prefix) or by the b
     "[hold]" in a message  -> responds once POST /__release is called (30 s at most)
     mid-stream-error      -> SSE that is cut after the first content chunk
     model "tool-call"     -> the answer is a run_shell tool call
+    "[call NAME {json}]" in the last user message, with tools offered -> asks for NAME, then repeats its result
     /v1/messages          -> Anthropic shape: echoes the last user text; "[tool]" in it answers with a Bash tool call
                              running what follows the marker; model "claude-too-long" -> 400
     key "sk-bad"          -> 429 for any model (to exercise key fallback)
@@ -118,6 +119,23 @@ async def _anthropic_sse(model: str, blocks: list[dict[str, Any]]) -> AsyncItera
 
 
 SHELL_ARGUMENTS = '{"command": "rm -rf /tmp/x"}'
+
+
+NAMED_CALL = re.compile(r"\[call (\S+) (\{.*\})\]", re.DOTALL)
+
+
+def _named_call_reply(body: dict[str, Any], name: str, arguments: str) -> Response:
+    """Ask for the named tool; once its result is in the messages, repeat it."""
+    results = [str(m.get("content")) for m in body["messages"] if m.get("role") == "tool"]
+    if results:
+        message, finish = {"role": "assistant", "content": f"tool said: {results[-1]}"}, "stop"
+    else:
+        call = {"id": "call_1", "type": "function", "function": {"name": name, "arguments": arguments}}
+        message, finish = {"role": "assistant", "content": None, "tool_calls": [call]}, "tool_calls"
+    return JSONResponse({
+        "id": "chatcmpl-fake", "object": "chat.completion", "created": 0, "model": body.get("model"),
+        "choices": [{"index": 0, "message": message, "finish_reason": finish}], "usage": _usage(),
+    })
 
 
 def _tool_call_reply(model: str, stream: bool) -> Response:
@@ -287,6 +305,9 @@ def create_app() -> FastAPI:
             return Response("<<not json>>", media_type="application/json")
 
         said = next((str(m.get("content")) for m in reversed(body.get("messages", [])) if m.get("role") == "user"), "")
+        asked = NAMED_CALL.search(said)
+        if asked and body.get("tools"):
+            return _named_call_reply(body, asked[1], asked[2])
         if model == "tool-call" or (body.get("tools") and "[tool]" in said):
             return _tool_call_reply(model, bool(body.get("stream")))
         text = _completion_text(body)

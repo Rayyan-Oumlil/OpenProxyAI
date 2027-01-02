@@ -70,6 +70,7 @@ from app.routes.policy_file import router as policy_file_router
 from app.routes.guard import router as guard_router
 from app.routes.investigate import router as investigate_router
 from app.routes.intelligence import router as intelligence_router, me_router as my_context_router
+from app.routes.assistant_actions import router as assistant_actions_router
 from app.routes.assistants import router as assistants_router
 from app.routes.sources import router as sources_router
 from app.routes.orchestrations import router as orchestrations_router
@@ -576,6 +577,7 @@ app.include_router(intelligence_router, dependencies=[Depends(require_module("co
 app.include_router(my_context_router)
 app.include_router(investigate_router, dependencies=[Depends(require_module("assurance"))])
 app.include_router(assistants_router, dependencies=[Depends(require_module("ai_factory"))])
+app.include_router(assistant_actions_router, dependencies=[Depends(require_module("ai_factory"))])
 app.include_router(sources_router, dependencies=[Depends(require_module("knowledge_foundry"))])
 app.include_router(orchestrations_router, dependencies=[Depends(require_module("ai_factory"))])
 app.include_router(shadow_ai_router, dependencies=[Depends(require_module("governance"))])

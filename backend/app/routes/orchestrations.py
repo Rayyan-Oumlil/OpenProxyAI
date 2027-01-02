@@ -53,7 +53,7 @@ class StepOut(BaseModel):
 class RunOut(BaseModel):
 	id: uuid.UUID
 	task: str
-	state: str  # running | approval | done | failed | over_budget | cancelled
+	state: str  # running | approval | action (a tool call waits) | done | failed | over_budget | cancelled
 	steps: list[StepOut]
 	budget_usd: float
 	spent_usd: float
@@ -130,7 +130,7 @@ async def approve(run_id: uuid.UUID, request: Request, current_user: CurrentUser
 @router.post("/{run_id}/cancel", response_model=RunOut, dependencies=ADMIN)
 async def cancel(run_id: uuid.UUID, request: Request, current_user: CurrentUser, db: AsyncSession = Depends(get_db)) -> RunOut:
 	run = await _found(db, current_user.org_id, run_id)
-	if run.state not in ("running", "approval"):
+	if run.state not in ("running", "approval", "action"):
 		raise HTTPException(status_code=409, detail={"error": "finished", "detail": "This job has ended."})
 	run.state = "cancelled"
 	await _audit(db, request, current_user, "orchestration.cancel", run)

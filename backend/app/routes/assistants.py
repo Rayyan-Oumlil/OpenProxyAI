@@ -19,7 +19,7 @@ from app.models.knowledge_source import KnowledgeSource
 from app.models.team import Team
 from app.routes.uploads import read_upload
 from app.services import assistants as service
-from app.services import dlp_engine, dlp_store, embeddings, prompt_gate, retrieval
+from app.services import assistant_tools, dlp_engine, dlp_store, embeddings, prompt_gate, retrieval
 from app.services.admin_audit_service import get_ip, log_admin_action
 from app.services.policy_service import policy_store
 from app.services.prompt_injection_service import injection_detector
@@ -37,6 +37,18 @@ def _admins_only(current_user: CurrentUser) -> None:
 ADMIN = [Depends(_admins_only)]
 
 
+class ToolIn(BaseModel):
+	model_config = ConfigDict(extra="forbid")
+
+	name: str = Field(min_length=3, max_length=200)
+	approval: bool | None = None  # left out: only a connector's read runs without one
+
+
+class ToolChoice(BaseModel):
+	name: str
+	approval: bool
+
+
 class AssistantIn(BaseModel):
 	model_config = ConfigDict(extra="forbid")
 
@@ -45,6 +57,7 @@ class AssistantIn(BaseModel):
 	model: str = Field(min_length=1, max_length=200)
 	team_ids: list[uuid.UUID] = Field(default_factory=list, max_length=100)
 	source_ids: list[uuid.UUID] = Field(default_factory=list, max_length=50)
+	tools: list[ToolIn] = Field(default_factory=list, max_length=30)
 
 
 class AssistantChange(BaseModel):
@@ -55,6 +68,7 @@ class AssistantChange(BaseModel):
 	model: str | None = Field(default=None, min_length=1, max_length=200)
 	team_ids: list[uuid.UUID] | None = Field(default=None, max_length=100)
 	source_ids: list[uuid.UUID] | None = Field(default=None, max_length=50)
+	tools: list[ToolIn] | None = Field(default=None, max_length=30)
 	status: Literal["published", "paused"] | None = None
 
 
@@ -65,6 +79,7 @@ class AssistantOut(BaseModel):
 	model: str
 	team_ids: list[uuid.UUID]
 	source_ids: list[uuid.UUID]
+	tools: list[ToolChoice]
 	status: str
 	version: int
 	live_instructions: str | None  # what people talk to; differs from instructions while a draft is edited
@@ -120,9 +135,17 @@ class ChatIn(BaseModel):
 	messages: list[Message] = Field(min_length=1, max_length=40)
 
 
+class PendingOut(BaseModel):
+	id: uuid.UUID
+	tool: str
+	arguments: dict
+
+
 class ChatOut(BaseModel):
 	answer: str
 	sources: list[str]
+	tools_used: list[str]
+	pending: PendingOut | None
 
 
 async def _found(db: AsyncSession, org_id: uuid.UUID, assistant_id: uuid.UUID) -> Assistant:
@@ -146,7 +169,7 @@ async def _out(db: AsyncSession, assistant: Assistant) -> AssistantOut:
 		.group_by(AssistantChunk.document, AssistantChunk.team_ids).order_by(AssistantChunk.document)
 	)).all()
 	return AssistantOut(
-		**{name: getattr(assistant, name) for name in ("id", "name", "instructions", "model", "team_ids", "source_ids", "status", "version")},
+		**{name: getattr(assistant, name) for name in ("id", "name", "instructions", "model", "team_ids", "source_ids", "tools", "status", "version")},
 		live_instructions=live.snapshot["instructions"] if live else None,
 		documents=list(dict.fromkeys(row[0] for row in rows)), document_access={row[0]: row[1] for row in rows if row[1]},
 		meaning_search=by_meaning, waiting=sum(row[2] for row in rows),
@@ -169,6 +192,17 @@ async def _sources_exist(db: AsyncSession, org_id: uuid.UUID, source_ids: list[u
 	return sorted(str(s) for s in wanted)
 
 
+async def _tools_exist(db: AsyncSession, redis: Redis, current_user: CurrentUser, tools: list[ToolIn]) -> list[dict]:
+	"""The chosen tools as they are stored, each with whether a person must approve its calls."""
+	if not tools:
+		return []
+	gateway = await assistant_tools.open_gateway(db, redis, current_user.org_id, current_user.id)
+	found = {t.name: t for t in await gateway.tools()}
+	if any(t.name not in found for t in tools):
+		raise HTTPException(status_code=404, detail="Tool not found")
+	return list({t.name: {"name": t.name, "approval": not found[t.name].reads_only if t.approval is None else t.approval} for t in tools}.values())
+
+
 async def _done(db: AsyncSession, request: Request, current_user: CurrentUser, action: str, assistant: Assistant, after: dict) -> AssistantOut:
 	await log_admin_action(
 		db, org_id=current_user.org_id, actor_id=current_user.id, actor_email=current_user.email, action=action, resource_type="assistant",
@@ -181,11 +215,14 @@ async def _done(db: AsyncSession, request: Request, current_user: CurrentUser, a
 
 
 @router.post("", response_model=AssistantOut, status_code=status.HTTP_201_CREATED, dependencies=ADMIN)
-async def create(body: AssistantIn, request: Request, current_user: CurrentUser, db: AsyncSession = Depends(get_db)) -> AssistantOut:
+async def create(
+	body: AssistantIn, request: Request, current_user: CurrentUser, db: AsyncSession = Depends(get_db), redis: Redis = Depends(get_redis),
+) -> AssistantOut:
 	assistant = Assistant(
 		id=uuid.uuid4(), org_id=current_user.org_id, name=body.name, instructions=body.instructions, model=body.model,
 		team_ids=await _teams_exist(db, current_user.org_id, body.team_ids),
-		source_ids=await _sources_exist(db, current_user.org_id, body.source_ids), status="draft", version=0, created_by=current_user.id,
+		source_ids=await _sources_exist(db, current_user.org_id, body.source_ids),
+		tools=await _tools_exist(db, redis, current_user, body.tools), status="draft", version=0, created_by=current_user.id,
 		created_at=datetime.now(UTC).replace(tzinfo=None),
 	)
 	db.add(assistant)
@@ -218,6 +255,7 @@ async def mine(current_user: CurrentUser, db: AsyncSession = Depends(get_db)) ->
 @router.patch("/{assistant_id}", response_model=AssistantOut, dependencies=ADMIN)
 async def change(
 	assistant_id: uuid.UUID, body: AssistantChange, request: Request, current_user: CurrentUser, db: AsyncSession = Depends(get_db),
+	redis: Redis = Depends(get_redis),
 ) -> AssistantOut:
 	assistant = await _found(db, current_user.org_id, assistant_id)
 	changes = body.model_dump(exclude_none=True)
@@ -225,6 +263,8 @@ async def change(
 		changes["team_ids"] = await _teams_exist(db, current_user.org_id, body.team_ids)
 	if body.source_ids is not None:
 		changes["source_ids"] = await _sources_exist(db, current_user.org_id, body.source_ids)
+	if body.tools is not None:
+		changes["tools"] = await _tools_exist(db, redis, current_user, body.tools)
 	if body.status and not assistant.version:
 		raise HTTPException(status_code=409, detail={"error": "never_published", "detail": "Publish it first."})
 	for name, value in changes.items():
@@ -321,7 +361,7 @@ async def publish(
 	short = [] if limit is None else await prompt_gate.red_team_shortfalls(db, current_user.org_id, assistant.instructions, limit)
 	if short:
 		raise HTTPException(status_code=409, detail={"error": "release_check_failed", "detail": " ".join(short)})
-	snapshot = {name: getattr(assistant, name) for name in ("instructions", "model", "team_ids", "source_ids")}
+	snapshot = {name: getattr(assistant, name) for name in ("instructions", "model", "team_ids", "source_ids", "tools")}
 	return await _publish(db, request, current_user, assistant, snapshot, body.note, "assistant.publish")
 
 
@@ -334,12 +374,12 @@ async def rollback(
 	old = await db.scalar(select(AssistantVersion).where(AssistantVersion.assistant_id == assistant.id, AssistantVersion.version == body.version))
 	if old is None:
 		raise HTTPException(status_code=404, detail="Version not found")
-	for name in ("instructions", "model", "team_ids", "source_ids"):
-		setattr(assistant, name, old.snapshot.get(name, []))  # versions from before sources have none
+	for name in ("instructions", "model", "team_ids", "source_ids", "tools"):
+		setattr(assistant, name, old.snapshot.get(name, []))  # versions from before sources or tools have none
 	# A source removed since then is not brought back.
 	live = {str(i) for i in await db.scalars(select(KnowledgeSource.id).where(KnowledgeSource.org_id == current_user.org_id))}
 	assistant.source_ids = [i for i in assistant.source_ids if i in live]
-	snapshot = {**old.snapshot, "source_ids": assistant.source_ids}
+	snapshot = {**old.snapshot, "source_ids": assistant.source_ids, "tools": assistant.tools}
 	return await _publish(db, request, current_user, assistant, snapshot, f"Back to version {old.version}", "assistant.rollback")
 
 
@@ -360,9 +400,15 @@ async def chat(
 		raise HTTPException(status_code=409, detail={"error": "not_published", "detail": "This assistant is not published."})
 	if not _in_audience(await service.teams_of(db, current_user.id), live.snapshot["team_ids"]):
 		raise HTTPException(status_code=403, detail={"error": "not_for_you", "detail": "This assistant is for another team."})
-	outcome, sources = await service.answer(
-		db, redis, current_user.org_id, current_user.id, assistant, live.snapshot, [m.model_dump() for m in body.messages],
+	reply = await service.answer(db, redis, current_user.org_id, current_user.id, assistant, live.snapshot, [m.model_dump() for m in body.messages])
+	if reply.error:
+		raise HTTPException(status_code=446 if reply.refused else 502, detail={"error": "no_answer", "detail": reply.error})
+	pending = None
+	if reply.pending is not None:
+		action = service.hold(db, assistant, live.snapshot, current_user.id, reply.pending)
+		pending = PendingOut(id=action.id, tool=action.tool, arguments=action.arguments)
+	await db.commit()  # the held call, and any tool definitions first seen now
+	return ChatOut(
+		answer=reply.content or (service.WAITING if pending else ""), sources=list(reply.sources), tools_used=list(reply.tools_used),
+		pending=pending,
 	)
-	if outcome.error:
-		raise HTTPException(status_code=446 if outcome.refused else 502, detail={"error": "no_answer", "detail": outcome.error})
-	return ChatOut(answer=outcome.content, sources=sources)

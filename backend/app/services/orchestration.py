@@ -7,7 +7,6 @@ the job's budget is spent: the step that crosses it finishes, the next one does 
 from __future__ import annotations
 
 import uuid
-from decimal import Decimal
 
 import redis.asyncio as aioredis
 from sqlalchemy import select
@@ -60,18 +59,33 @@ async def _advance(db: AsyncSession, redis: aioredis.Redis, org_id: uuid.UUID, p
 		run.state, run.error = "failed", f"{step['name']} is no longer published."
 		return
 	previous = run.steps[index - 1]["output"] if index else None
-	outcome, _ = await assistants.answer(
+	reply = await assistants.answer(
 		db, redis, org_id, run.created_by, assistant, live.snapshot, [{"role": "user", "content": _prompt(run.task, previous)}]
 	)
-	run.spent_usd += Decimal(str(outcome.cost_usd))
-	if outcome.error:
-		run.state, run.error = "failed", outcome.error[:500]
+	if reply.pending is not None:
+		assistants.hold(db, assistant, live.snapshot, run.created_by, reply.pending, run.id)
+		run.spent_usd += reply.cost_usd
+		run.state = "action"
+		return
+	await settle(db, org_id, run, reply)
+
+
+async def settle(db: AsyncSession, org_id: uuid.UUID, run: Orchestration, reply: assistants.Reply) -> None:
+	"""Put a step's answer on the job and queue the next one. ``run`` is locked."""
+	index = next(i for i, s in enumerate(run.steps) if s["state"] != "done")
+	run.spent_usd += reply.cost_usd
+	if reply.error:
+		run.state, run.error = "failed", reply.error[:500]
+		return
+	if reply.pending is not None:
+		run.state = "action"
 		return
 	# A new list: the column only notices a replaced value.
-	run.steps = [{**s, "state": "done", "output": outcome.content} if i == index else s for i, s in enumerate(run.steps)]
+	run.steps = [{**s, "state": "done", "output": reply.content} if i == index else s for i, s in enumerate(run.steps)]
 	if index == len(run.steps) - 1:
 		run.state = "done"
 	elif run.spent_usd >= run.budget_usd:
 		run.state = "over_budget"
 	else:
-		await jobs.enqueue(db, org_id, KIND, payload)
+		run.state = "running"
+		await jobs.enqueue(db, org_id, KIND, {"run_id": str(run.id)})
