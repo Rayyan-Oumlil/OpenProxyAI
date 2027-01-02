@@ -188,6 +188,10 @@
       "label": "Integration Hub"
      },
      {
+      "doc": "guides/assistants",
+      "label": "Assistants"
+     },
+     {
       "doc": "guides/conversations",
       "label": "Conversations"
      }

@@ -68,6 +68,7 @@ class RunOutcome:
 	error: str | None = None
 	refused: bool = False  # policy or routing said no; nothing was sent to a provider
 	tool_calls: tuple[tuple[str, str], ...] = ()  # (name, arguments) the model asked for
+	tool_call_ids: tuple[str, ...] = ()  # the provider's id of each, to answer it
 
 
 @dataclass(frozen=True)
@@ -294,7 +295,7 @@ async def execute_plan(plan: CallPlan, *, redis: Redis | None, org_id: uuid.UUID
 		           prompt_tokens=prompt_tokens, completion_tokens=completion_tokens, cost=cost)
 		asked = (getattr(response.choices[0].message, "tool_calls", None) if response.choices else None) or []
 		calls = tuple((call.function.name or "", call.function.arguments or "") for call in asked)
-		return RunOutcome(tool_calls=calls, content=content, prompt_tokens=prompt_tokens, completion_tokens=completion_tokens, cost_usd=cost, latency_ms=_elapsed_ms(plan.started))
+		return RunOutcome(tool_calls=calls, tool_call_ids=tuple(call.id or "" for call in asked), content=content, prompt_tokens=prompt_tokens, completion_tokens=completion_tokens, cost_usd=cost, latency_ms=_elapsed_ms(plan.started))
 	except Exception as exc:
 		await _log(redis, plan.request_id, org_id, user_id, plan.model, plan.provider, plan.metadata, plan.started, status_code=502, error=str(exc))
 		return RunOutcome(error=str(exc), latency_ms=_elapsed_ms(plan.started))
@@ -314,6 +315,7 @@ async def run_prompt(
 	temperature: float | None = None,
 	max_tokens: int | None = None,
 	drop_unsupported: bool = False,
+	tools: list[dict[str, Any]] | None = None,
 ) -> RunOutcome:
 	"""One model call with the gateway's policy, routing and metering. Never raises.
 
@@ -328,4 +330,6 @@ async def run_prompt(
 		return planned
 	if drop_unsupported:
 		planned = replace(planned, extra_params={**planned.extra_params, "drop_params": True})
+	if tools:
+		planned = replace(planned, extra_params={**planned.extra_params, "tools": tools})
 	return await execute_plan(planned, redis=redis, org_id=org_id, user_id=user_id)

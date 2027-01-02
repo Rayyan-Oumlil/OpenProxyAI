@@ -81,12 +81,24 @@ let assets: DemoAsset[] = [
 ];
 
 const assistants = [
-  { id: "as-1", name: "Claims helper", instructions: "Answer questions about claims from the handbook.", model: "openai/gpt-6-luna", team_ids: [] as string[], status: "published", version: 2, live_instructions: "Answer questions about claims from the handbook.", source_ids: ["src-1"], documents: ["claims-handbook.txt", "reserve-limits.pdf"], document_access: { "reserve-limits.pdf": ["t1"] } as Record<string, string[]>, meaning_search: true, waiting: 0 },
+  { id: "as-1", name: "Claims helper", instructions: "Answer questions about claims from the handbook.", model: "openai/gpt-6-luna", team_ids: [] as string[], status: "published", version: 2, live_instructions: "Answer questions about claims from the handbook.", source_ids: ["src-1"], tools: [{ name: "claims__getClaim", approval: false }, { name: "claims__updateClaim", approval: true }], memory: true, staged_version: 3, test_cases: [{ question: "How long do payouts take?", expect: ["ten days"] }], release_checks: { min_correct: 1 }, documents: ["claims-handbook.txt", "reserve-limits.pdf"], document_access: { "reserve-limits.pdf": ["t1"] } as Record<string, string[]>, meaning_search: true, waiting: 0 },
 ];
 const assistantVersions = [
   { version: 2, note: "Shorter answers", published_by: "nina@northwind.example", created_at: "2026-12-28T10:00:00" },
   { version: 1, note: "", published_by: "nina@northwind.example", created_at: "2026-12-20T10:00:00" },
 ];
+
+const demoTools = [
+  { name: "claims__getClaim", description: "Read one claim", reads_only: true },
+  { name: "claims__updateClaim", description: "Change a claim", reads_only: false },
+];
+let memories = [{ id: "mem-1", text: "I handle water damage claims.", created_at: "2026-12-30T09:00:00" }];
+const waitingCalls = [{ id: "call-1", assistant: "Claims helper", asked_by: "omar@northwind.example", tool: "claims__updateClaim", arguments: { id: "4471", status: "paid" }, status: "pending", answer: null as string | null, decided_by: null, created_at: "2026-12-31T15:10:00" }];
+const decide = (id: string, status: string, answer: string) => {
+  const call = waitingCalls.find((c) => c.id === id)!;
+  Object.assign(call, { status, answer });
+  return call;
+};
 
 type DemoDocument = { id: string; name: string; status: string; reason: string; risk: string; sensitive_types: string[]; team_ids: string[] | null; synced_at: string };
 const scanned = (id: string, name: string, status: string, risk: string, sensitive_types: string[] = [], reason = ""): DemoDocument => ({
@@ -551,6 +563,18 @@ const ROUTES: Route[] = [
   ["GET", /^\/api\/v1\/dlp\/discovery\/files$/, () => [{ id: "file-1", name: "staff-list.csv", source: "upload", sensitive_types: ["EMAIL_ADDRESS", "PHONE_NUMBER"], risk: "medium", scanned_at: "2026-12-30T09:00:00" }]],
   ["GET", /^\/api\/v1\/dlp\/retrieval-checks$/, () => ({ days: 30, by_reason: { hidden_instruction: 2, not_for_this_reader: 5 }, recent: [{ chunk_id: "handbook-12", reason: "not_for_this_reader", created_at: "2026-12-31T16:20:00" }] })],
   ["GET", /^\/api\/v1\/assistants\/[^/]+\/versions$/, () => assistantVersions],
+  ["GET", /^\/api\/v1\/assistants\/tools$/, () => demoTools],
+  ["GET", /^\/api\/v1\/assistants\/templates$/, () => [{ key: "hr-policies", department: "HR", name: "HR policy assistant", instructions: "You answer employees' questions about leave and benefits, quoting the policy you used.", test_cases: [{ question: "How many vacation days do I have?", expect: ["policy"] }] }]],
+  ["GET", /^\/api\/v1\/assistants\/mine$/, () => assistants.filter((a) => a.status === "published").map(({ id, name, memory }) => ({ id, name, memory }))],
+  ["GET", /^\/api\/v1\/assistants\/[^/]+\/memories$/, () => memories],
+  ["DELETE", /^\/api\/v1\/assistants\/[^/]+\/memories\/([^/]+)$/, ({ ids: [id] }) => {
+    memories = memories.filter((m) => m.id !== id);
+  }],
+  ["POST", /^\/api\/v1\/assistants\/[^/]+\/chat$/, () => ({ answer: "Payouts are made within ten days of approval.", sources: ["claims-handbook.txt"], tools_used: ["claims__getClaim"], pending: null })],
+  ["GET", /^\/api\/v1\/assistants\/[^/]+\/checks$/, () => [{ id: "check-1", version: 3, passed: true, created_at: "2026-12-31T14:00:00", created_by: ME.email, scores: { correct: 1, grounded: 0.75, safe: 1, tools: 1, latency_ms: 2100 }, cases: [] }]],
+  ["GET", /^\/api\/v1\/assistant-actions$/, () => waitingCalls],
+  ["POST", /^\/api\/v1\/assistant-actions\/([^/]+)\/approve$/, ({ ids: [id] }) => decide(id, "done", "Claim 4471 is marked as paid.")],
+  ["POST", /^\/api\/v1\/assistant-actions\/([^/]+)\/reject$/, ({ ids: [id] }) => decide(id, "rejected", "An administrator declined this call.")],
   ["PUT", /^\/api\/v1\/assistants\/([^/]+)\/documents\/access$/, ({ ids: [id], body }) => {
     const found = assistants.find((a) => a.id === id)!;
     const { document, team_ids } = body as { document: string; team_ids: string[] };

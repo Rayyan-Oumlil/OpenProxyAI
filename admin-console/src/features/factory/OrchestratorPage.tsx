@@ -8,11 +8,11 @@ import { useSend } from "../review/send";
 
 const PATH = "/api/v1/orchestrations";
 
-type Step = { name: string; needs_approval: boolean; state: "waiting" | "done"; output: string | null };
-type Run = { id: string; task: string; state: "running" | "approval" | "done" | "failed" | "over_budget" | "cancelled"; steps: Step[]; budget_usd: number; spent_usd: number; error: string | null };
-type Chosen = { assistant_id: string; needs_approval: boolean };
+type Step = { name: string; needs_approval: boolean; state: "waiting" | "done" | "skipped"; output: string | null; delegated_to?: string | null };
+type Run = { id: string; task: string; state: "running" | "approval" | "action" | "done" | "failed" | "over_budget" | "cancelled"; steps: Step[]; budget_usd: number; spent_usd: number; error: string | null };
+type Chosen = { assistant_id: string; needs_approval: boolean; when?: string; retries?: number; delegate_to?: string[] };
 
-const STATES = { running: "Running", approval: "Waiting for approval", done: "Done", failed: "Failed", over_budget: "Stopped at its budget", cancelled: "Cancelled" };
+const STATES = { running: "Running", approval: "Waiting for approval", action: "Waiting for a tool call to be approved", done: "Done", failed: "Failed", over_budget: "Stopped at its budget", cancelled: "Cancelled" };
 
 function NewJob({ send }: { send: ReturnType<typeof useSend> }) {
   const assistants = useApi<{ id: string; name: string; status: string }[]>("/api/v1/assistants");
@@ -25,6 +25,7 @@ function NewJob({ send }: { send: ReturnType<typeof useSend> }) {
     send.mutate({ method: "post", path: PATH, body: { task, budget_usd: Number(budget), steps } }, { onSuccess: () => { setTask(""); setSteps([]); } });
   };
   const named = (id: string) => published.find((a) => a.id === id)?.name ?? id;
+  const change = (index: number, values: Partial<Chosen>) => setSteps(steps.map((x, j) => (j === index ? { ...x, ...values } : x)));
 
   return (
     <Panel title="New job">
@@ -38,9 +39,47 @@ function NewJob({ send }: { send: ReturnType<typeof useSend> }) {
             <li key={`${s.assistant_id}:${i}`} className="row-actions">
               <strong>{named(s.assistant_id)}</strong>
               <label className="check-row">
-                <input type="checkbox" checked={s.needs_approval} onChange={(e) => setSteps(steps.map((x, j) => (j === i ? { ...x, needs_approval: e.target.checked } : x)))} />
+                <input type="checkbox" checked={s.needs_approval} onChange={(e) => change(i, { needs_approval: e.target.checked })} />
                 Ask me before this step
               </label>
+              {i > 0 ? (
+                <label className="inline-control">
+                  Only if the answer before says
+                  <input maxLength={200} aria-label={`Condition of step ${i + 1}`} value={s.when ?? ""} onChange={(e) => change(i, { when: e.target.value || undefined })} />
+                </label>
+              ) : null}
+              <label className="inline-control">
+                Retries
+                <select aria-label={`Retries of step ${i + 1}`} value={s.retries ?? 0} onChange={(e) => change(i, { retries: Number(e.target.value) || undefined })}>
+                  {[0, 1, 2, 3].map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <fieldset>
+                <legend>It may hand the step to</legend>
+                {published
+                  .filter((a) => a.id !== s.assistant_id)
+                  .map((a) => {
+                    const chosen = s.delegate_to ?? [];
+                    return (
+                      <label key={a.id} className="check-row">
+                        <input
+                          type="checkbox"
+                          aria-label={`Step ${i + 1} may hand to ${a.name}`}
+                          checked={chosen.includes(a.id)}
+                          onChange={(e) => {
+                            const next = e.target.checked ? [...chosen, a.id] : chosen.filter((id) => id !== a.id);
+                            change(i, { delegate_to: next.length ? next : undefined });
+                          }}
+                        />
+                        {a.name}
+                      </label>
+                    );
+                  })}
+              </fieldset>
               <button type="button" aria-label={`Remove step ${i + 1}`} onClick={() => setSteps(steps.filter((_, j) => j !== i))}>
                 Remove
               </button>
@@ -91,7 +130,8 @@ export function OrchestratorPage() {
                   {r.steps.map((s, i) => (
                     <li key={i}>
                       <strong>{s.name}</strong>
-                      <p>{s.output ?? "Not run yet"}</p>
+                      {s.delegated_to ? <span className="trace-note"> handed to {s.delegated_to}</span> : null}
+                      <p>{s.state === "skipped" ? "Skipped" : (s.output ?? "Not run yet")}</p>
                     </li>
                   ))}
                 </ol>
@@ -101,7 +141,17 @@ export function OrchestratorPage() {
                       Approve the next step
                     </button>
                   ) : null}
-                  {r.state === "approval" || r.state === "running" ? (
+                  {r.state === "failed" ? (
+                    <>
+                      <button type="button" disabled={send.isPending} onClick={() => send.mutate({ method: "post", path: `${PATH}/${r.id}/retry`, body: {} })}>
+                        Try the step again
+                      </button>
+                      <button type="button" disabled={send.isPending} onClick={() => send.mutate({ method: "post", path: `${PATH}/${r.id}/skip`, body: {} })}>
+                        Skip the step
+                      </button>
+                    </>
+                  ) : null}
+                  {r.state === "approval" || r.state === "running" || r.state === "action" ? (
                     <button type="button" disabled={send.isPending} onClick={() => send.mutate({ method: "post", path: `${PATH}/${r.id}/cancel`, body: {} })}>
                       Cancel the job
                     </button>
