@@ -67,6 +67,8 @@ class Settings(BaseSettings):
     AZURE_API_BASE: str = ""
     # Owner-only testing on a Claude subscription; needs REGISTER_ALLOWED_EMAILS too.
     CLAUDE_CODE_OAUTH_TOKEN: str = ""
+    # Comma-separated accounts whose own Claude Code plan login the Messages route may send on. Empty turns it off.
+    CLAUDE_PLAN_EMAILS: str = ""
     # Comma-separated. When set, only these addresses can register.
     REGISTER_ALLOWED_EMAILS: str = ""
 

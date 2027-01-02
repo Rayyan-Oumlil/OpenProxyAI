@@ -7,6 +7,7 @@ from typing import Any
 from fastapi import HTTPException
 
 from app.schemas.messages import MessagesRequest
+from app.services import claude_plan
 from app.services import messages_shape as shape
 from app.services import messages_upstream as upstream
 from app.services.passthrough import Dialect, serve
@@ -26,6 +27,10 @@ def model_name(model: str) -> str:
 async def _send(api_key: str, _endpoint: Any, body: dict, http_request: Any) -> Any:
 	headers = http_request.headers
 	return await upstream.send(api_key, body, headers.get("anthropic-version"), headers.get("anthropic-beta"), http_request.url.query)
+
+
+async def _send_with_login(body: dict, http_request: Any) -> Any:
+	return await upstream.send_with_login(claude_plan.forwarded(http_request.headers), body, http_request.url.query)
 
 
 def _usage(events: list[dict]) -> dict[str, int]:
@@ -50,6 +55,7 @@ MESSAGES = Dialect(
 	text_of=shape.text_of,
 	unreadable=lambda _request, body: shape.has_unreadable(body),
 	send=_send,
+	send_with_login=_send_with_login,
 	usage_of=_usage,
 	said_length=lambda events: sum(len(text) for _, text in shape.blocks_of_stream(events).values()),
 	check=lambda events, config, found: shape.check_answer(shape.blocks_of_stream(events), shape.calls_of_stream(events), config, found),
@@ -58,7 +64,7 @@ MESSAGES = Dialect(
 	error_response=shape.error_response,
 	stream_error=lambda status_code, message: shape.sse(shape.error_body(status_code, message)),
 	provider_error=_provider_error,
-	key_missing="The Messages route needs an Anthropic API key. A Claude subscription cannot serve it.",
+	key_missing="The Messages route needs an Anthropic API key. To use a Claude plan, send the gateway key in X-OpenProxyAI-Key.",
 	answer_body=_answer_body,
 )
 

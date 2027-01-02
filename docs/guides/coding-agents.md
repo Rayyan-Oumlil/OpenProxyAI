@@ -4,7 +4,7 @@ Claude Code and Codex send their model traffic through the gateway, under the sa
 
 ## Claude Code
 
-1. Add an Anthropic API key under **Provider keys**. A Claude subscription cannot serve this route.
+1. Add an Anthropic API key under **Provider keys**. To use a Claude plan instead, see the next section.
 2. Create a gateway API key.
 3. Point Claude Code at the gateway:
 
@@ -14,6 +14,52 @@ export ANTHROPIC_API_KEY=your-gateway-key
 ```
 
 Streaming and tool use work as usual. Requests from one task share a session id, so `GET /api/v1/analytics/logs?session_id=...` reads as one trace.
+
+## Claude Code on a Claude plan
+
+For the gateway's owner only. Anthropic does not let a product route requests through other people's plan credentials ([their rules](https://code.claude.com/docs/en/legal-and-compliance)), so this is off until the server lists your account:
+
+```bash
+CLAUDE_PLAN_EMAILS=you@example.com
+```
+
+Create a gateway API key, keep Claude Code signed in to your plan, and add to `~/.claude/settings.json` (raise `DEFAULT_RATE_LIMIT_TPM` first: see [Before a team uses it](#before-a-team-uses-it)):
+
+```json
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://your-gateway.example.com",
+    "ANTHROPIC_CUSTOM_HEADERS": "X-OpenProxyAI-Key: your-gateway-key"
+  }
+}
+```
+
+Leave `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN` unset: either one replaces your login. No provider key is needed. Your login is sent on to Anthropic and is not stored or logged. Requests cost $0 in the gateway's records and are marked `billing: claude_plan`; rate limits, data protection rules and tool rules apply as on any request.
+
+## The desktop app
+
+The app's Code tab ignores `ANTHROPIC_BASE_URL` while signed in with claude.ai, so its model traffic cannot go through the gateway. A [Claude Code hook](https://code.claude.com/docs/en/hooks) can still ask the gateway before a prompt is sent or a tool is run. Add to `~/.claude/settings.json`:
+
+```json
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {"hooks": [{"type": "http", "url": "https://your-gateway.example.com/v1/guard/claude-code", "timeout": 10, "headers": {"Authorization": "Bearer your-gateway-key"}}]}
+    ],
+    "PreToolUse": [
+      {"matcher": "*", "hooks": [{"type": "http", "url": "https://your-gateway.example.com/v1/guard/claude-code", "timeout": 10, "headers": {"Authorization": "Bearer your-gateway-key"}}]}
+    ]
+  }
+}
+```
+
+This works in the terminal too, and needs no plan listing, because no login is involved.
+
+- The gateway sees each prompt and tool call, not the model's replies or the rest of the request.
+- A mask rule that matches refuses the prompt or call: a hook cannot rewrite it.
+- Only what a rule matches is recorded, as an incident on the channel `claude_code`.
+- If the gateway cannot be reached, or refuses the key, Claude Code carries on unchecked. After setting it up, send a prompt a rule should refuse.
+- The app's Chat tab and Cowork are not covered.
 
 ## Codex
 
