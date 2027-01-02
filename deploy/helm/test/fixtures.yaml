@@ -6,7 +6,6 @@ spec:
   containers:
     - name: postgres
       image: pgvector/pgvector:pg16
-      imagePullPolicy: Never
       env:
         - {name: POSTGRES_USER, value: openproxyai}
         - {name: POSTGRES_DB, value: openproxyai}
@@ -25,7 +24,7 @@ kind: Pod
 metadata: {name: redis, labels: {app: redis}}
 spec:
   containers:
-    - {name: redis, image: "redis:7-alpine", imagePullPolicy: Never}
+    - {name: redis, image: "redis:7-alpine"}
 ---
 apiVersion: v1
 kind: Service

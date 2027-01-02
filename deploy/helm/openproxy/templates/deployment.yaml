@@ -47,13 +47,20 @@ spec:
             - name: http
               containerPort: 8000
               protocol: TCP
+          # Startup probe: the app can take minutes to import on a busy node. The other two probes wait for this one.
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            failureThreshold: 30
+            timeoutSeconds: 5
           # Liveness probe — hits /health which is always-200, no external checks.
           # A failure means the process is hung and the pod should be restarted.
           livenessProbe:
             httpGet:
               path: /health
               port: http
-            initialDelaySeconds: 15
             periodSeconds: 10
             failureThreshold: 3
             timeoutSeconds: 5
@@ -63,7 +70,6 @@ spec:
             httpGet:
               path: /ready
               port: http
-            initialDelaySeconds: 10
             periodSeconds: 5
             failureThreshold: 3
             timeoutSeconds: 5

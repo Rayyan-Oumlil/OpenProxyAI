@@ -2,19 +2,34 @@
 # Proves install, backup, upgrade, rollback behaviour and restore on the Helm chart, in a throwaway Kubernetes (k3s)
 # inside one Docker container. Needs only Docker and git.  usage: scripts/helm_test.sh [old-git-ref]
 set -eu
-root=$(cd "$(dirname "$0")/.." && pwd)
+# pwd -W gives Git Bash on Windows a path Docker understands; elsewhere it falls back to pwd.
+root=$(cd "$(dirname "$0")/.." && { pwd -W 2>/dev/null || pwd; })
 old_ref=${1:-$(git -C "$root" log -1 --format=%H --diff-filter=A -- 'backend/alembic/versions/1a2b3c4d5e6f_*.py')^}
 work=$(mktemp -d)
 node=opx-helm-test
 export MSYS2_ARG_CONV_EXCL="*"
-cleanup() { docker rm -f -v "$node" >/dev/null 2>&1 || true; rm -rf "$work"; }
+diagnose() {
+	echo "--- failed: state of the cluster"
+	docker exec "$node" kubectl get pods -o wide || true
+	docker exec "$node" kubectl describe pods -l app.kubernetes.io/instance=opx | tail -60 || true
+	for pod in $(docker exec "$node" kubectl get pods -l app.kubernetes.io/instance=opx -o name); do
+		for container in migrate openproxy; do
+			echo "--- $pod $container"
+			docker exec "$node" kubectl logs "$pod" -c "$container" --tail=40 || true
+		done
+	done
+}
+cleanup() {
+	rc=$?
+	[ "$rc" = 0 ] || diagnose 2>&1
+	docker rm -f -v "$node" >/dev/null 2>&1 || true; rm -rf "$work"
+}
 trap cleanup EXIT
 
 echo "--- images: old ($old_ref) and new (this checkout)"
 git -C "$root" archive "$old_ref" backend | tar -x -C "$work"
-docker build -q --build-arg INSTALL_ML=false -t openproxyai/backend:helm-old "$work/backend"
-docker build -q --build-arg INSTALL_ML=false -t openproxyai/backend:helm-new "$root/backend"
-for image in pgvector/pgvector:pg16 redis:7-alpine; do docker pull -q "$image"; done
+docker build -q --provenance=false --build-arg INSTALL_ML=false -t openproxyai/backend:helm-old "$work/backend"
+docker build -q --provenance=false --build-arg INSTALL_ML=false -t openproxyai/backend:helm-new "$root/backend"
 
 echo "--- cluster"
 docker rm -f -v "$node" >/dev/null 2>&1 || true
@@ -22,7 +37,9 @@ docker run -d --privileged --name "$node" rancher/k3s:v1.31.4-k3s1 server --disa
 kube() { docker exec -i "$node" kubectl "$@"; }
 for i in $(seq 60); do kube get nodes 2>/dev/null | grep -q " Ready" && break; sleep 2; done
 for i in $(seq 60); do kube get serviceaccount default >/dev/null 2>&1 && break; sleep 2; done
-docker save openproxyai/backend:helm-old openproxyai/backend:helm-new pgvector/pgvector:pg16 redis:7-alpine | docker exec -i "$node" ctr images import - >/dev/null
+# Only the images built here are loaded; the cluster pulls Postgres and Redis itself. Importing multi-platform images
+# saved from Docker fails on a missing digest.
+docker save openproxyai/backend:helm-old openproxyai/backend:helm-new | docker exec -i "$node" ctr images import - >/dev/null
 docker exec "$node" cat /etc/rancher/k3s/k3s.yaml > "$work/kubeconfig"
 cp -r "$root/deploy/helm/openproxy" "$work/chart"
 # The files are copied in rather than mounted, so this also works where Docker cannot see the temporary folder.
