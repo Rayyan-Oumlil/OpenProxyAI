@@ -59,3 +59,14 @@ class EmbeddingRequest(BaseModel):
 	input: str | list[str]
 	encoding_format: str = "float"
 
+
+class OwnKeyChatRequest(BaseModel):
+	"""A chat completion sent on with the app's own key: nothing is dropped, so every field the app used still reaches the provider."""
+
+	model: str
+	messages: list[dict[str, Any]] = Field(min_length=1)
+	stream: bool = False
+	max_tokens: int | None = None
+	max_completion_tokens: int | None = None
+
+	model_config = ConfigDict(extra="allow")

@@ -59,7 +59,9 @@ class Dialect:
 	key_missing: str
 	answer_body: Callable[[dict, PolicyConfig, list[dict]], tuple[dict, str | None]] | None = None  # for an API also served unstreamed
 	injection_text_of: Callable[[dict], str] | None = None  # what the model reads, when that is less than ``text_of``
-	send_with_login: Callable[[dict, Request], Awaitable[tuple[httpx.AsyncClient, httpx.Response]]] | None = None  # the caller's own plan
+	send_as_caller: Callable[[dict, Request], Awaitable[tuple[httpx.AsyncClient, httpx.Response]]] | None = None  # the caller's own credential
+	parse: Callable[[bytes], dict | None] = shape.parse_event  # one stream event, with a ``type``
+	encode: Callable[[dict], bytes] = shape.sse
 
 
 def _session_id(request: Request) -> str | None:
@@ -98,6 +100,11 @@ class _Call:
 	provider_key_id: uuid.UUID | None = None
 	prompt_estimate: int = 0
 	plan: bool = False  # sent on with the caller's Claude plan login: no stored key, nothing to charge
+	own_key: bool = False  # sent on with the caller's own API key: their account pays, and the cost is still recorded
+
+	@property
+	def as_caller(self) -> bool:
+		return self.plan or self.own_key
 
 	def metadata(self) -> dict:
 		out = {**(self.policy_metadata or {}), "modality": self.dialect.name}
@@ -109,8 +116,8 @@ class _Call:
 			out["stages"] = stages
 		if self.session_id:
 			out["session_id"] = self.session_id
-		if self.plan:
-			out["billing"] = "claude_plan"
+		if self.as_caller:
+			out["billing"] = "claude_plan" if self.plan else "own_key"
 		return out
 
 	def entry(self, status_code: int, usage: dict[str, int], cost: Decimal, error: str | None) -> dict[str, Any]:
@@ -144,7 +151,7 @@ class _Call:
 
 	def headers(self, upstream_headers: Any = None) -> dict[str, str]:
 		return {
-			**(claude_plan.relayed(upstream_headers) if self.plan and upstream_headers is not None else {}),
+			**(claude_plan.relayed(upstream_headers) if self.as_caller and upstream_headers is not None else {}),
 			"X-OpenProxyAI-Request-Id": str(self.request_id), "X-OpenProxyAI-Provider": self.dialect.provider, "X-OpenProxyAI-Model": self.model,
 			"X-OpenProxyAI-Gateway-Error": "false", **self.rl_headers,
 		}
@@ -163,6 +170,8 @@ async def _admit(
 	async def evaluate(config: Any) -> Any:
 		nonlocal body, text, config_seen
 		config_seen = config
+		if call.own_key and config.routing_mode == "enforce":  # the rules say which key sensitive data may use
+			raise HTTPException(status_code=403, detail="This organization sends calls through its own keys, so an app's own API key cannot be used.")
 		if check is not None:
 			check(request, config)
 		def read_by_model(sent: dict) -> str | None:
@@ -212,9 +221,9 @@ async def _admit(
 
 async def _open(call: _Call, db: AsyncSession, body: dict[str, Any], http_request: Request) -> tuple[Any, Any]:
 	dialect = call.dialect
-	if call.plan:
+	if call.as_caller:
 		with call.timer.stage("upstream"):
-			return await dialect.send_with_login(body, http_request)
+			return await dialect.send_as_caller(body, http_request)
 	keys = await ls.llm_service._select_provider_keys(
 		db, call.user.org_id, dialect.provider, model=body["model"], redis=call.redis, max_attempts=ls._parse_retries_header(http_request),
 		only_key_id=call.routing.key_id if call.routing is not None and call.routing.mode == "enforce" else None,
@@ -255,13 +264,13 @@ async def _answer(call: _Call, client: Any, response: Any, config: Any) -> Respo
 	return JSONResponse(content=body, headers={**call.headers(response.headers), "X-OpenProxyAI-Cost-USD": f"{cost:.6f}"})
 
 
-async def _events(response: Any) -> AsyncIterator[tuple[bytes, dict[str, Any] | None]]:
+async def _events(response: Any, parse: Callable[[bytes], dict | None]) -> AsyncIterator[tuple[bytes, dict[str, Any] | None]]:
 	buffer = b""
 	async for chunk in response.aiter_bytes():
 		buffer += chunk.replace(b"\r\n", b"\n")
 		while b"\n\n" in buffer:
 			raw, buffer = buffer.split(b"\n\n", 1)
-			yield raw + b"\n\n", shape.parse_event(raw)
+			yield raw + b"\n\n", parse(raw)
 
 
 def _stream(call: _Call, client: Any, response: Any, config: Any) -> Response:
@@ -292,7 +301,7 @@ def _stream(call: _Call, client: Any, response: Any, config: Any) -> Response:
 	async def body() -> AsyncIterator[bytes]:
 		held: list[dict[str, Any]] = []
 		try:
-			async for raw, event in _events(response):
+			async for raw, event in _events(response, call.dialect.parse):
 				if event is None:
 					continue
 				seen.append(event)
@@ -314,7 +323,7 @@ def _stream(call: _Call, client: Any, response: Any, config: Any) -> Response:
 					yield call.dialect.stream_error(446, f"The answer was blocked: {blocked}")
 					return
 				for event in call.dialect.rewrite(held, replacements):
-					yield shape.sse(event)
+					yield call.dialect.encode(event)
 		except Exception as exc:
 			logger.error("%s stream failed for request %s: %s", call.dialect.name, call.request_id, exc)
 			record(502, str(exc))
@@ -344,6 +353,7 @@ async def serve(
 	check: Callable[[Any, Any], None] | None = None,
 	max_output: int | None = None,
 	plan: bool = False,
+	own_key: bool = False,
 ) -> Response:
 	start = time.perf_counter()
 	call: _Call | None = None
@@ -356,7 +366,7 @@ async def serve(
 			timer=timer_for_request(http_request, start), start=start, labels=ls._parse_labels(http_request),
 			session_id=_session_id(http_request),
 			team_id=getattr(api_key, "team_id", None) or ls._parse_team_id(http_request),
-			plan=plan,
+			plan=plan, own_key=own_key,
 		)
 		body, config, refusal = await _admit(call, request, db, http_request, check, max_output)
 		if refusal is not None:
@@ -373,7 +383,7 @@ async def serve(
 		return dialect.error_response(446, "The request is too large to scan completely, so it was refused.", None)
 	except upstream.UpstreamError as exc:
 		call.record(exc.status_code, error=str(exc))
-		relayed = claude_plan.relayed(exc.headers) if call.plan else {}
+		relayed = claude_plan.relayed(exc.headers) if call.as_caller else {}
 		return JSONResponse(status_code=exc.status_code, content=dialect.provider_error(exc), headers={**relayed, **call.rl_headers, "X-OpenProxyAI-Gateway-Error": "false"})
 	except HTTPException as exc:
 		detail = exc.detail.get("detail") or str(exc.detail) if isinstance(exc.detail, dict) else str(exc.detail)

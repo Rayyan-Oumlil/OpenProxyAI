@@ -298,7 +298,7 @@ def create_app() -> FastAPI:
     async def chat(request: Request) -> Response:
         body = await request.json()
         authorization = request.headers.get("authorization")
-        calls.append({"path": "/v1/chat/completions", "authorization": authorization, "body": body})
+        calls.append({"path": "/v1/chat/completions", "authorization": authorization, "body": body, "headers": dict(request.headers)})
         model = body.get("model", "")
 
         if authorization == "Bearer sk-bad" or model == "fail-429":

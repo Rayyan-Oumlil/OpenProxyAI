@@ -118,3 +118,23 @@ Start with `monitor`, which records an incident and lets the call through, then 
 - `count_tokens` is an estimate made by the gateway, not the provider's figure.
 - Codex sends its reasoning back encrypted. The rules cannot read it, so those requests are classified as unread.
 - Batch and realtime traffic is not checked against tool rules.
+
+## Apps that use their own API key
+
+A program that already has its own Anthropic or OpenAI key can be recorded without giving that key to the gateway. It is off until the server allows it:
+
+```bash
+ALLOW_CALLER_PROVIDER_KEYS=true
+```
+
+Send the gateway key in `X-OpenProxyAI-Key` and leave the app's key where the app already puts it:
+
+| API | Gateway path | The app's key |
+|---|---|---|
+| Anthropic Messages | `POST /v1/messages` | `x-api-key` |
+| OpenAI chat completions | `POST /passthrough/openai/v1/chat/completions` | `Authorization: Bearer` |
+
+The call is checked against your rules, priced and logged like any other (its request log says `own_key`), then sent on with the app's key. The key is never stored. An organization that sends calls through its own keys (routing mode `enforce`) refuses these.
+
+Other OpenAI paths, Responses and embeddings among them, are not covered yet.
+
