@@ -1,5 +1,6 @@
 """Run a text classifier exported to ONNX: a directory holding model.onnx and tokenizer.json. No torch needed."""
 
+import os
 from pathlib import Path
 
 MAX_TOKENS = 512
@@ -17,7 +18,7 @@ class OnnxClassifier:
 		self._tokenizer = Tokenizer.from_file(str(root / "tokenizer.json"))
 		self._tokenizer.enable_truncation(max_length=MAX_TOKENS)
 		options = onnxruntime.SessionOptions()
-		options.intra_op_num_threads = 1  # a request must not take every core of the gateway
+		options.intra_op_num_threads = max(1, min(2, (os.cpu_count() or 2) // 2))  # a check must not take every core
 		self._session = onnxruntime.InferenceSession(str(root / "model.onnx"), sess_options=options, providers=["CPUExecutionProvider"])
 		self._inputs = {i.name for i in self._session.get_inputs()}
 

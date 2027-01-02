@@ -56,6 +56,15 @@ def test_a_nonsense_rate_means_off(rate):
 # ── what is stored ───────────────────────────────────────────────────────────
 
 
+def test_characters_the_database_refuses_are_taken_out():
+	"""A pasted binary file holds nulls; one of them lost the whole record."""
+	messages, redacted = pc.prepare_messages([{"role": "user", "content": "a\x00b \ud800c"}])
+
+	assert messages == [{"role": "user", "content": "ab ?c"}]
+	assert pc.prepare_output("d\x00e") == ("de", False)
+	assert redacted is False
+
+
 def test_pii_is_redacted_from_messages_and_the_output_and_the_flag_says_so():
 	messages, redacted = pc.prepare_messages(
 		[Message(role="user", content="Email jane.doe@example.com, SSN 123-45-6789"), Message(role="assistant", content="Sure.")]

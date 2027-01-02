@@ -12,12 +12,17 @@ Fail-open contract:
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
+from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
 
 logger = logging.getLogger(__name__)
 
 _MODEL_ID = "protectai/deberta-v3-base-prompt-injection"
 _LOCK = asyncio.Lock()
+_READS = 2000  # characters the model is given, about the 512 tokens it can take
+_REMEMBERED = 4096
 
 
 class PromptInjectionDetector:
@@ -31,6 +36,11 @@ class PromptInjectionDetector:
 		self._pipeline: object | None = None
 		self._model_loaded: bool = False
 		self._load_attempted: bool = False
+		# Its own two threads: a queue of slow runs must not hold up the gateway's other work.
+		self._threads = ThreadPoolExecutor(max_workers=2, thread_name_prefix="injection")
+		# By a digest of the text, so nothing a caller wrote is kept.
+		self._scores: OrderedDict[bytes, float] = OrderedDict()
+		self._running: dict[bytes, asyncio.Future[float]] = {}
 
 	@property
 	def engine(self) -> str:
@@ -102,25 +112,11 @@ class PromptInjectionDetector:
 		if not self._model_loaded or self._pipeline is None:
 			return self._regex_fallback(text)
 
-		from app.config import settings
-
 		try:
-			loop = asyncio.get_event_loop()
-			result = await asyncio.wait_for(
-				loop.run_in_executor(
-					None,
-					lambda: self._pipeline(text[:2000]),  # type: ignore[operator]
-				),
-				timeout=settings.PROMPT_INJECTION_TIMEOUT_SECONDS,
+			injection_prob = await asyncio.wait_for(
+				asyncio.shield(self._score(text[:_READS])), timeout=settings.PROMPT_INJECTION_TIMEOUT_SECONDS,
 			)
-			label: str = result[0]["label"]
-			raw_score: float = float(result[0]["score"])
-			# Normalize to injection probability regardless of which label the model returns.
-			# INJECTION score=0.97 → injection_prob=0.97
-			# SAFE    score=0.99 → injection_prob=0.01
-			injection_prob = raw_score if label == "INJECTION" else (1.0 - raw_score)
-			is_injection = injection_prob >= settings.PROMPT_INJECTION_SCORE_THRESHOLD
-			return is_injection, injection_prob
+			return injection_prob >= settings.PROMPT_INJECTION_SCORE_THRESHOLD, injection_prob
 		except asyncio.TimeoutError:
 			logger.warning(
 				"Prompt injection ML inference timed out (>%.1fs); failing open.",
@@ -130,6 +126,35 @@ class PromptInjectionDetector:
 		except Exception as exc:
 			logger.error("Prompt injection ML inference error: %s; failing open.", exc)
 			return False, 0.0
+
+	def _score(self, text: str) -> "asyncio.Future[float]":
+		"""How likely this text is an injection. A text is read once: a coding client resends the same message on every step,
+		and a run that outlives the request which started it still answers for the next one."""
+		loop = asyncio.get_running_loop()
+		key = hashlib.sha256(text.encode("utf-8", "surrogatepass")).digest()
+		if key in self._scores:
+			self._scores.move_to_end(key)
+			known: asyncio.Future[float] = loop.create_future()
+			known.set_result(self._scores[key])
+			return known
+		if key not in self._running:
+			self._running[key] = loop.run_in_executor(self._threads, self._run_model, text)
+			self._running[key].add_done_callback(lambda run: self._keep(key, run))
+		return self._running[key]
+
+	def _run_model(self, text: str) -> float:
+		result = self._pipeline(text)  # type: ignore[misc, operator]
+		label, score = result[0]["label"], float(result[0]["score"])
+		# The score is for the label returned: INJECTION 0.97 is 0.97, SAFE 0.99 is 0.01.
+		return score if label == "INJECTION" else 1.0 - score
+
+	def _keep(self, key: bytes, run: "asyncio.Future[float]") -> None:
+		self._running.pop(key, None)
+		if run.cancelled() or run.exception() is not None:
+			return  # the next request tries again
+		self._scores[key] = run.result()
+		while len(self._scores) > _REMEMBERED:
+			self._scores.popitem(last=False)
 
 	# ── Regex fallback ────────────────────────────────────────────────────────
 
