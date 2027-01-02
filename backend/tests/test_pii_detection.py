@@ -59,6 +59,15 @@ def test_a_card_must_pass_the_luhn_check_and_have_a_plausible_length():
 	assert pii.entities("number 79927398713") == []  # Luhn-valid but only 11 digits
 
 
+def test_digits_inside_an_identifier_are_not_a_card():
+	# 3622 7206 2716 67 is a Luhn-valid test card, here split across the groups of a UUID.
+	assert pii.find("source 5198d484-b171-3622-7206-271667f81af1 done") == []
+
+
+def test_a_card_next_to_an_identifier_is_still_found():
+	assert pii.entities("id 5198d484-b171-4c1a-9f00-2716aaf81af1 card 4111 1111 1111 1111") == ["payment_card"]
+
+
 def test_redaction_replaces_what_was_detected_and_nothing_else():
 	text = "Write to jane@example.com about ticket 1234 5678 9012 3456, SSN 123 45 6789, card 4111 1111 1111 1111."
 	assert pii.redact(text) == "Write to [REDACTED] about ticket 1234 5678 9012 3456, SSN [REDACTED], card [REDACTED]."

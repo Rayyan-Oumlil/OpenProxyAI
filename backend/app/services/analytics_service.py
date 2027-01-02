@@ -15,6 +15,7 @@ from app.config import settings
 from app.models.request_decision import RequestDecision
 from app.models.request_log import RequestLog
 from app.models.user import User
+from app.services.model_runner import CLIENT_GONE_STATUS
 from app.schemas.paging import decode_cursor, encode_cursor
 
 from app.schemas.analytics import (
@@ -54,6 +55,12 @@ def _trace_steps(stages: list[dict], decision: RequestDecision) -> list[TraceSte
 	if status != "passed" and not any(step.stage == decided for step in steps):
 		steps.append(TraceStep(stage=decided, status=status, ms=0))
 	return steps
+
+
+def _status(code: int) -> str:
+	if code == CLIENT_GONE_STATUS:
+		return "cancelled"
+	return "success" if code < 400 else "error"
 
 
 class AnalyticsService:
@@ -136,8 +143,9 @@ class AnalyticsService:
 				text(
 					f"""
 					SELECT
-						COALESCE(SUM(CASE WHEN status_code < 400 THEN 1 ELSE 0 END), 0) AS successful_requests,
-						COALESCE(SUM(CASE WHEN status_code >= 400 THEN 1 ELSE 0 END), 0) AS failed_requests,
+						-- A 499 is a reply the caller stopped reading: it was sent and answered, so it is not a failure.
+						COALESCE(SUM(CASE WHEN status_code < 400 OR status_code = 499 THEN 1 ELSE 0 END), 0) AS successful_requests,
+						COALESCE(SUM(CASE WHEN status_code >= 400 AND status_code <> 499 THEN 1 ELSE 0 END), 0) AS failed_requests,
 						COALESCE(AVG(ttft_ms), 0) AS avg_ttft_ms,
 						-- A refusal is a 446 even when the org policy said allow (MCP tools), or an explicit block.
 						COUNT(*) FILTER (
@@ -368,7 +376,7 @@ class AnalyticsService:
 							WHERE r.status_code = 446 OR r.request_metadata->'policy'->>'action' = 'block'
 						) AS blocked,
 						COUNT(*) FILTER (
-							WHERE r.status_code >= 400 AND r.status_code <> 446
+							WHERE r.status_code >= 400 AND r.status_code NOT IN (446, 499)
 							  AND COALESCE(r.request_metadata->'policy'->>'action', '') <> 'block'
 						) AS failed,
 						MAX(r.created_at) AS last_request_at
@@ -582,9 +590,9 @@ class AnalyticsService:
 		if model:
 			conditions.append(RequestLog.model == model)
 		if status == "success":
-			conditions.append(RequestLog.status_code < 400)
+			conditions.append(or_(RequestLog.status_code < 400, RequestLog.status_code == CLIENT_GONE_STATUS))
 		elif status == "error":
-			conditions.append(RequestLog.status_code >= 400)
+			conditions.append(and_(RequestLog.status_code >= 400, RequestLog.status_code != CLIENT_GONE_STATUS))
 		if policy_action:
 			conditions.append(
 				RequestLog.request_metadata["policy"]["action"].astext == policy_action
@@ -663,7 +671,7 @@ class AnalyticsService:
 				created_at=row["created_at"],
 				model=str(row["model"]),
 				provider=str(row["provider"]),
-				status="success" if int(row["status_code"] or 0) < 400 else "error",
+				status=_status(int(row["status_code"] or 0)),
 				status_code=int(row["status_code"] or 0),
 				prompt_tokens=int(row["prompt_tokens"] or 0),
 				completion_tokens=int(row["completion_tokens"] or 0),
@@ -729,7 +737,7 @@ class AnalyticsService:
 			created_at=row.created_at,
 			model=row.model,
 			provider=row.provider,
-			status="success" if int(row.status_code or 0) < 400 else "error",
+			status=_status(int(row.status_code or 0)),
 			status_code=int(row.status_code),
 			prompt_tokens=int(row.prompt_tokens or 0),
 			completion_tokens=int(row.completion_tokens or 0),

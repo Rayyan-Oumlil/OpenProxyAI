@@ -94,7 +94,7 @@ export function LogDetailDrawer({ logId, onClose }: LogDetailDrawerProps) {
             <div className="flex flex-col gap-0">
               {/* Status + Model badges */}
               <div className="flex flex-wrap gap-2 mb-4">
-                <Badge variant={d.status === "success" ? "success" : "error"}>
+                <Badge variant={d.status === "success" ? "success" : d.status === "cancelled" ? "muted" : "error"}>
                   {d.status}
                 </Badge>
                 <Badge variant="muted">{d.model}</Badge>

@@ -16,6 +16,7 @@ from app.models.api_key import ApiKey
 from app.models.request_log import RequestLog
 from app.utils.crypto import generate_api_key
 from tests.e2e.conftest import _run, fetch_request_logs
+from tests.e2e.test_dlp_enforcement_e2e import _sql
 
 pytestmark = pytest.mark.e2e
 
@@ -177,3 +178,22 @@ def test_admin_sees_each_users_refusals_and_can_list_only_their_requests(e2e_cli
     # another org's admin gets nothing for this user
     theirs = e2e_client.get(f"/api/v1/analytics/logs?user_id={user_id}", headers=_admin_headers(other.org_id)).json()
     assert theirs["total"] == 0
+
+
+def test_a_reply_the_caller_cancelled_is_not_a_failure(e2e_client, upstream, make_tenant):
+    tenant = make_tenant()
+    for prompt in ("kept", "cancelled"):
+        assert e2e_client.post(CHAT, json=_body(prompt), headers=tenant.headers).status_code == 200
+    _wait_for_logs(tenant.org_id, 2)
+    _sql(
+        "UPDATE request_logs SET status_code = 499 WHERE id = (SELECT id FROM request_logs WHERE org_id = :o LIMIT 1)",
+        o=tenant.org_id,
+    )
+    admin = _admin_headers(tenant.org_id)
+
+    body = e2e_client.get("/api/v1/analytics/overview?period_days=7", headers=admin).json()
+
+    assert (body["overview"]["successful_requests"], body["overview"]["failed_requests"]) == (2, 0)
+    rows = e2e_client.get("/api/v1/analytics/logs", headers=admin).json()["items"]
+    assert sorted(row["status"] for row in rows) == ["cancelled", "success"]
+    assert e2e_client.get("/api/v1/analytics/logs?status=error", headers=admin).json()["items"] == []

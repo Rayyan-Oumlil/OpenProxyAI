@@ -98,7 +98,7 @@ function Outcome({ detail, trace }: { detail: RequestLogDetail; trace: Trace }) 
         {trace.callerMessage ? <Fact label="Caller was told">{trace.callerMessage}</Fact> : null}
         <Fact label="Cache">{cacheText(trace)}</Fact>
         <Fact label="Upstream">
-          {reachedUpstream || detail.status === "success"
+          {reachedUpstream || detail.status !== "error"
             ? `${detail.provider} · ${detail.model}${detail.ttft_ms != null ? ` · first token ${formatLatency(detail.ttft_ms)}` : ""}`
             : "Not reached"}
           {trace.fallbackCount > 0 ? (
@@ -152,7 +152,7 @@ export function RequestTracePage() {
     <section className="page-wrap">
       <PageHeader
         title="Request trace"
-        description={`${detail.model} · ${formatDateTime(detail.created_at)} · ${detail.status === "success" ? "succeeded" : "failed"}`}
+        description={`${detail.model} · ${formatDateTime(detail.created_at)} · ${{ success: "succeeded", cancelled: "cancelled" }[detail.status] ?? "failed"}`}
         actions={
           <Link to="/logs" className="btn-outline">
             <ArrowLeft size={14} aria-hidden /> Request logs
