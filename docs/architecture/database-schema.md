@@ -650,6 +650,14 @@ Check `ck_policy_plugins_size`: `size_bytes > 0 AND size_bytes <= 1048576`
 | created_at | timestamp without time zone | no | default now() |
 | id | uuid | no | primary key; default gen_random_uuid() |
 
+#### Table: connectors
+
+Integration Hub. Row-level security on `org_id`. Columns: name (unique per org), kind (openapi, soap, database), base_url, auth_type, secret_encrypted (Fernet), config (json), enabled_tools (json), current_version, scan_mode, is_active, template, health_status, health_detail, health_checked_at, created_at.
+
+#### Table: connector_versions
+
+Row-level security on `org_id`. Columns: connector_id (CASCADE), version (unique per connector), operations (json), skipped (json), created_by, created_at.
+
 #### Table: mcp_tools
 
 | Column | Type | Null | Notes |

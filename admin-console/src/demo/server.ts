@@ -5,6 +5,7 @@ import type {
   PolicyPreviewRequest, PolicyTemplate, PromptTemplate, UpdateExperimentRequest,
 } from "../api/types";
 import type { Agent, AgentsSummary, Approval } from "../features/agents/types";
+import type { UpdateConnectorRequest } from "../features/connectors/types";
 import type { CreateMcpServerRequest } from "../features/mcp/types";
 import { complianceRoutes, type DemoAsset } from "./compliance";
 import { identityRoutes } from "./identity";
@@ -834,6 +835,21 @@ const ROUTES: Route[] = [
     ...body, id: newId(), org_id: ME.org_id, invited_by: ME.id, expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString(), accepted_at: null, created_at: now(),
     invite_url: "https://gateway.northwind.example/accept-invite?token=demo",
   })),
+
+  ["GET", /^\/api\/v1\/connectors\/templates$/, () => db.connectorTemplates],
+  ["POST", /^\/api\/v1\/connectors\/[^/]+\/(check|versions.*)$/, refuse],
+  ["POST", /^\/api\/v1\/connectors$/, refuse],
+  ["PATCH", /^\/api\/v1\/connectors\/([^/]+)$/, ({ ids: [id], body }) => {
+    const { enabled_tools, is_active } = body as UpdateConnectorRequest;
+    const connector = one("connectors", id);
+    if (enabled_tools === undefined && is_active === undefined) return refuse();
+    record("connector.updated", id, null, body as AdminAuditLogEntry["after"]);
+    return edit("connectors", id, {
+      ...(is_active === undefined ? {} : { is_active }),
+      ...(enabled_tools === undefined ? {} : { tools: connector.tools.map((t) => ({ ...t, enabled: enabled_tools.includes(t.name) })) }),
+    });
+  }],
+  ...crud(`${API}/connectors`, "connectors", undefined, "connector"),
 
   ["GET", /^\/api\/v1\/mcp-servers\/([^/]+)\/tools$/, ({ ids: [id] }) => db.tools.filter((t) => t.server_id === id)],
   ["POST", /^\/api\/v1\/mcp-servers\/([^/]+)\/sync$/, ({ ids: [id] }) => db.tools.filter((t) => t.server_id === id)],

@@ -22,6 +22,7 @@ from app.dependencies import ProxyAuth, get_db, get_redis
 from app.middleware.cors import parse_origins
 from app.models.mcp_server import McpServer
 from app.services import access_check, agents, attribute_rules
+from app.services.integration_hub import hub
 from app.services.crypto_service import decrypt
 from app.services.mcp_audit import record_tool_call
 from app.services.mcp_client import call_upstream
@@ -203,6 +204,9 @@ async def _serve(
 
 	servers = await _active_servers(db, user.org_id)
 	config = await policy_store.load(user.org_id, db, redis)
+	connectors, loaded = await hub.load(db, user.org_id)
+	servers = sorted([*servers, *connectors], key=lambda s: s.name)
+	upstream = hub.dispatcher(loaded, call_upstream)
 	who = await access_check.attributes(db, user, config.attribute_rules, getattr(api_key, "team_id", None))
 	narrowed = getattr(api_key, "scope", None)
 	config = replace(config, caller_rules=attribute_rules.applying(config.attribute_rules, who), caller_tools=narrowed.tools if narrowed else ())
@@ -212,10 +216,10 @@ async def _serve(
 	pins = DbPinStore(db, user.org_id)
 	if method in _LISTINGS:
 		if method == "tools/list":
-			listed = await list_tools(servers, config, call_upstream, pins, access)
+			listed = await list_tools(servers, config, upstream, pins, access)
 		else:
 			listing = mcp_content.list_prompts if method == "prompts/list" else mcp_content.list_resources
-			listed = await listing(servers, config, call_upstream, pins, access)
+			listed = await listing(servers, config, upstream, pins, access)
 		await db.commit()  # persists newly seen / drifted tool definitions
 		return _result(request_id, listed)
 
@@ -225,11 +229,11 @@ async def _serve(
 		async def agent_check(name: str, arguments: dict) -> dict | None:
 			return await agents.check_tool_call(db, redis, user.org_id, api_key.id, user.id, name, arguments)
 
-		outcome = await call_tool(servers, config, params.get("name"), params.get("arguments", {}), call_upstream, pins, access, taint, agent_check)
+		outcome = await call_tool(servers, config, params.get("name"), params.get("arguments", {}), upstream, pins, access, taint, agent_check)
 	elif method == "prompts/get":
-		outcome = await mcp_content.get_prompt(servers, config, params.get("name"), params.get("arguments", {}), call_upstream, pins, access, taint)
+		outcome = await mcp_content.get_prompt(servers, config, params.get("name"), params.get("arguments", {}), upstream, pins, access, taint)
 	else:
-		outcome = await mcp_content.read_resource(servers, config, params.get("uri"), call_upstream, pins, access, taint)
+		outcome = await mcp_content.read_resource(servers, config, params.get("uri"), upstream, pins, access, taint)
 	if outcome.taints_session and session is not None:
 		await mark_tainted(redis, session.session_id)  # before answering: the next request must already see it
 	outcome = replace(outcome, taint={

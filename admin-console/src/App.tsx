@@ -79,6 +79,7 @@ const BillingPage = lazy(() => import("./features/billing/BillingPage").then((m)
 const PlaygroundPage = lazy(() => import("./features/playground/PlaygroundPage").then((m) => ({ default: m.PlaygroundPage })));
 const PlatformPage = lazy(() => import("./features/platform/PlatformPage").then((m) => ({ default: m.PlatformPage })));
 const ProductHome = lazy(() => import("./features/platform/ProductHome").then((m) => ({ default: m.ProductHome })));
+const ConnectorsPage = lazy(() => import("./features/connectors/ConnectorsPage").then((m) => ({ default: m.ConnectorsPage })));
 const McpServersPage = lazy(() => import("./features/mcp/McpServersPage").then((m) => ({ default: m.McpServersPage })));
 
 export function App() {
@@ -173,6 +174,7 @@ export function App() {
             <Route path="model-registry" element={<ModelRegistryPage />} />
             <Route path="provider-health" element={<ProviderHealthPage />} />
             <Route path="mcp-servers" element={<McpServersPage />} />
+            <Route path="connectors" element={<ConnectorsPage />} />
             <Route path="experiments" element={<ExperimentsPage />} />
             <Route path="datasets" element={<DatasetsPage />} />
             <Route path="policy-plugins" element={<PolicyPluginsPage />} />
