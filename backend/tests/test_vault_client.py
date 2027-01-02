@@ -13,7 +13,8 @@ from app.config import settings
 from app.services import vault_client as vc
 from app.services.key_secrets import display_label, resolve_secret
 
-ORG, OTHER_ORG = uuid.uuid4(), uuid.uuid4()
+# Fixed: they are part of test names, which every parallel worker must collect alike.
+ORG, OTHER_ORG = uuid.UUID(int=1), uuid.UUID(int=2)
 SECRET = "sk-live-from-vault-123456"
 
 

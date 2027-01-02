@@ -5,7 +5,18 @@ from collections.abc import Generator
 import pytest
 from fastapi.testclient import TestClient
 
+from tests.parallel import create_worker_databases, use_worker_services
+
+use_worker_services()  # before the app is imported: its settings are read once
+
 from app.main import app
+
+
+def pytest_configure(config) -> None:
+	"""In a parallel run, the process that starts the workers makes their databases first."""
+	workers = getattr(config.option, "numprocesses", None)
+	if workers and not hasattr(config, "workerinput"):
+		create_worker_databases(workers)
 
 
 class FakeRedis:
