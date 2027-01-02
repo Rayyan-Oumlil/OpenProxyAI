@@ -54,6 +54,8 @@ def _cut(text: str) -> str:
 
 
 def _clean_text(text: str) -> tuple[str, bool]:
+	# Postgres takes neither a null nor half of a surrogate pair, and either would lose the whole record.
+	text = text.replace("\x00", "").encode("utf-8", "replace").decode()
 	# Redact first and cut after: cutting first could split a value at the boundary and leave half of it undetected.
 	cleaned = pii_detection.redact(text)
 	return _cut(cleaned), cleaned != text
