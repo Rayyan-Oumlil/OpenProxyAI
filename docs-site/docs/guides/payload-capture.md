@@ -41,6 +41,16 @@ While an agent works through tools, several requests share the same prompt. A co
 
 Only emails, SSNs and payment card numbers are masked. A password or API key that someone types, or that a reply repeats, is stored as written.
 
+## Chats the gateway only watched
+
+A chat that does not pass through the gateway as a model call, such as one read by your own network proxy, can be reported to `POST /v1/guard/chat-turn` with a gateway key:
+
+```json
+{"model": "claude-sonnet-4-5", "conversation_id": "c-1", "prompt": "what was typed", "reply": "what came back"}
+```
+
+It is checked and logged as a Claude plan call at no cost, with token counts estimated, and its text is kept under the same settings as above. Rules it breaks are recorded, and nothing is stopped: it has already happened.
+
 ## What is never stored
 
 - **Anything above the data-class ceiling.** Requests classified above `PAYLOAD_CAPTURE_MAX_DATA_CLASS` (an operator setting, default `internal`) are never kept, whatever the sample rate. A request that raised its own class to `confidential` or `secret`, by header or because it contained an SSN, is not kept.
