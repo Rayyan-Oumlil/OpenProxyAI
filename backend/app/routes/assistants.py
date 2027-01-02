@@ -276,6 +276,21 @@ async def templates() -> list[dict]:
 	return assistant_templates.TEMPLATES
 
 
+class ToolOut(BaseModel):
+	name: str
+	description: str
+	reads_only: bool
+
+
+@router.get("/tools", response_model=list[ToolOut], dependencies=ADMIN)
+async def available_tools(current_user: CurrentUser, db: AsyncSession = Depends(get_db), redis: Redis = Depends(get_redis)) -> list[ToolOut]:
+	"""The gateway tools that can be given to an assistant."""
+	gateway = await assistant_tools.open_gateway(db, redis, current_user.org_id, current_user.id)
+	found = await gateway.tools()
+	await db.commit()  # any tool definitions first seen now
+	return [ToolOut(name=t.name, description=t.description, reads_only=t.reads_only) for t in found]
+
+
 @router.get("/mine", response_model=list[Mine])
 async def mine(current_user: CurrentUser, db: AsyncSession = Depends(get_db)) -> list[Mine]:
 	"""The published assistants this person may talk to."""

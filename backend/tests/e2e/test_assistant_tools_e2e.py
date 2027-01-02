@@ -142,3 +142,12 @@ def test_a_job_waits_while_a_step_asks_to_write(client, make_tenant, remote):
 
 	done = current()
 	assert done["state"] == "done" and "A-1" in done["steps"][0]["output"] and len(remote) == 1
+
+
+def test_the_builder_is_told_which_tools_there_are(client, make_tenant, remote):
+	headers = admin_headers(client, make_tenant())
+	_connector(client, headers)
+
+	tools = {t["name"]: t["reads_only"] for t in client.get("/api/v1/assistants/tools", headers=headers).json()}
+
+	assert tools == {READ: True, WRITE: False}

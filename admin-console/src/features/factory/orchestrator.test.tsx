@@ -26,4 +26,24 @@ describe("orchestrator", () => {
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     await waitFor(() => expect(post).toHaveBeenCalledWith("/api/v1/orchestrations", { task: "Draft a reply.", budget_usd: 1, steps: [{ assistant_id: "a1", needs_approval: false }] }, "t"));
   });
+
+  it("sets a condition, retries and a hand-over, and retries a failed job", async () => {
+    serve({ "/api/v1/orchestrations": [{ ...run, state: "failed", error: "boom" }], "/api/v1/assistants": [{ id: "a1", name: "Reader", status: "published" }, { id: "a2", name: "Legal", status: "published" }] });
+    const post = vi.spyOn(apiClient, "post").mockResolvedValue({});
+    renderScreen(<OrchestratorPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Try the step again" }));
+    await waitFor(() => expect(post).toHaveBeenCalledWith("/api/v1/orchestrations/r1/retry", {}, "t"));
+
+    fireEvent.change(screen.getByLabelText("Task"), { target: { value: "x" } });
+    const add = await screen.findByLabelText("Add a step");
+    fireEvent.change(add, { target: { value: "a1" } });
+    fireEvent.change(add, { target: { value: "a1" } });
+    fireEvent.change(screen.getByLabelText("Condition of step 2"), { target: { value: "refund" } });
+    fireEvent.change(screen.getByLabelText("Retries of step 2"), { target: { value: "2" } });
+    fireEvent.click(screen.getByLabelText("Step 2 may hand to Legal"));
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    await waitFor(() =>
+      expect(post).toHaveBeenLastCalledWith("/api/v1/orchestrations", { task: "x", budget_usd: 1, steps: [{ assistant_id: "a1", needs_approval: false }, { assistant_id: "a1", needs_approval: false, when: "refund", retries: 2, delegate_to: ["a2"] }] }, "t"),
+    );
+  });
 });

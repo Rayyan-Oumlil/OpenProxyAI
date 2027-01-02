@@ -137,6 +137,7 @@ const GATEWAY: Product = {
         item("Channels", "/channels", Radio),
         item("Playground", "/playground", FlaskConical),
         item("Company chat", "/conversations", MessagesSquare),
+        item("Assistant chat", "/assistant-chat", Bot),
         item("Batch jobs", "/batch-jobs", Layers),
       ],
     },

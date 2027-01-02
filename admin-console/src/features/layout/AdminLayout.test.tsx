@@ -86,7 +86,7 @@ describe("AdminLayout on a wide screen", () => {
     expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual([
       "Users and roles", "Teams", "API keys", "Policy", "Policy as code", "Policy plugins",
       "Provider keys", "Model registry", "Provider health", "MCP servers", "Connectors", "Routing and caching",
-      "Channels", "Playground", "Company chat", "Batch jobs",
+      "Channels", "Playground", "Company chat", "Assistant chat", "Batch jobs",
     ]);
     for (const name of ["Access and rules", "Models and tools", "Use"])
       expect(within(nav).getByRole("heading", { name })).not.toBeNull();
