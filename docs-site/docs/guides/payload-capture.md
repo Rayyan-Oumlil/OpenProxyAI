@@ -39,7 +39,7 @@ Calls to `/v1/messages` are kept under the same settings, with less in them. A c
 
 While an agent works through tools, several requests share the same prompt. A coding session often contains numbers that look like card or ID numbers, which makes a call `confidential`: it is then kept only if the operator raised the ceiling.
 
-Only emails, SSNs and payment card numbers are masked. A password or API key that someone types, or that a reply repeats, is stored as written.
+Only emails, SSNs and payment card numbers are masked. Addresses that belong to nobody (`noreply@`, `git@`, `root@`, `ubuntu@`), the caller's own address, and numbers no card network issues are left as they are. A password or API key that someone types, or that a reply repeats, is stored as written.
 
 ## Chats the gateway only watched
 

@@ -15,6 +15,7 @@ from app.database import AsyncSessionLocal, set_session_org_id
 from app.models.api_key import ApiKey
 from app.models.user import User
 from app.services import key_networks
+from app.services.pii_detection import own_addresses
 from app.services.principal import Principal, current_principal
 from app.services.auth_service import validate_api_key, verify_access_token
 from app.utils.logging import request_id_ctx
@@ -98,6 +99,7 @@ async def get_current_user_from_api_key(
     current_principal.set(Principal(key_model.user_id, key_model.id, scope))
     if key_model.user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
+    own_addresses.set(frozenset({key_model.user.email.lower()}))
     await key_networks.seen(redis, key_model.org_id, key_model.id, get_real_ip(request))
     # For the request trace: when authentication ran, so the waterfall can start with it.
     request.state.auth_span = (began, time.perf_counter())

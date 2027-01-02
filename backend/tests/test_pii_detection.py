@@ -68,6 +68,38 @@ def test_a_card_next_to_an_identifier_is_still_found():
 	assert pii.entities("id 5198d484-b171-4c1a-9f00-2716aaf81af1 card 4111 1111 1111 1111") == ["payment_card"]
 
 
+@pytest.mark.parametrize("text", [
+	"ads/manager?act=120210000000000",  # an ad account number that passes the Luhn check
+	"blob-1798915075822.jpg",  # a millisecond timestamp
+	"thread-f:1809998887776665553",
+	r"scratchpad\claude\12345674-1234-1236\a",  # folder names, not grouped the way a card is written
+])
+def test_numbers_that_no_card_network_issues_are_not_cards(text):
+	assert pii.find(text) == []
+
+
+@pytest.mark.parametrize("card", ["4111 1111 1111 1111", "5555-5555-5555-4444", "2223003122003222", "3782 822463 10005", "6011111111111117", "3530111333300000", "36227206271667"])
+def test_cards_of_the_usual_networks_are_still_found(card):
+	assert pii.entities(f"card {card}") == ["payment_card"]
+
+
+@pytest.mark.parametrize("address", [
+	"noreply@anthropic.com", "123+ada@users.noreply.github.com", "git@github.com", "notifications@github.com", "mailer-daemon@mx.acme.io", "ubuntu@vps-1.vps.ovh.ca", "root@server.example.com",
+	"n+@pytest.fixture", "n-@router.get", "logo@2x.png",
+])
+def test_an_address_that_belongs_to_nobody_is_not_personal_data(address):
+	assert pii.find(f"see {address} there") == []
+
+
+def test_the_callers_own_address_is_not_a_finding_but_anyone_elses_is():
+	token = pii.own_addresses.set(frozenset({"ada@acme.io"}))
+	try:
+		assert pii.find("signed in as Ada@acme.io") == []
+		assert pii.entities("write to grace@acme.io") == ["email"]
+	finally:
+		pii.own_addresses.reset(token)
+
+
 def test_redaction_replaces_what_was_detected_and_nothing_else():
 	text = "Write to jane@example.com about ticket 1234 5678 9012 3456, SSN 123 45 6789, card 4111 1111 1111 1111."
 	assert pii.redact(text) == "Write to [REDACTED] about ticket 1234 5678 9012 3456, SSN [REDACTED], card [REDACTED]."

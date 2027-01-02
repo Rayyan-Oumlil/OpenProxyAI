@@ -14,6 +14,7 @@ and phone numbers.
 from __future__ import annotations
 
 import re
+from contextvars import ContextVar
 import unicodedata
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
@@ -34,9 +35,20 @@ ENTITY_NAMES: Final = {
 }
 
 _EMAIL = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+_NOBODY = {"noreply", "no-reply", "donotreply", "do-not-reply", "notifications", "mailer-daemon", "postmaster", "git", "root", "ubuntu", "ec2-user"}
+_FILE_ENDINGS = {"png", "jpg", "jpeg", "gif", "svg", "webp"}
+# The signed-in caller's own address, lower case: their client adds it to what it sends, so finding it says nothing.
+own_addresses: ContextVar[frozenset[str]] = ContextVar("own_addresses", default=frozenset())
 _SSN = re.compile(r"(?<!\d)(\d{3})([-. ])(\d{2})\2(\d{4})(?!\d)")  # one separator, used consistently
 _DIGIT_RUN = re.compile(r"(?<!\d)\d(?:[ -]?\d)*(?!\d)")
 _CARD_LENGTHS = range(13, 20)
+# What the card networks issue: Visa, Mastercard, American Express, Diners, JCB, then Discover and UnionPay. Without it,
+# one account number, timestamp or file name in ten passes the Luhn check and reads as a card.
+_CARD_NUMBER = re.compile(
+	r"4\d{12}(?:\d{3}){0,2}|(?:5[1-5]\d{2}|222[1-9]|22[3-9]\d|2[3-6]\d{2}|27[01]\d|2720)\d{12}|3[47]\d{13}"
+	r"|3(?:0[0-5]|[689]\d)\d{11}(?:\d{2,5})?|35(?:2[89]|[3-8]\d)\d{12,15}|(?:6011|65\d{2}|64[4-9]\d|62\d{2})\d{12,15}"
+)
+_CARD_GROUPS = {(4, 4, 4, 4), (4, 4, 4, 4, 3), (4, 6, 5), (4, 6, 4)}  # how a card is written with spaces or dashes
 # An identifier, not a number: its all-digit groups pass the Luhn check often enough to raise false alarms.
 _UUID = re.compile(r"(?<![0-9A-Fa-f])[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}(?![0-9A-Fa-f])")
 
@@ -85,7 +97,8 @@ def _card_hits(text: str) -> list[Hit]:
 				digits += groups[j][0]
 				if len(digits) > 19:
 					break
-				if len(digits) in _CARD_LENGTHS and luhn_valid(digits):
+				written = tuple(len(group) for group, _, _ in groups[i:j + 1])
+				if len(digits) in _CARD_LENGTHS and (len(written) == 1 or written in _CARD_GROUPS) and _CARD_NUMBER.fullmatch(digits) and luhn_valid(digits):
 					found = j
 			if found is None:
 				i += 1
@@ -96,9 +109,19 @@ def _card_hits(text: str) -> list[Hit]:
 	return [hit for hit in hits if not any(start <= hit.start and hit.end <= end for start, end in identifiers)]
 
 
+def _is_personal(address: str) -> bool:
+	"""Whether an address says something about someone: not a system's, not the caller's own, not code that looks like one."""
+	local, _, host = address.lower().rpartition("@")
+	return not (
+		local in _NOBODY or local.endswith(("+", "-"))  # "+@router.get" in a diff
+		or host.endswith("noreply.github.com") or host.rsplit(".", 1)[-1] in _FILE_ENDINGS  # "logo@2x.png"
+		or address.lower() in own_addresses.get()
+	)
+
+
 def find(text: str) -> list[Hit]:
 	"""Hits in ``text``, which must already be normalized, in the order they appear."""
-	hits = [Hit("email", m.start(), m.end()) for m in _EMAIL.finditer(text)]
+	hits = [Hit("email", m.start(), m.end()) for m in _EMAIL.finditer(text) if _is_personal(m.group())]
 	hits += [Hit("ssn", m.start(), m.end()) for m in _SSN.finditer(text) if _ssn_issuable(m.group(1), m.group(3), m.group(4))]
 	hits += _card_hits(text)
 	return sorted(hits, key=lambda h: h.start)
