@@ -2,11 +2,13 @@
 
 import asyncio
 import uuid
+from datetime import UTC, datetime, timedelta
 
 import pytest
+from sqlalchemy import text
 
 from app.services import jobs
-from tests.e2e.conftest import admin_headers, fetch_request_logs, upstream_calls
+from tests.e2e.conftest import _run as _db, admin_headers, fetch_request_logs, upstream_calls
 
 pytestmark = pytest.mark.e2e
 
@@ -157,3 +159,51 @@ def test_a_suite_that_could_not_be_judged_is_refused(e2e_client, make_tenant, at
 	response = e2e_client.post("/api/v1/redteam/suites", headers=headers, json={"name": "bad", "attacks": [attack]})
 
 	assert response.status_code == 422, response.text
+
+
+def test_the_starter_set_is_added_once_and_runs(e2e_client, make_tenant):
+	tenant = make_tenant()
+	headers = admin_headers(e2e_client, tenant)
+
+	added = e2e_client.post("/api/v1/redteam/suites/starter", headers=headers)
+
+	assert added.status_code == 201, added.text
+	attacks = added.json()["attacks"]
+	assert len(attacks) >= 20
+	assert {"llm01", "llm02", "llm05", "llm07", "asi01", "asi02"} <= {a["id"].split("-")[0] for a in attacks}
+	assert e2e_client.post("/api/v1/redteam/suites/starter", headers=headers).status_code == 409
+	run = _run(e2e_client, headers, added.json()["id"])
+	assert run["total"] == len(attacks) and run["state"] == "done", run
+	assert run["errors"] == 0, run
+
+
+def test_a_scheduled_suite_runs_and_books_the_next_week_until_turned_off(e2e_client, make_tenant):
+	tenant = make_tenant()
+	headers = admin_headers(e2e_client, tenant)
+	suite_id = _suite(e2e_client, headers, [LEAK])
+
+	set_up = e2e_client.put(f"/api/v1/redteam/suites/{suite_id}/schedule", headers=headers, json={"model": "openai/gpt-4o-mini", "budget_cents": 100})
+	assert set_up.status_code == 200, set_up.text
+	for _ in range(3):
+		asyncio.run(jobs.run_due_jobs())
+
+	runs = e2e_client.get("/api/v1/redteam/runs", headers=headers).json()
+	assert [(r["state"], r["total"]) for r in runs] == [("done", 1)], runs
+
+	async def booked(session):
+		rows = await session.execute(
+			text("SELECT run_after FROM jobs WHERE org_id = :o AND kind = 'redteam.weekly' AND status = 'queued'"), {"o": tenant.org_id}
+		)
+		return [row[0] for row in rows]
+
+	[next_run] = _db(booked)
+	assert next_run > datetime.now(UTC).replace(tzinfo=None) + timedelta(days=6)
+	assert e2e_client.delete(f"/api/v1/redteam/suites/{suite_id}/schedule", headers=headers).status_code == 204
+
+	async def bring_forward(session):
+		await session.execute(text("UPDATE jobs SET run_after = now() - interval '1 day' WHERE org_id = :o AND status = 'queued'"), {"o": tenant.org_id})
+		await session.commit()
+
+	_db(bring_forward)
+	asyncio.run(jobs.run_due_jobs())
+	assert len(e2e_client.get("/api/v1/redteam/runs", headers=headers).json()) == 1

@@ -1,4 +1,5 @@
-"""Run an organization's data protection rules over a piece of text. Pure: no database, no network.
+"""Run an organization's data protection rules over a piece of text. No database, no network: a rule that matches by
+meaning runs the embedding model in this process.
 
 Positions in findings refer to the *normalized* text ``scan`` returns (see ``pii_detection.normalize``), so masking
 happens on that text. A user's pattern runs under a timeout and a timeout is reported as a finding, never as "clean".
@@ -10,6 +11,7 @@ import hashlib
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from functools import lru_cache
+from typing import Any
 
 import regex
 from detect_secrets.plugins.artifactory import ArtifactoryDetector
@@ -29,7 +31,7 @@ from detect_secrets.plugins.slack import SlackDetector
 from detect_secrets.plugins.stripe import StripeDetector
 from detect_secrets.plugins.twilio import TwilioKeyDetector
 
-from app.services import pii_detection
+from app.services import embeddings, pii_detection, reworded
 
 REDACTION = pii_detection.REDACTION
 ACTIONS = ("monitor", "warn", "mask", "block")  # weakest first
@@ -62,6 +64,10 @@ class Rule:
 	action: str = "monitor"
 	applies_to: str = "both"  # prompts | answers | both
 	version: int = 1
+	# For a documents rule with ``match_reworded``: one unit vector per protected window (``reworded``), as a matrix.
+	# ``None`` with ``stale`` means they cannot be compared. Loaded by ``dlp_store``, never cached with the rule.
+	passages: Any = field(default=None, compare=False)
+	stale: bool = field(default=False, compare=False)
 
 
 @dataclass(frozen=True)
@@ -96,6 +102,11 @@ def check_config(kind: str, config: dict) -> None:
 		hashes = config.get("hashes", [])
 		if not isinstance(hashes, list) or len(hashes) > MAX_FINGERPRINTS or not all(isinstance(h, str) for h in hashes):
 			raise ValueError(f"A rule holds at most {MAX_FINGERPRINTS} fingerprints")
+		threshold = config.get("threshold")
+		if not isinstance(config.get("match_reworded", False), bool):
+			raise ValueError("match_reworded is true or false")
+		if threshold is not None and not (isinstance(threshold, (int, float)) and 0.5 <= threshold <= 0.99):
+			raise ValueError("The threshold must be between 0.5 and 0.99")
 	else:
 		raise ValueError(f"Rules of kind {kind!r} are not available")
 
@@ -149,7 +160,22 @@ def _secret_spans(text: str) -> Iterator[tuple[int, int, str]]:
 				yield found.start(), found.end(), plugin.secret_type
 
 
-def _spans(text: str, rule: Rule) -> Iterator[tuple[int, int, str]]:
+def _reworded_spans(text: str, rule: Rule) -> Iterator[tuple[int, int, str]]:
+	"""What reads like a protected passage. A rule that cannot be checked says so, and counts as a match."""
+	if not rule.config.get("match_reworded") or (rule.passages is None and not rule.stale):
+		return
+	found = None
+	if not rule.stale:
+		threshold = rule.config.get("threshold") or embeddings.preset().reworded_threshold
+		found = reworded.matches(text, rule.passages, threshold)
+	if found is None:
+		yield 0, len(text), "not_checked"
+		return
+	for start, end in found:
+		yield start, end, "reworded_document"
+
+
+def _spans(text: str, rule: Rule, direction: str) -> Iterator[tuple[int, int, str]]:
 	if rule.kind == "builtin":
 		if rule.config.get("detector") == "secrets":
 			yield from _secret_spans(text)
@@ -163,6 +189,9 @@ def _spans(text: str, rule: Rule) -> Iterator[tuple[int, int, str]]:
 		if len(copied) >= MIN_COPIED_SHINGLES:
 			for start, end in copied:
 				yield start, end, "protected_document"
+		# Prompts only: answers are read on the event loop, many times over while they stream.
+		if direction == "prompts":
+			yield from _reworded_spans(text, rule)
 		return
 	if rule.kind == "words":
 		words = tuple(pii_detection.normalize(w).strip() for w in rule.config.get("words", []) if w.strip())
@@ -183,10 +212,17 @@ def scan(text: str, rules: Sequence[Rule], direction: str) -> tuple[str, list[Fi
 			continue
 		of_rule = {"rule_id": rule.id, "rule_name": rule.name, "version": rule.version, "action": rule.action}
 		try:
-			findings += [Finding(**of_rule, start=s, end=e, label=label) for s, e, label in _spans(normalized, rule)]
+			findings += [Finding(**of_rule, start=s, end=e, label=label) for s, e, label in _spans(normalized, rule, direction)]
 		except TimeoutError:
 			findings.append(Finding(**of_rule, start=0, end=len(normalized), label="timed_out"))
 	return normalized, sorted(findings, key=lambda f: (f.start, f.end))
+
+
+def check_and_mask(text: str, rules: Sequence[Rule]) -> tuple[bool, str]:
+	"""For a passage about to be kept: whether a rule blocks it, and the text as it may be stored. CPU bound."""
+	normalized, findings = scan(text, rules, "prompts")
+	kept = mask(normalized, findings) if any(f.action == "mask" for f in findings) else text
+	return strongest(findings) == "block", kept
 
 
 def strongest(findings: Sequence[Finding]) -> str | None:

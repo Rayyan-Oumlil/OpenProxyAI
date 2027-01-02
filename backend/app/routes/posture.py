@@ -8,17 +8,15 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from redis.asyncio import Redis
 from sqlalchemy import func, select
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import CurrentUser, get_db, get_redis
-from app.models.asset_review import AssetReview
 from app.models.request_decision import RequestDecision
 from app.models.user import User
-from app.services import posture
+from app.services import inventory, posture
 from app.services.admin_audit_service import get_ip, log_admin_action
 
 AssetType = Literal["model", "agent", "mcp_server", "api_key"]
@@ -62,15 +60,26 @@ class AssetOut(BaseModel):
 	name: str
 	owner: str | None
 	review_by: date | None
+	purpose: str
+	risk_rating: str | None
+	risk_assessed: bool
+	validation_state: str
+	validated_by: str | None
+	validated_at: datetime | None
 
 
 class ReviewIn(BaseModel):
+	"""A field left out keeps what was recorded."""
+
 	model_config = ConfigDict(extra="forbid")
 
 	asset_type: AssetType
 	asset_id: uuid.UUID
-	review_by: date
-	owner_id: uuid.UUID | None = None  # the caller when left out
+	review_by: date | None = None
+	owner_id: uuid.UUID | None = None  # left out on a first save, the caller
+	purpose: str | None = Field(default=None, max_length=500)
+	risk_rating: Literal["low", "medium", "high"] | None = None
+	validation_state: Literal["not_validated", "in_validation", "validated", "rejected"] | None = None
 
 
 @router.get("/posture", response_model=Posture)
@@ -94,14 +103,7 @@ async def analytics(current_user: CurrentUser, db: AsyncSession = Depends(get_db
 
 @router.get("/governance/assets", response_model=list[AssetOut])
 async def list_assets(current_user: CurrentUser, db: AsyncSession = Depends(get_db)) -> list[AssetOut]:
-	org = current_user.org_id
-	reviews = {(r.asset_type, r.asset_id): r for r in await db.scalars(select(AssetReview).where(AssetReview.org_id == org))}
-	emails = dict((await db.execute(select(User.id, User.email).where(User.org_id == org))).all())
-	out = []
-	for asset in await posture.assets(db, org):
-		review = reviews.get((asset.asset_type, asset.asset_id))
-		out.append(AssetOut(**asdict(asset), owner=emails.get(review.owner_id) if review else None, review_by=review.review_by if review else None))
-	return out
+	return [AssetOut(**asdict(entry)) for entry in await inventory.entries(db, current_user.org_id)]
 
 
 @router.put("/governance/reviews", response_model=ReviewIn)
@@ -109,18 +111,13 @@ async def set_review(body: ReviewIn, request: Request, current_user: CurrentUser
 	org = current_user.org_id
 	if not any(a.asset_id == body.asset_id and a.asset_type == body.asset_type for a in await posture.assets(db, org)):
 		raise HTTPException(status_code=404, detail="Asset not found")
-	owner = body.owner_id or current_user.id
-	if not await db.scalar(select(User.id).where(User.id == owner, User.org_id == org)):
+	if body.owner_id and not await db.scalar(select(User.id).where(User.id == body.owner_id, User.org_id == org)):
 		raise HTTPException(status_code=404, detail="User not found")
-	values = {"owner_id": owner, "review_by": body.review_by, "updated_at": datetime.now(UTC).replace(tzinfo=None)}
-	await db.execute(
-		insert(AssetReview)
-		.values(id=uuid.uuid4(), org_id=org, asset_type=body.asset_type, asset_id=body.asset_id, **values)
-		.on_conflict_do_update(index_elements=["org_id", "asset_type", "asset_id"], set_=values)
-	)
+	owner = await inventory.save(db, org, current_user.id, body.asset_type, body.asset_id, body.model_dump(exclude_none=True))
+	changed = body.model_dump(mode="json", exclude_none=True, exclude={"asset_type", "asset_id"})
 	await log_admin_action(
 		db, org_id=org, actor_id=current_user.id, actor_email=current_user.email, action="asset_review.set", resource_type=body.asset_type,
-		resource_id=str(body.asset_id), after={"review_by": body.review_by.isoformat(), "owner_id": str(owner)}, ip_address=get_ip(request),
+		resource_id=str(body.asset_id), after={**changed, "owner_id": str(owner) if owner else None}, ip_address=get_ip(request),
 	)
 	await db.commit()
 	return body.model_copy(update={"owner_id": owner})

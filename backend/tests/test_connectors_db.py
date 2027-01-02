@@ -15,10 +15,11 @@ from app.database import SystemSessionLocal, org_scoped_session
 from app.main import app
 from app.models.connector import Connector
 from app.models.request_log import RequestLog
-from app.services.connectors import database, http
-from app.services.connectors.errors import ConnectorError
+from app.services.integration_hub import database, http
+from app.services.integration_hub.errors import ConnectorError
 from tests.db_helpers import Api, remove_seeded_logs  # noqa: F401  (an autouse fixture)
 from tests.fixtures.connector_documents import OPENAPI
+from tests.test_agent_identity_db import bearer, issue, make_agent
 from tests.test_mcp_pinning_db import _dispose_app_engines, pytestmark  # noqa: F401  (shared DB test setup)
 
 BASE = "/api/v1/connectors"
@@ -246,3 +247,25 @@ async def test_internal_databases_are_refused_unless_the_operator_allows_them(bu
 	with pytest.raises(ConnectorError, match="address"):
 		async with database.connect(database.Connection.from_settings(connection, connection["password"])):
 			pass
+
+
+@pytest.mark.parametrize("limit", ["attribute_rule", "credential_scope"])
+async def test_agent_rules_and_credential_scope_hold_for_connector_tools(tenants, remote, monkeypatch, limit):
+	async with Api(tenants.a, tenants.user_a) as api:
+		key, agent = await make_agent(api, monkeypatch)
+		assert (await api.http.post(BASE, json=orders())).status_code == 201
+		headers, narrowed = bearer(key), {}
+		if limit == "attribute_rule":
+			rule = {"id": "no-orders", "effect": "block", "agents": [agent], "tools": ["orders__get_*"]}
+			assert (await api.http.put("/api/v1/attribute-rules", json={"rules": [rule]})).status_code == 200
+		else:
+			narrowed = {"tools": ["orders__listOrders"]}
+			headers = bearer((await issue(api, key, **narrowed)).json()["token"])
+
+		listed = (await rpc(api, headers, "tools/list"))["result"]["tools"]
+		assert {t["name"] for t in listed} == {"orders__listOrders"}
+		refused = await rpc(api, headers, "tools/call", {"name": "orders__get_orders_id", "arguments": {"id": "1"}})
+		assert refused["error"]["data"]["reason_code"] == limit, refused
+		assert remote == []
+		allowed = await rpc(api, headers, "tools/call", {"name": "orders__listOrders", "arguments": {}})
+		assert allowed["result"]["isError"] is False and len(remote) == 1

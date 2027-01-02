@@ -21,8 +21,8 @@ from app.config import settings
 from app.dependencies import ProxyAuth, get_db, get_redis
 from app.middleware.cors import parse_origins
 from app.models.mcp_server import McpServer
-from app.services import agents
-from app.services.connectors import hub
+from app.services import access_check, agents, attribute_rules
+from app.services.integration_hub import hub
 from app.services.crypto_service import decrypt
 from app.services.mcp_audit import record_tool_call
 from app.services.mcp_client import call_upstream
@@ -207,6 +207,9 @@ async def _serve(
 	connectors, loaded = await hub.load(db, user.org_id)
 	servers = sorted([*servers, *connectors], key=lambda s: s.name)
 	upstream = hub.dispatcher(loaded, call_upstream)
+	who = await access_check.attributes(db, user, config.attribute_rules, getattr(api_key, "team_id", None))
+	narrowed = getattr(api_key, "scope", None)
+	config = replace(config, caller_rules=attribute_rules.applying(config.attribute_rules, who), caller_tools=narrowed.tools if narrowed else ())
 
 	caller = Caller(user_id=user.id, role=user.role, team_id=getattr(api_key, "team_id", None), api_key_id=api_key.id)
 	access = build_access(await load_grants(db, user.org_id), caller, scope, bundle)

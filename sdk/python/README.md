@@ -1,6 +1,6 @@
 # OpenProxyAI Python SDK
 
-The official Python SDK for [OpenProxyAI](https://openproxyai.com) — the enterprise LLM gateway for regulated industries.
+The official Python SDK for [OpenProxyAI](https://openproxyai.com/?utm_source=pypi&utm_medium=readme) — the enterprise LLM gateway for regulated industries.
 
 ## Installation
 
@@ -205,4 +205,4 @@ response.gateway.policy_reason # str | None — human-readable policy note
 
 ## Full Documentation
 
-[https://docs.openproxyai.com](https://docs.openproxyai.com)
+[https://docs.openproxyai.com](https://docs.openproxyai.com/?utm_source=pypi&utm_medium=readme)

@@ -1,6 +1,6 @@
 # OpenProxyAI TypeScript SDK
 
-The TypeScript and JavaScript client for [OpenProxyAI](https://openproxyai.com), an AI gateway you run in your own environment. Node 20.19 or newer.
+The TypeScript and JavaScript client for [OpenProxyAI](https://openproxyai.com/?utm_source=npm&utm_medium=readme), an AI gateway you run in your own environment. Node 20.19 or newer.
 
 ```ts
 import { OpenProxy } from 'openproxy-ai';
@@ -20,7 +20,7 @@ console.log(response.choices[0].message.content, response.gateway.costUsd);
 
 A policy block throws `PolicyViolationError`; its `.explanation` is one plain sentence you can show the person who asked.
 
-Streaming, errors and every endpoint: [documentation](https://docs.openproxyai.com/integrations/typescript-sdk).
+Streaming, errors and every endpoint: [documentation](https://docs.openproxyai.com/integrations/typescript-sdk?utm_source=npm&utm_medium=readme).
 
 ## Admin calls
 

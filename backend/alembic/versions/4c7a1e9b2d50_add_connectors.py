@@ -1,7 +1,7 @@
 """integration hub connectors and their versions (org-scoped, row-level security)
 
 Revision ID: 4c7a1e9b2d50
-Revises: 1a2b3c4d5e6f
+Revises: 3c1a7e5b9d22
 """
 
 from typing import Sequence, Union
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "4c7a1e9b2d50"
-down_revision: Union[str, None] = "1a2b3c4d5e6f"
+down_revision: Union[str, None] = "3c1a7e5b9d22"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

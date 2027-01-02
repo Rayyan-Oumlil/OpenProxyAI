@@ -9,8 +9,8 @@ import httpx
 import pytest
 
 from app.config import settings
-from app.services.connectors import database, http, openapi, wsdl
-from app.services.connectors.errors import ConnectorError
+from app.services.integration_hub import database, http, openapi, wsdl
+from app.services.integration_hub.errors import ConnectorError
 from app.services.mcp_client import McpUpstreamError
 from app.services.mcp_gateway import UpstreamServer, call_tool
 from app.services.policy_service import PolicyConfig

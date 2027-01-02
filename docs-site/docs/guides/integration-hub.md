@@ -5,7 +5,7 @@ description: Turn an OpenAPI file, a SOAP service or a PostgreSQL database into 
 
 # Integration Hub
 
-A **connector** makes a business system available to agents as tools on the [MCP gateway](/guides/mcp-gateway) (`POST /v1/mcp`). Each operation is one tool, named `<connector>__<operation>`, and gets the same controls as any MCP tool: organization policy, grants, bundles, trust rules, [tool rules](#rules-and-logs) and one audit row per call.
+A **connector** makes a business system available to agents as tools on the [MCP gateway](/guides/mcp-gateway) (`POST /v1/mcp`). Each operation is one tool, named `<connector>__<operation>`, and gets the same controls as any MCP tool: organization policy, grants, bundles, [attribute rules and credential scope](/security/agent-identities-and-policy), trust rules, [tool rules](#rules-and-logs) and one audit row per call.
 
 Open **Gateway → Connectors** in the console, or use `/api/v1/connectors`. Only admins can create or change connectors. When module limits are on, managing connectors needs the AI Factory module.
 

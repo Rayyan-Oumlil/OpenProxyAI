@@ -61,3 +61,15 @@ Three [compliance templates](/security/compliance-templates) set the guardrail f
 ## Viewing policy activity
 
 Policy hits are queryable at `/api/v1/analytics/policy` and exportable at `/api/v1/analytics/policy/export`.
+
+## Response checks
+
+With Response Guardrails on, three checks can clean an answer before it is returned. Each removes the dangerous part and keeps the rest, in any enforcement mode.
+
+| Policy value | Removes |
+|---|---|
+| `links` | Images and other elements loaded from another site, and links that carry a long query or fragment |
+| `hidden_text` | Tag characters, zero width characters and text direction overrides |
+| `active_html` | Scripts, frames, event handlers and `javascript:` addresses |
+
+Text inside code blocks is left alone. List sites in `response_link_hosts` to keep their links. The checks are pattern based: they do not judge whether an answer is true or harmful.

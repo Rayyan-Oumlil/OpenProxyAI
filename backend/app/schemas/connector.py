@@ -10,7 +10,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.schemas.mcp_server import ScanMode, ServerName
-from app.services.connectors.openapi import RESERVED_HEADERS
+from app.services.integration_hub.openapi import RESERVED_HEADERS
 
 Kind = Literal["openapi", "soap", "database"]
 MAX_DOCUMENT = 2 * 1024 * 1024

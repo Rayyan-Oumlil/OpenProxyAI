@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { afterSending, countVisit, day, decide, serviceFor, toEvents } from "./lib.js";
+import { addFindings, afterSending, countVisit, day, decide, serviceFor, toEvents, toFindings } from "./lib.js";
 
 const apps = [{ app: "chatgpt", hosts: ["chatgpt.com"], action: "warn" }];
 
@@ -27,4 +27,10 @@ test("a warning can be passed once, a block cannot", () => {
 	assert.equal(decide(apps[0], ["chatgpt"]), "allow");
 	assert.equal(decide({ app: "x", action: "block" }, ["x"]), "block");
 	assert.equal(decide(null, []), "allow");
+});
+
+test("a finding carries the rule, the service and the outcome, and nothing else", () => {
+	const waiting = addFindings([], "chatgpt", [{ id: "r1", outcome: "stopped", name: "Names", text: "secret" }], () => "id-1");
+	assert.deepEqual(toFindings([{ ...waiting[0], extra: "x" }]), [{ id: "id-1", app: "chatgpt", rule_id: "r1", outcome: "stopped" }]);
+	assert.equal(addFindings(Array(600).fill({}), "a", [], () => "").length, 500);
 });

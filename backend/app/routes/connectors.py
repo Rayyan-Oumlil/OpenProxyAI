@@ -25,8 +25,8 @@ from app.schemas.connector import (
 	VersionOut,
 )
 from app.services.admin_audit_service import get_ip, log_admin_action
-from app.services.connectors import database, http, hub, openapi, templates, wsdl
-from app.services.connectors.errors import ConnectorError
+from app.services.integration_hub import database, http, hub, openapi, templates, wsdl
+from app.services.integration_hub.errors import ConnectorError
 from app.services.crypto_service import encrypt
 from app.utils.ssrf import resolve_safe_url
 

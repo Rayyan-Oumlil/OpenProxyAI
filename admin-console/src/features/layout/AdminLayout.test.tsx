@@ -84,7 +84,7 @@ describe("AdminLayout on a wide screen", () => {
     renderLayout("/api-keys");
     const nav = screen.getByRole("navigation", { name: "Main" });
     expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual([
-      "Users and roles", "Teams", "API keys", "Policy", "Policy plugins",
+      "Users and roles", "Teams", "API keys", "Policy", "Policy as code", "Policy plugins",
       "Provider keys", "Model registry", "Provider health", "MCP servers", "Connectors", "Routing and caching",
       "Channels", "Playground", "Company chat", "Batch jobs",
     ]);

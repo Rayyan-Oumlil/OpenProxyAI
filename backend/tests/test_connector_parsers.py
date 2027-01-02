@@ -6,8 +6,8 @@ import json
 
 import pytest
 
-from app.services.connectors import openapi, templates, wsdl
-from app.services.connectors.errors import ConnectorError
+from app.services.integration_hub import openapi, templates, wsdl
+from app.services.integration_hub.errors import ConnectorError
 from tests.fixtures.connector_documents import OPENAPI, WSDL
 
 

@@ -22,10 +22,11 @@ export type DlpRule = {
   id: string;
   name: string;
   kind: "words" | "regex" | "builtin" | "documents";
-  config: { words?: string[]; pattern?: string; detector?: "pii" | "secrets"; documents?: string[] };
+  config: { words?: string[]; pattern?: string; detector?: "pii" | "secrets"; documents?: string[]; match_reworded?: boolean; reworded_documents?: string[] };
   applies_to: keyof typeof DIRECTIONS;
   action: keyof typeof ACTIONS;
   enabled: boolean;
+  in_browser?: boolean;
 };
 
 function covers({ kind, config }: DlpRule): string {
@@ -33,7 +34,8 @@ function covers({ kind, config }: DlpRule): string {
   if (kind === "regex") return `Pattern ${config.pattern}`;
   if (kind === "documents") {
     const count = config.documents?.length ?? 0;
-    return `${count} protected ${count === 1 ? "document" : "documents"}`;
+    const exact = `${count} protected ${count === 1 ? "document" : "documents"}`;
+    return config.match_reworded ? `${exact}, ${config.reworded_documents?.length ?? 0} also matched when reworded` : exact;
   }
   return KINDS[config.detector ?? "pii"];
 }
@@ -67,10 +69,15 @@ function NewRule({ onSaved }: { onSaved: () => void }) {
   const [value, setValue] = useState("");
   const [action, setAction] = useState<DlpRule["action"]>("monitor");
   const [appliesTo, setAppliesTo] = useState<DlpRule["applies_to"]>("prompts");
+  const [reworded, setReworded] = useState(false);
   const needsValue = kind === "words" || kind === "regex";
 
   const save = useMutation({
-    mutationFn: () => apiClient.post(DLP_RULES_PATH, { name: name.trim(), ...ruleBody(kind, value), action, applies_to: appliesTo }, token!),
+    mutationFn: () => {
+      const rule = ruleBody(kind, value);
+      const config = kind === "documents" && reworded ? { match_reworded: true } : rule.config;
+      return apiClient.post(DLP_RULES_PATH, { name: name.trim(), ...rule, config, action, applies_to: appliesTo }, token!);
+    },
     onSuccess: () => {
       setName("");
       setValue("");
@@ -96,6 +103,12 @@ function NewRule({ onSaved }: { onSaved: () => void }) {
           <input value={value} required onChange={(e) => setValue(e.target.value)} />
         </label>
       ) : null}
+      {kind === "documents" ? (
+        <label className="check-row">
+          <input type="checkbox" checked={reworded} onChange={(e) => setReworded(e.target.checked)} />
+          Also catch reworded copies in prompts
+        </label>
+      ) : null}
       <Choice label="Then" value={action} options={ACTIONS} onChange={(v) => setAction(v as DlpRule["action"])} />
       <Choice label="In" value={appliesTo} options={DIRECTIONS} onChange={(v) => setAppliesTo(v as DlpRule["applies_to"])} />
       <button type="submit" disabled={save.isPending}>
@@ -116,13 +129,22 @@ export function CustomRules() {
   const refresh = () => void client.invalidateQueries({ queryKey: ["api", DLP_RULES_PATH] });
   const failed = (error: Error) => toast.error(error.message);
   const toggle = useMutation({ mutationFn: (rule: DlpRule) => apiClient.patch(`${DLP_RULES_PATH}/${rule.id}`, { enabled: !rule.enabled }, token!), onSuccess: refresh, onError: failed });
+  const rewording = useMutation({
+    mutationFn: (rule: DlpRule) => apiClient.patch(`${DLP_RULES_PATH}/${rule.id}`, { config: { match_reworded: !rule.config.match_reworded } }, token!),
+    onSuccess: refresh,
+    onError: failed,
+  });
+  const browser = useMutation({ mutationFn: (rule: DlpRule) => apiClient.patch(`${DLP_RULES_PATH}/${rule.id}`, { in_browser: !rule.in_browser }, token!), onSuccess: refresh, onError: failed });
   const remove = useMutation({ mutationFn: (id: string) => apiClient.del(`${DLP_RULES_PATH}/${id}`, token!), onSuccess: refresh, onError: failed });
   const upload = useMutation({
     mutationFn: async ({ id, file, to }: { id: string; file: File; to: "list" | "documents" }) => {
       const form = new FormData();
       form.append("file", file);
       const response = await apiFetch(`${DLP_RULES_PATH}/${id}/${to}`, { method: "POST", body: form, headers: { Authorization: `Bearer ${token}` } });
-      if (!response.ok) throw new Error(response.status === 413 ? "The file must be 1 MB or smaller" : "Could not read that file");
+      if (!response.ok) {
+        const answer = (await response.json().catch(() => null)) as { detail?: { detail?: string } } | null;
+        throw new Error(answer?.detail?.detail ?? "Could not read that file");
+      }
     },
     onSuccess: refresh,
     onError: failed,
@@ -138,6 +160,7 @@ export function CustomRules() {
     { key: "covers", header: "Looks for", cell: covers },
     { key: "direction", header: "In", cell: (r) => DIRECTIONS[r.applies_to] },
     { key: "action", header: "Action", cell: (r) => (r.enabled ? ACTIONS[r.action] : "Off") },
+    { key: "browser", header: "In the browser", cell: (r) => (r.in_browser ? "Checked" : "No") },
     {
       key: "change",
       header: "Change",
@@ -160,11 +183,16 @@ export function CustomRules() {
             </label>
           ) : null}
           {r.kind === "documents" ? (
+            <button type="button" className="btn-link" aria-label={`${r.config.match_reworded ? "Stop" : "Start"} matching reworded copies for ${r.name}`} onClick={() => rewording.mutate(r)}>
+              {r.config.match_reworded ? "Exact copies only" : "Match reworded too"}
+            </button>
+          ) : null}
+          {r.kind === "documents" ? (
             <label className="btn-link">
               Add document
               <input
                 type="file"
-                accept=".txt,.md,.csv,text/*"
+                accept=".txt,.md,.csv,.pdf,.docx,text/*"
                 hidden
                 aria-label={`Add a document to ${r.name}`}
                 onChange={(e) => {
@@ -174,6 +202,11 @@ export function CustomRules() {
                 }}
               />
             </label>
+          ) : null}
+          {r.applies_to !== "answers" && r.kind !== "documents" ? (
+            <button type="button" className="btn-link" aria-label={r.in_browser ? `Stop checking ${r.name} in the browser` : `Check ${r.name} in the browser`} onClick={() => browser.mutate(r)}>
+              {r.in_browser ? "Stop in browser" : "Check in browser"}
+            </button>
           ) : null}
           <button type="button" className="btn-link" aria-label={`Turn ${r.enabled ? "off" : "on"} ${r.name}`} onClick={() => toggle.mutate(r)}>
             {r.enabled ? "Turn off" : "Turn on"}
@@ -192,6 +225,7 @@ export function CustomRules() {
         <NewRule onSaved={refresh} />
       </Panel>
       <Panel title="Your rules" flush>
+        <p className="trace-note">A rule checked in the browser is copied, with its words or pattern, to every computer that has the extension.</p>
         <SearchTable
           caption="Your rules"
           noun="rules"

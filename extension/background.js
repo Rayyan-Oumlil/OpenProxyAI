@@ -1,10 +1,11 @@
-// Counts visits to the AI services in the organization's policy, and applies its rules. It reads no page.
-import { afterSending, countVisit, day, decide, serviceFor, toEvents } from "./lib.js";
+// Counts visits to the AI services in the organization's policy, applies its rules, and reports which text rule matched.
+// What it sends is listed in README.md. Typed text never reaches this file.
+import { addFindings, afterSending, countVisit, day, decide, serviceFor, toEvents, toFindings } from "./lib.js";
 
 const SYNC = "sync";
 
 async function read() {
-	return { apps: [], counts: {}, ...(await chrome.storage.local.get(null)) };
+	return { apps: [], counts: {}, findings: [], ...(await chrome.storage.local.get(null)) };
 }
 
 async function call(state, path, init = {}) {
@@ -20,7 +21,20 @@ async function sync() {
 	// Offline, or the server refusing: the last policy stays in force and the counts wait.
 	try {
 		const policy = await call(state, "/policy", state.etag ? { headers: { "If-None-Match": state.etag } } : {});
-		if (policy.ok) await chrome.storage.local.set({ apps: (await policy.json()).apps, etag: policy.headers.get("etag") });
+		if (policy.ok) {
+			const { apps, text_rules = [] } = await policy.json();
+			await chrome.storage.local.set({ apps, text_rules, etag: policy.headers.get("etag") });
+		}
+
+		const findings = toFindings(state.findings).slice(0, 100);
+		if (findings.length) {
+			const sent = await call(state, "/findings", { method: "POST", body: JSON.stringify({ findings }) });
+			// A rule removed since is refused by the server: those findings are dropped, not retried for ever.
+			if (sent.ok || sent.status === 422) {
+				const done = new Set(findings.map((f) => f.id));
+				await chrome.storage.local.set({ findings: (await read()).findings.filter((f) => !done.has(f.id)) });
+			}
+		}
 
 		const events = toEvents(state.counts);
 		if (events.length) {
@@ -30,6 +44,17 @@ async function sync() {
 	} catch (error) {
 		console.warn("could not reach the server", error);
 	}
+}
+
+// One at a time, so two tabs do not overwrite each other's findings.
+let recording = Promise.resolve();
+function record({ app, rules }) {
+	recording = recording.then(async () => {
+		const { findings } = await read();
+		await chrome.storage.local.set({ findings: addFindings(findings, app, rules, () => crypto.randomUUID()) });
+		await sync();
+	});
+	return recording;
 }
 
 chrome.tabs.onUpdated.addListener(async (tabId, change) => {
@@ -53,4 +78,5 @@ chrome.runtime.onInstalled.addListener(() => chrome.alarms.create(SYNC, { period
 chrome.runtime.onStartup.addListener(sync);
 chrome.runtime.onMessage.addListener((message) => {
 	if (message === SYNC) sync();
+	if (message?.type === "findings") record(message);
 });

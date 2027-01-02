@@ -18,8 +18,7 @@ from app.models.webhook_delivery import WebhookDelivery
 from app.modules import enabled_modules
 from app.schemas.logs import Page
 from app.schemas.organization import OrganizationResponse, OrganizationUpdateRequest
-from app.services import pii_detection, presidio_service
-from app.services.routing_service import load_candidates
+from app.services import policy_change
 from app.schemas.policy import ApplyTemplateRequest, PolicyConfigRequest, PolicyConfigResponse, TemplateListItem
 from app.schemas.webhook import (
     WebhookConfigRequest,
@@ -221,35 +220,7 @@ async def update_policy_config(
 			updates[key] = {k: v for k, v in updates[key].items() if v is not None}
 	current = await policy_store.load(current_user.org_id, db, redis)
 
-	if updates.get("routing_mode") == "enforce" and current.routing_mode != "enforce":
-		# Switching to enforce with an empty registry would refuse every request. log_only exists to preview first.
-		# Only the switch is checked: the console sends every field on each save, so staying in enforce must not
-		# make an unrelated change fail because the registry was emptied since.
-		if not any(c.enabled and c.key_id is not None and c.key_active for c in await load_candidates(db, current_user.org_id)):
-			raise HTTPException(
-				status_code=status.HTTP_409_CONFLICT,
-				detail={
-					"error": "empty_registry",
-					"detail": "Register at least one enabled model with an active provider key before enforcing routing (use log_only to preview).",
-				},
-			)
-
-	# Enforce plan gate: pii_detection requires a plan that supports it
-	if updates.get("pii_detection_enabled") is True:
-		org = await db.get(Organization, current_user.org_id)
-		assert_plan_allows(org, "pii_detection")
-
-	if updates.get("pii_entities") is not None and not presidio_service.is_enabled():
-		rejected = pii_detection.rejected_names(updates["pii_entities"], current.pii_entities)
-		if rejected:
-			raise HTTPException(
-				status_code=422,
-				detail={
-					"error": "unsupported_pii_entities",
-					"detail": f"The built-in PII detector cannot find: {', '.join(rejected)}. "
-					"Use EMAIL_ADDRESS, US_SSN or CREDIT_CARD (an empty list means all three), or install Presidio.",
-				},
-			)
+	await policy_change.check(db, current_user.org_id, current, updates)
 
 	before_data = current.to_dict()
 

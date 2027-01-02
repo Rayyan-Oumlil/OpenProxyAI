@@ -14,6 +14,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import AsyncSessionLocal, set_session_org_id
 from app.models.api_key import ApiKey
 from app.models.user import User
+from app.services import key_networks
+from app.services.principal import Principal, current_principal
 from app.services.auth_service import validate_api_key, verify_access_token
 from app.utils.logging import request_id_ctx
 
@@ -60,6 +62,11 @@ async def get_current_user_from_jwt(
     return user
 
 
+# The only places a short-lived credential works. Anything that could outlive it (batches, files, enrolment) is not here.
+_CREDENTIAL_PATHS = ("/v1/chat/completions", "/v1/messages", "/v1/embeddings", "/v1/rerank", "/v1/images", "/v1/audio",
+    "/v1/responses", "/v1/moderations", "/v1/models", "/v1/mcp")
+
+
 async def get_current_user_from_api_key(
     request: Request,
     authorization: str | None = Header(default=None, alias="Authorization"),
@@ -79,9 +86,19 @@ async def get_current_user_from_api_key(
     if not credential.startswith("opai_"):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
 
-    key_model = await validate_api_key(db=db, redis=redis, api_key=credential)
+    exchanging = request.url.path == "/v1/agent-credentials"
+    key_model = await validate_api_key(db=db, redis=redis, api_key=credential, exchanging=exchanging)
+    scope = key_model.scope
+    if scope is not None:
+        path = request.url.path
+        if not any(path == p or path.startswith(p + "/") for p in _CREDENTIAL_PATHS):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="A short-lived credential cannot be used here.")
+        if not path.startswith("/v1/mcp") and path != "/v1/models" and "proxy:llm" not in key_model.permissions:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This credential cannot call models.")
+    current_principal.set(Principal(key_model.user_id, key_model.id, scope))
     if key_model.user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
+    await key_networks.seen(redis, key_model.org_id, key_model.id, get_real_ip(request))
     # For the request trace: when authentication ran, so the waterfall can start with it.
     request.state.auth_span = (began, time.perf_counter())
     return key_model.user, key_model

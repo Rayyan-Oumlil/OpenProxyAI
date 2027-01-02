@@ -1,6 +1,7 @@
 """Answering as a published assistant: find the passages that match, then ask the model through the gateway.
 
-Search is Postgres full text on the words of the question. Nothing is sent to an embedding model.
+Search is in ``retrieval``: by the words of the question, and by meaning when embeddings are on. Only passages the
+person asking may read are looked at.
 """
 
 from __future__ import annotations
@@ -8,25 +9,34 @@ from __future__ import annotations
 import re
 import uuid
 
-from sqlalchemy import func, select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.assistant import Assistant, AssistantChunk
 from app.models.intelligence import UserContext
-from app.services import model_runner
+from app.models.knowledge_source import SourceDocument
+from app.models.team import team_members
+from app.services import model_runner, retrieval
 from app.services.policy_service import policy_store
 
 CHUNK_CHARS = 1500
-PASSAGES = 4
-MAX_QUERY_WORDS = 40
-MIN_WORD = 4  # shorter words are mostly grammar, and would match everything
+BREAKS = ("\n", ". ", " ")  # where a paragraph that is too long is cut, best first
+
+
+def _cut(paragraph: str) -> int:
+	"""Where to end a piece: after the last line, sentence or word that fits in its second half."""
+	for mark in BREAKS:
+		at = paragraph.rfind(mark, CHUNK_CHARS // 2, CHUNK_CHARS)
+		if at >= 0:
+			return at + len(mark)
+	return CHUNK_CHARS
 
 
 def split(text: str) -> list[str]:
 	"""Paragraphs packed into pieces of at most ``CHUNK_CHARS``."""
 	pieces: list[str] = []
 	current = ""
-	for paragraph in (p.strip() for p in re.split(r"\n\s*\n", text)):
+	for paragraph in (p.strip() for p in re.split(r"\n\s*\n|\f", text)):
 		if not paragraph:
 			continue
 		if current and len(current) + len(paragraph) + 2 > CHUNK_CHARS:
@@ -34,24 +44,10 @@ def split(text: str) -> list[str]:
 			current = ""
 		current = f"{current}\n\n{paragraph}" if current else paragraph
 		while len(current) > CHUNK_CHARS:
-			pieces.append(current[:CHUNK_CHARS])
-			current = current[CHUNK_CHARS:]
+			cut = _cut(current)
+			pieces.append(current[:cut].rstrip())
+			current = current[cut:].lstrip()
 	return [*pieces, current] if current else pieces
-
-
-async def passages(db: AsyncSession, assistant_id: uuid.UUID, question: str) -> list[AssistantChunk]:
-	words = list(dict.fromkeys(w for w in re.findall(r"\w+", question.lower()) if len(w) >= MIN_WORD))[:MAX_QUERY_WORDS]
-	if not words:
-		return []
-	query = func.to_tsquery("simple", " | ".join(words))
-	vector = func.to_tsvector("simple", AssistantChunk.text)
-	rows = await db.scalars(
-		select(AssistantChunk)
-		.where(AssistantChunk.assistant_id == assistant_id, vector.op("@@")(query))
-		.order_by(func.ts_rank(vector, query).desc(), AssistantChunk.document, AssistantChunk.position)
-		.limit(PASSAGES)
-	)
-	return list(rows.all())
 
 
 def prompt(instructions: str, found: list[AssistantChunk]) -> str:
@@ -72,11 +68,18 @@ async def _about_the_reader(db: AsyncSession, org_id: uuid.UUID, user_id: uuid.U
 	return "\n\nAbout the reader, in their own words:\n" + "\n".join(said) if said else ""
 
 
+async def teams_of(db: AsyncSession, user_id: uuid.UUID) -> set[str]:
+	return {str(t) for t in await db.scalars(select(team_members.c.team_id).where(team_members.c.user_id == user_id))}
+
+
 async def answer(
 	db: AsyncSession, redis, org_id: uuid.UUID, user_id: uuid.UUID, assistant: Assistant, snapshot: dict, messages: list[dict],
 ) -> tuple[model_runner.RunOutcome, list[str]]:
 	"""One turn through the gateway: the organization's policy, routing, budget and logs apply."""
-	found = await passages(db, assistant.id, messages[-1]["content"])
+	sources = [uuid.UUID(s) for s in snapshot.get("source_ids", [])]
+	from_sources = select(SourceDocument.id).where(SourceDocument.source_id.in_(sources), SourceDocument.status == "indexed")
+	within = or_(AssistantChunk.assistant_id == assistant.id, AssistantChunk.source_document_id.in_(from_sources))
+	found = await retrieval.passages(db, within, messages[-1]["content"], await teams_of(db, user_id))
 	outcome = await model_runner.run_prompt(
 		db=db, redis=redis, org_id=org_id, user_id=user_id, model=snapshot["model"], source="assistant",
 		messages=[{"role": "system", "content": prompt(snapshot["instructions"], found) + await _about_the_reader(db, org_id, user_id)}, *messages],

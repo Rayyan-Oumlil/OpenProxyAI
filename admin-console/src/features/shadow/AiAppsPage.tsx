@@ -26,7 +26,7 @@ export function AiAppsPage() {
     <section className="page-wrap">
       <PageHeader
         title="AI apps"
-        description="The AI services people visit, from the browser extension. Names and counts only, kept for 90 days."
+        description="The AI services and editor tools people use, from the browser and VS Code extensions. Names and counts only, kept for 90 days."
         actions={
           <Link to="/access-rules" className="btn-link btn-link--primary">
             Access rules
