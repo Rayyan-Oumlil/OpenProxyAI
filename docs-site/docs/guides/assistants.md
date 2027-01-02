@@ -13,7 +13,7 @@ The console asks three things in turn: what it does, what it can use, and who ca
 
 ## Tools and approvals
 
-An assistant can call the tools of your [connectors](/guides/integration-hub) and [MCP servers](/guides/mcp-gateway). Organization policy, grants, attribute rules, tool rules, pinning and scanning apply to each call, as they do for an agent, and each call is in the request log.
+An assistant can call the tools of your [connectors](/guides/integration-hub) and [MCP servers](/guides/mcp-gateway). Organization policy, grants, attribute rules, pinning and scanning apply to each call, as they do for an agent, and each call is in the request log. [Tool rules](/guides/integration-hub#rules-and-logs) apply to connector calls, not to MCP server calls.
 
 For every tool you choose whether **an administrator approves each call**. It is on by default for everything except a connector's read operations. An MCP server's own claim that a tool only reads is not trusted.
 
