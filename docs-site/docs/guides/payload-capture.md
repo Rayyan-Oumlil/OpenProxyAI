@@ -35,7 +35,7 @@ For each sampled request: the messages (role and text only), the answer, and a `
 Calls to `/v1/messages` are kept under the same settings, with less in them. A coding agent sends its whole history on every call, with the files it read inside, so only this is stored:
 
 - **What the person typed last.** Earlier turns, tool results and the notes the agent adds on its own are left out. An attachment is named (`[image]`), not kept.
-- **The words of the reply**, as the caller received them: masked if the answer was masked. Thinking and tool arguments are left out.
+- **The words of the reply**, as the caller received them: masked if the answer was masked. Thinking and tool arguments are left out; tools the reply called are listed by name, such as `[used Bash]`.
 
 While an agent works through tools, several requests share the same prompt. A coding session often contains numbers that look like card or ID numbers, which makes a call `confidential`: it is then kept only if the operator raised the ceiling.
 

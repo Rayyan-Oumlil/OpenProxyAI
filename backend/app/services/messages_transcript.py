@@ -28,13 +28,16 @@ def prompt(request: dict[str, Any]) -> str:
 	return next((text for text in sent if text), "")
 
 
-def _words(blocks: dict[int, tuple[str, str]]) -> str:
-	return "\n".join(said for _, (kind, said) in sorted(blocks.items()) if kind == "text" and said)
+def _reply(blocks: dict[int, tuple[str, str]], calls: list[tuple[str, str]]) -> str:
+	"""The words, then the names of the tools called: a reply with no words still says what it did."""
+	words = [said for _, (kind, said) in sorted(blocks.items()) if kind == "text" and said]
+	used = [f"[used {', '.join(name for name, _arguments in calls)}]"] if calls else []
+	return "\n".join(words + used)
 
 
 def reply_of_stream(events: list[dict[str, Any]]) -> str:
-	return _words(shape.blocks_of_stream(events))
+	return _reply(shape.blocks_of_stream(events), shape.calls_of_stream(events))
 
 
 def reply_of_body(body: dict[str, Any]) -> str:
-	return _words(shape.blocks_of_body(body))
+	return _reply(shape.blocks_of_body(body), shape.calls_of_body(body))
