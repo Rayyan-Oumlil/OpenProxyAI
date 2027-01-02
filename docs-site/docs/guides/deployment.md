@@ -172,6 +172,8 @@ helm uninstall openproxy
 
 Uninstalling does not delete PersistentVolumeClaims; remove them yourself if you used any.
 
+Before any upgrade, follow [Back up, restore and upgrade](/guides/backup-and-upgrade): `helm rollback` does not undo database migrations.
+
 ## Production checklist
 
 - [ ] `APP_ENV=production` and a random `SECRET_KEY` of 32 or more characters, stored in a Secret and backed up. Losing it loses stored provider keys.
