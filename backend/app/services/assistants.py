@@ -74,6 +74,10 @@ async def _about_the_reader(db: AsyncSession, org_id: uuid.UUID, user_id: uuid.U
 	return "\n\nAbout the reader, in their own words:\n" + "\n".join(said) if said else ""
 
 
+def in_audience(mine: set[str], team_ids: list[str]) -> bool:
+	return not team_ids or not mine.isdisjoint(team_ids)
+
+
 async def teams_of(db: AsyncSession, user_id: uuid.UUID) -> set[str]:
 	return {str(t) for t in await db.scalars(select(team_members.c.team_id).where(team_members.c.user_id == user_id))}
 

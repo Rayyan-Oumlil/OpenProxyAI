@@ -19,7 +19,7 @@ from app.models.knowledge_source import KnowledgeSource
 from app.models.team import Team
 from app.routes.uploads import read_upload
 from app.services import assistants as service
-from app.services import assistant_memory, assistant_release, assistant_tools, dlp_engine, dlp_store, embeddings, prompt_gate, retrieval
+from app.services import assistant_memory, assistant_release, assistant_templates, assistant_tools, dlp_engine, dlp_store, embeddings, prompt_gate, retrieval
 from app.services.admin_audit_service import get_ip, log_admin_action
 from app.services.policy_service import policy_store
 from app.services.prompt_injection_service import injection_detector
@@ -131,6 +131,7 @@ class DocumentAccess(BaseModel):
 class Mine(BaseModel):
 	id: uuid.UUID
 	name: str
+	memory: bool
 
 
 class Note(BaseModel):
@@ -270,8 +271,9 @@ async def list_all(current_user: CurrentUser, db: AsyncSession = Depends(get_db)
 	return [await _out(db, row) for row in rows.all()]
 
 
-def _in_audience(mine: set[str], team_ids: list[str]) -> bool:
-	return not team_ids or not mine.isdisjoint(team_ids)
+@router.get("/templates", dependencies=ADMIN)
+async def templates() -> list[dict]:
+	return assistant_templates.TEMPLATES
 
 
 @router.get("/mine", response_model=list[Mine])
@@ -283,7 +285,7 @@ async def mine(current_user: CurrentUser, db: AsyncSession = Depends(get_db)) ->
 		.where(Assistant.org_id == current_user.org_id, Assistant.status == "published").order_by(Assistant.name)
 	)
 	teams = await service.teams_of(db, current_user.id)
-	return [Mine(id=a.id, name=a.name) for a, v in rows if _in_audience(teams, v.snapshot["team_ids"])]
+	return [Mine(id=a.id, name=a.name, memory=bool(v.snapshot.get("memory"))) for a, v in rows if service.in_audience(teams, v.snapshot["team_ids"])]
 
 
 @router.patch("/{assistant_id}", response_model=AssistantOut, dependencies=ADMIN)
@@ -527,7 +529,7 @@ async def chat(
 		live = await _live(db, assistant)
 		if live is None or assistant.status != "published":
 			raise HTTPException(status_code=409, detail={"error": "not_published", "detail": "This assistant is not published."})
-		if not _in_audience(await service.teams_of(db, current_user.id), live.snapshot["team_ids"]):
+		if not service.in_audience(await service.teams_of(db, current_user.id), live.snapshot["team_ids"]):
 			raise HTTPException(status_code=403, detail={"error": "not_for_you", "detail": "This assistant is for another team."})
 	reply = await service.answer(db, redis, current_user.org_id, current_user.id, assistant, live.snapshot, [m.model_dump() for m in body.messages])
 	if reply.error:
@@ -561,7 +563,7 @@ async def _remembering(db: AsyncSession, current_user: CurrentUser, assistant_id
 	"""The assistant, if this person may talk to it."""
 	assistant = await _found(db, current_user.org_id, assistant_id)
 	live = await _live(db, assistant)
-	if live is None or not _in_audience(await service.teams_of(db, current_user.id), live.snapshot["team_ids"]):
+	if live is None or not service.in_audience(await service.teams_of(db, current_user.id), live.snapshot["team_ids"]):
 		raise HTTPException(status_code=404, detail="Assistant not found")
 	return assistant
 
