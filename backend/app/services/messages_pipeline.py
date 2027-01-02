@@ -53,6 +53,7 @@ MESSAGES = Dialect(
 	name="messages",
 	provider=PROVIDER,
 	text_of=shape.text_of,
+	injection_text_of=shape.read_by_model,
 	unreadable=lambda _request, body: shape.has_unreadable(body),
 	send=_send,
 	send_with_login=_send_with_login,

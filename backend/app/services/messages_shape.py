@@ -54,6 +54,11 @@ def text_of(request: dict[str, Any]) -> str:
 	return "\n".join(parts)
 
 
+def read_by_model(request: dict[str, Any]) -> str:
+	"""``text_of`` without ``metadata``: ids the client adds for the provider's bookkeeping, which look like an attack to the injection model."""
+	return text_of({key: item for key, item in request.items() if key != "metadata"})
+
+
 def sse(event: dict[str, Any]) -> bytes:
 	return f"event: {event['type']}\ndata: {json.dumps(event, ensure_ascii=False)}\n\n".encode()
 
