@@ -1,0 +1,38 @@
+name: Deployment tests
+
+# The offline install and the Helm backup, upgrade and restore, run for real. Slow (they build images), so only when
+# something they depend on changes.
+on:
+  pull_request:
+    paths:
+      - "deploy/offline/**"
+      - "deploy/helm/**"
+      - "scripts/offline_*"
+      - "scripts/helm_*"
+      - "backend/Dockerfile"
+      - "backend/alembic/**"
+      - "admin-console/Dockerfile"
+      - ".github/workflows/deploy-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    name: Offline install (network cut)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh scripts/offline_test.sh
+
+  helm:
+    name: Helm backup, upgrade, restore
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the test builds an older version to upgrade from
+      - run: sh scripts/helm_test.sh
